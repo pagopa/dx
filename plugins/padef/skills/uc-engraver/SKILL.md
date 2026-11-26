@@ -156,7 +156,9 @@ The Use Case document owns its behavior-level detail.
 5. **Validate each document.** Check that flows are coherent, acceptance checks
    are binary and traceable, tracking is explicit or justified `N/A`, a sequence
    diagram is supplied inline, by link, or as a justified `N/A`, links and IDs are consistent, errors
-   use semantic identifiers and each exception flow references one, open
+   use semantic identifiers, every in-scope failure sits in the exception flows
+   (not alternate flows, which are for non-error outcomes) and references its
+   typed error, open
    questions do not duplicate an existing source question, and no unsupported
    decision was invented.
 6. **Record questions and propagation.** Keep behavior-local questions in the
