@@ -112,7 +112,6 @@ jobs:
           set -eu
 
           git config --global --add safe.directory $GITHUB_WORKSPACE
-          git fetch --no-tags --prune --depth=1 origin +refs/heads/*:refs/remotes/origin/*
 
       - name: Fix Alpine Container Image
         run: |
