@@ -70,7 +70,12 @@ jobs:
         if: ${{ always() }}
         env:
           RESULT: ${{ job.status == 'cancelled' && 'cancellation' || job.status }}
-        run: echo "PIPELINE_RESULT=$RESULT" >> "$GITHUB_ENV"
+        run: |
+          case "$RESULT" in
+            success) echo 'PIPELINE_RESULT=success' >> "$GITHUB_ENV" ;;
+            failure) echo 'PIPELINE_RESULT=failure' >> "$GITHUB_ENV" ;;
+            cancellation) echo 'PIPELINE_RESULT=cancellation' >> "$GITHUB_ENV" ;;
+          esac
 
   workspace:
     name: Workspace
@@ -206,7 +211,12 @@ jobs:
         if: ${{ always() }}
         env:
           RESULT: ${{ job.status == 'cancelled' && 'cancellation' || job.status }}
-        run: echo "PIPELINE_RESULT=$RESULT" >> "$GITHUB_ENV"
+        run: |
+          case "$RESULT" in
+            success) echo 'PIPELINE_RESULT=success' >> "$GITHUB_ENV" ;;
+            failure) echo 'PIPELINE_RESULT=failure' >> "$GITHUB_ENV" ;;
+            cancellation) echo 'PIPELINE_RESULT=cancellation' >> "$GITHUB_ENV" ;;
+          esac
 
   code-review:
     name: No environment
@@ -333,7 +343,12 @@ jobs:
         if: ${{ always() }}
         env:
           RESULT: ${{ job.status == 'cancelled' && 'cancellation' || job.status }}
-        run: echo "PIPELINE_RESULT=$RESULT" >> "$GITHUB_ENV"
+        run: |
+          case "$RESULT" in
+            success) echo 'PIPELINE_RESULT=success' >> "$GITHUB_ENV" ;;
+            failure) echo 'PIPELINE_RESULT=failure' >> "$GITHUB_ENV" ;;
+            cancellation) echo 'PIPELINE_RESULT=cancellation' >> "$GITHUB_ENV" ;;
+          esac
 
   code-review-with-environment:
     name: ${{ matrix.target.github-environment }}
@@ -549,7 +564,12 @@ jobs:
         if: ${{ always() }}
         env:
           RESULT: ${{ job.status == 'cancelled' && 'cancellation' || job.status }}
-        run: echo "PIPELINE_RESULT=$RESULT" >> "$GITHUB_ENV"
+        run: |
+          case "$RESULT" in
+            success) echo 'PIPELINE_RESULT=success' >> "$GITHUB_ENV" ;;
+            failure) echo 'PIPELINE_RESULT=failure' >> "$GITHUB_ENV" ;;
+            cancellation) echo 'PIPELINE_RESULT=cancellation' >> "$GITHUB_ENV" ;;
+          esac
 
   report:
     name: Report
@@ -604,4 +624,9 @@ jobs:
         if: ${{ always() }}
         env:
           RESULT: ${{ job.status == 'cancelled' && 'cancellation' || job.status }}
-        run: echo "PIPELINE_RESULT=$RESULT" >> "$GITHUB_ENV"
+        run: |
+          case "$RESULT" in
+            success) echo 'PIPELINE_RESULT=success' >> "$GITHUB_ENV" ;;
+            failure) echo 'PIPELINE_RESULT=failure' >> "$GITHUB_ENV" ;;
+            cancellation) echo 'PIPELINE_RESULT=cancellation' >> "$GITHUB_ENV" ;;
+          esac
