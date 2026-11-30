@@ -1,3 +1,15 @@
+## 8.1.0 (2026-11-30)
+
+### 🚀 Features
+
+- Remove Storage account listKeys from the Infra CD subscription role without RBAC admin. ([#2597](https://github.com/pagopa/dx/pull/2597))
+
+  The custom role is updated in place; no consumer configuration change is expected.
+
+### ❤️ Thank You
+
+- Mario Mupo @mamu0
+
 ## 8.0.1 (2026-11-25)
 
 ### 🩹 Fixes
