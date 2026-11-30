@@ -448,14 +448,13 @@ jobs:
           registry-type: public
           mask-password: "true"
 
-      - name: Run Terraform quality checks on affected environment projects
+      - name: Run Terraform static checks on affected environment projects
         env:
           EXCLUDE: ${{ matrix.target.exclude }}
-        run: pnpm nx affected -t fmt,lint,test,trivy -c ci --exclude="$EXCLUDE" --outputStyle=static
+        run: pnpm nx affected -t fmt,lint,trivy -c ci --exclude="$EXCLUDE" --outputStyle=static
 
-      # Log in only after tools, dependencies and PR-defined quality targets
-      # have run, so none of them executes with an active cloud session. The
-      # cloud and GitHub App secrets are scoped to the steps that need them.
+      # Tests and plans depend on init, which may authenticate to a remote
+      # backend. Install tools and run static checks before starting that session.
       - name: Cloud Login
         id: cloud-login
         uses: pagopa/dx/actions/csp-login@main
@@ -471,6 +470,15 @@ jobs:
           GH_APP_KEY: ${{ secrets.GH_APP_KEY }}
           GH_APP_INSTALLATION_ID: ${{ secrets.GH_APP_INSTALLATION_ID }}
 
+      - name: Run Terraform tests on affected environment projects
+        env:
+          ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+          ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+          AWS_REGION: ${{ secrets.AWS_REGION || env.AWS_REGION }}
+          EXCLUDE: ${{ matrix.target.exclude }}
+        run: pnpm nx affected -t test -c ci --exclude="$EXCLUDE" --outputStyle=static
+
       # Only Terraform plans (including init and the GitHub provider) need the
       # App token. Do not expose it to quality checks or artifact uploads.
       - name: Run Terraform plan on affected environment projects
@@ -478,6 +486,7 @@ jobs:
           ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
           ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
           ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+          AWS_REGION: ${{ secrets.AWS_REGION || env.AWS_REGION }}
           EXCLUDE: ${{ matrix.target.exclude }}
           GITHUB_TOKEN: ${{ steps.cloud-login.outputs.github-token }}
           REFRESH: ${{ steps.set-refresh-flag.outputs.refresh }}
