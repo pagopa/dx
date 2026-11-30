@@ -38,8 +38,6 @@ Jobs skipped before starting do not emit spans.
 
 Both inputs are optional: without `operation_id`, traces remain independent;
 without `span_name`, the span keeps the workflow name.
-Session files live in `RUNNER_TEMP` when available, so checkout cleanup does not
-remove telemetry initialized before checkout.
 
 ## Lifecycle
 
