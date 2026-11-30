@@ -128,15 +128,6 @@ registry refuses the token.
 
 :::
 
-:::info[Pull requests from forks]
-
-Fork pull requests always build on a GitHub-hosted runner, even when
-`use_private_agent` is enabled. Same-repository pull requests and other events
-keep the configured runner selection. Checkout does not persist Git credentials;
-steps that need registry access use the explicitly configured package token.
-
-:::
-
 ## Optional stale preview cleanup
 
 Set `cleanup_stale_previews: true` (default: `false`) to delete closed or merged
