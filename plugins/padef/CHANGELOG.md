@@ -1,3 +1,13 @@
+## 0.6.3 (2026-11-30)
+
+### 🚀 Features
+
+- Add a brownfield documentation canvas to PADEF - Help teams document existing systems by deriving reviewable actors and use cases from pinned repository evidence. ([#2601](https://github.com/pagopa/dx/pull/2601))
+
+### ❤️ Thank You
+
+- Luca Cavallaro
+
 ## 0.6.2 (2026-11-26)
 
 ### 🩹 Fixes
