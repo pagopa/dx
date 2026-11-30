@@ -1,3 +1,13 @@
+## 0.27.36 (2026-11-30)
+
+### 🩹 Fixes
+
+- Update generated Azure core infrastructure to version 8.1. ([#2597](https://github.com/pagopa/dx/pull/2597))
+
+### ❤️ Thank You
+
+- Mario Mupo @mamu0
+
 ## 0.27.35 (2026-11-27)
 
 ### 🚀 Features
