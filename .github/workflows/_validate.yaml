@@ -14,5 +14,5 @@ jobs:
       packages: read
       pull-requests: write
       id-token: write
-    uses: pagopa/dx/.github/workflows/validate-v2.yaml@validate-workflow-telemetry
+    uses: $/.github/workflows/validate-v2.yaml
     secrets: inherit

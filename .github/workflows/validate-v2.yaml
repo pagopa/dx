@@ -45,7 +45,7 @@ jobs:
       run: ${{ steps.evaluate.outputs.run }}
     steps:
       - name: Setup Telemetry Session
-        uses: pagopa/dx/actions/setup-telemetry@validate-workflow-telemetry
+        uses: pagopa/dx/actions/setup-telemetry@main
         with:
           operation_id: ${{ github.repository }}:${{ github.run_id }}:${{ github.run_attempt }}
           span_name: Fork PR Gate
@@ -89,7 +89,7 @@ jobs:
       packages: read
     steps:
       - name: Setup Telemetry Session
-        uses: pagopa/dx/actions/setup-telemetry@validate-workflow-telemetry
+        uses: pagopa/dx/actions/setup-telemetry@main
         with:
           operation_id: ${{ github.repository }}:${{ github.run_id }}:${{ github.run_attempt }}
           span_name: Workspace
@@ -231,7 +231,7 @@ jobs:
       ECR_PUBLIC_ROLE_ARN: ${{ secrets.ECR_PUBLIC_ROLE_ARN }}
     steps:
       - name: Setup Telemetry Session
-        uses: pagopa/dx/actions/setup-telemetry@validate-workflow-telemetry
+        uses: pagopa/dx/actions/setup-telemetry@main
         with:
           operation_id: ${{ github.repository }}:${{ github.run_id }}:${{ github.run_attempt }}
           span_name: No environment
@@ -383,7 +383,7 @@ jobs:
       ECR_PUBLIC_ROLE_ARN: ${{ secrets.ECR_PUBLIC_ROLE_ARN }}
     steps:
       - name: Setup Telemetry Session
-        uses: pagopa/dx/actions/setup-telemetry@validate-workflow-telemetry
+        uses: pagopa/dx/actions/setup-telemetry@main
         with:
           operation_id: ${{ github.repository }}:${{ github.run_id }}:${{ github.run_attempt }}
           span_name: ${{ matrix.target.github-environment }}
@@ -568,7 +568,7 @@ jobs:
       pull-requests: write
     steps:
       - name: Setup Telemetry Session
-        uses: pagopa/dx/actions/setup-telemetry@validate-workflow-telemetry
+        uses: pagopa/dx/actions/setup-telemetry@main
         with:
           operation_id: ${{ github.repository }}:${{ github.run_id }}:${{ github.run_attempt }}
           span_name: Report
