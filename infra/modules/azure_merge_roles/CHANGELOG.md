@@ -1,3 +1,13 @@
+## 3.1.0 (2026-11-30)
+
+### 🚀 Features
+
+- Add explicit control-plane action exclusions ([#2596](https://github.com/pagopa/dx/pull/2596))
+
+### ❤️ Thank You
+
+- Mario Mupo @mamu0
+
 ## 3.0.1 (2026-11-03)
 
 ### 🩹 Fixes
