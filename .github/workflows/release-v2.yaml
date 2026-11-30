@@ -53,8 +53,6 @@ jobs:
         uses: pagopa/dx/actions/setup-nx-workspace@main
 
       - name: Install Node.js dependencies
-        env:
-          pnpm_config_//npm.pkg.github.com/:_authToken: ${{ github.token }}
         run: pnpm ci
 
       - name: Nx Publish
