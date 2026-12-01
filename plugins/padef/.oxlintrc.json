@@ -1,0 +1,16 @@
+{
+  "extends": ["../../.oxlintrc.json"],
+  "ignorePatterns": [
+    "skills/*/scripts/render-mermaid.mjs",
+    "skills/*/evals/fixtures/*.mjs"
+  ],
+  "overrides": [
+    {
+      "files": ["skills/**/*.js"],
+      "rules": {
+        "perfectionist/sort-modules": "off",
+        "perfectionist/sort-objects": "off"
+      }
+    }
+  ]
+}

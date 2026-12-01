@@ -1,0 +1,52 @@
+{
+  "name": "padef",
+  "private": true,
+  "description": "PagoPA Agentic Delivery Framework plugin and build tooling",
+  "type": "module",
+  "scripts": {
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@tsconfig/node24": "catalog:",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "pele": "1.13.0",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "nx": {
+    "targets": {
+      "lint": {
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "{workspaceRoot}",
+          "command": "oxlint plugins/padef/src plugins/padef/tests plugins/padef/tsdown.config.ts plugins/padef/vitest.config.js plugins/padef/skills"
+        }
+      },
+      "build": {
+        "outputs": [
+          "{projectRoot}/skills/confluence-librarian/scripts/render-mermaid.mjs"
+        ]
+      },
+      "test": {
+        "executor": "nx:run-commands",
+        "dependsOn": [
+          "build"
+        ],
+        "options": {
+          "cwd": "{projectRoot}",
+          "command": "pnpm run test"
+        }
+      },
+      "build:check": {
+        "command": "pnpm run build && git diff --exit-code -- skills/confluence-librarian/scripts/render-mermaid.mjs",
+        "options": {
+          "cwd": "{projectRoot}"
+        }
+      }
+    }
+  }
+}
