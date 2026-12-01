@@ -1,3 +1,13 @@
+## 0.1.11 (2026-12-01)
+
+### 🩹 Fixes
+
+- Score only the per-case expectations in the Harbor judge: the aggregate criterion built from `expected_output` now carries weight 0 when a case declares expectations, so a single miss no longer counts twice. ([#2172](https://github.com/pagopa/dx/pull/2172))
+
+### ❤️ Thank You
+
+- Danilo Spinelli @gunzip
+
 ## 0.1.10 (2026-11-24)
 
 ### 🚀 Features
