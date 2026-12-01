@@ -18,7 +18,9 @@ publication.
   this server.
 - The source document (create), or the target page URL and the change to apply
   (edit).
-- For a create: the space, plus the parent page and title.
+- For a create: the space and title. A parent page is optional; use one when
+  the requested destination has a hierarchy or the user supplies one. A
+  standalone Use Case needs no parent page.
 
 ## Files
 
@@ -52,7 +54,8 @@ published, or edited.
 
 1. Get an explicit affirmative answer before creating or updating. If the user
    only asked to write a document locally, stop there.
-2. Resolve what is not already known: space; parent and title (create); the
+2. Resolve what is not already known: space and title (create); parent only
+   when the destination hierarchy requires one or the user supplies it; the
    existing page URL and the change to apply (edit); language when relevant.
 3. Show the summary before writing:
 
@@ -60,7 +63,7 @@ published, or edited.
 Operation: create | edit
 Title: <page title>
 Space: <space>
-Parent: <parent>                       [create only]
+Parent: <parent or none>               [create only]
 Language: <language>
 Source: <document path or artifact>    [create only]
 Target: <existing page URL>            [edit only]

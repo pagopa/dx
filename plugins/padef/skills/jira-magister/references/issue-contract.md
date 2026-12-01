@@ -65,7 +65,7 @@ Creation-time mechanics live in [persistence.md](./persistence.md).
   with its owner and creates no Task and no link.
 - A spike's summary names the decision to take; its description carries the
   owner and the outcome that unblocks dependents.
-- Use Case errors are defined on the child pages with semantic identifiers and
+- Use Case errors are defined in their standalone documents with semantic identifiers and
   no owner. The same identifier can appear in several Use Cases: create one
   error-handling Task per identifier and link the affected Stories. Never merge
   two different conditions.
@@ -78,15 +78,19 @@ Creation-time mechanics live in [persistence.md](./persistence.md).
 Block creation when any material item is missing or contradictory:
 
 - PRD owner, outcome, JTBD, KPI, or qualitative guardrail;
-- complete required DR/SRS sections;
+- complete required sections of any supplied initiative-level source, including
+  the DR/SRS;
 - stable Use Case ID, priority/lifecycle context, or binary acceptance checks;
 - relevant Figma/Service Blueprint, API/event/data contract, privacy, security,
   accessibility, tracking, support, or rollout evidence;
 - accepted RFC propagation into the DR/SRS.
 
-For each selected Use Case, require status `ready` on its child page and read
-its `solution.components.*` and `contracts.*` references, domain entities, and
-typed errors. Consume ready children without requiring the document review gate.
+For each selected Use Case, require status `ready` on its standalone document and
+read the architecture component and contract references recorded there — DR/SRS
+IDs such as `solution.components.*` or `contracts.*`, component names or URLs,
+operation IDs, or HTTP endpoint paths, or a justified `N/A` — alongside its
+domain entities and typed errors. Consume ready Use Cases without requiring the
+document review gate.
 
 Unresolved open questions are not Definition of Ready blockers by themselves:
 they are projected as spikes or recorded gaps. The blockers above are missing

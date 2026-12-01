@@ -663,7 +663,7 @@ under one output directory. The report is `comparison.md` by default; pass
 uv run --package harbor-bench harbor-bench compare \
   plugins/padef/skills/dr-blacksmith \
   https://github.com/pagopa/dx/tree/main/plugins/padef/skills/dr-blacksmith \
-  -t 'dr-blacksmith-*-use-case-*' \
+  -t 'dr-blacksmith-*' \
   --format html \
   --token $COPILOT_GITHUB_TOKEN
 ```
@@ -695,27 +695,22 @@ Flags:
 | `--format FORMAT`            | report format: `markdown` (default), `html`, or `json`                                              |
 | `--token TOKEN`              | GitHub token passed to the agent (`--ae COPILOT_GITHUB_TOKEN=...`)                                  |
 
-**Auxiliary skills.** `convert` already injects every skill that has an
-`evals/evals.json` under the scan root, so an aux skill like `uc-engraver` is
-usually present without any flag. `--skill` covers the remaining cases: a
-dependency **without** evals, a skill from another repo, or a pinned git ref
-for a dependency. Each source is validated in the preflight exactly like
+**Auxiliary skills.** `convert` injects every skill that has an
+`evals/evals.json` under the scan root. Use `--skill` when an eval needs a
+supporting skill without evals, a skill from another repository, or a pinned
+version of a dependency. Each source is validated in the preflight exactly like
 base/head (local path or git source, same grammar) and passed to **both**
-`harbor run` invocations, so aux skills stay a constant of the comparison.
-They are ordered before the tested skill, so a source that itself contains the
-skill under test (e.g. the `plugins/padef/skills` root) can never clobber the
-base/head version — Harbor resolves duplicate names last-wins. Aux skills
-appear in the report's run-configuration section like every other injected
-skill, `(git: <repo>@<sha>)` when loaded from git.
+`harbor run` invocations, so auxiliary skills stay constant across the
+comparison. They are ordered before the tested skill, so a source that itself
+contains the skill under test (e.g. the `plugins/padef/skills` root) can never
+clobber the base/head version — Harbor resolves duplicate names last-wins.
+Auxiliary skills appear in the report's run-configuration section like every
+other injected skill, `(git: <repo>@<sha>)` when loaded from git.
 
 ```bash
 uv run --package harbor-bench harbor-bench compare \
-  plugins/padef/skills/dr-blacksmith \
-  https://github.com/pagopa/dx/tree/main/plugins/padef/skills/dr-blacksmith \
-  -t 'dr-blacksmith-*-intake-*' \
-  --skill plugins/padef/skills/uc-engraver \
-  --format html \
-  --token $COPILOT_GITHUB_TOKEN
+  path/to/base-skill path/to/head-skill \
+  --skill path/to/aux-skill
 ```
 
 ## Baseline: with vs without the skill

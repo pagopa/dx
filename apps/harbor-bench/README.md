@@ -70,7 +70,7 @@ Compare the workspace version of a skill against the same skill at a git ref:
 uv run --package harbor-bench harbor-bench compare \
   plugins/padef/skills/dr-blacksmith \
   https://github.com/pagopa/dx/tree/main/plugins/padef/skills/dr-blacksmith \
-  -t 'dr-blacksmith-*-use-case-*' \
+  -t 'dr-blacksmith-*' \
   --format html \
   --token $COPILOT_GITHUB_TOKEN
 ```
@@ -89,10 +89,10 @@ export COPILOT_GITHUB_TOKEN=$(gh auth token)
   a tag or commit SHA — `main` moves between runs.
 - `-t/--task-pattern` is a glob over task names; without it, only the tasks
   matching the two skill names are run.
-- `--skill <source>` (repeatable) injects an **auxiliary skill** — e.g. a
-  dependency like `uc-engraver` for `dr-blacksmith`, even one without
-  `evals.json` — into both runs, with the same source grammar as the base/head
-  arguments. The tested skill always wins on name collisions.
+- `--skill <source>` (repeatable) injects an **auxiliary skill** needed by an
+  eval, including one without `evals.json`, into both runs with the same source
+  grammar as the base/head arguments. The tested skill always wins on name
+  collisions.
 - The two runs execute in sequence (base first, then head) with live output in
   the terminal; their job directories are `runs/<run-id>/base` and
   `runs/<run-id>/head`. The delta report is written next to them at

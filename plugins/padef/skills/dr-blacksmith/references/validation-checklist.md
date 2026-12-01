@@ -11,8 +11,9 @@ criterion, the model wins.
 - [ ] The document follows `templates/design-review.md` and its section labels.
 - [ ] Every stable section and field ID is present and unchanged.
 - [ ] `metadata.canonical-outcome-id` is present and stable.
-- [ ] Content entities use the canonical namespaces (`UC-XX`, `AC-UC-XX-YY`,
-      `NFR-XX`, `JTBD-XX`, `RFC-XX`, `CR-YYYY-NNN`).
+- [ ] DR/SRS content uses its canonical namespaces (`NFR-XX`, `JTBD-XX`,
+      `RFC-XX`, `CR-YYYY-NNN`, `ADR-XXXX` where applicable, and `solution.*` /
+      `contracts.*` for solution and contract entities).
 - [ ] Confirmed statements cite or name their source.
 - [ ] Confirmed facts, proposed design, assumptions, open questions, and
       decisions are separated.
@@ -45,25 +46,11 @@ criterion, the model wins.
 - [ ] Accepted RFC decisions are reflected in the DR/SRS for the impacted slices
       before they guide implementation.
 
-## Use Case boundary
+## Initiative-level scope
 
-- [ ] The Use Case catalog is link-first: stable `UC-XX` IDs and titles, each
-      linked to its child page, with no status, priority, or behavior detail
-      duplicated from the child.
-- [ ] Every `ready` child names the `solution.components.*` and `contracts.*`
-      entries it touches, or a justified `N/A`.
-- [ ] Every `ready` child names the domain entities it touches (by name) and
-      defines its typed errors with semantic identifiers, or a justified `N/A`;
-      no error taxonomy is centralized in the DR/SRS and no error carries an
-      owner.
-- [ ] `ready` children meet the minimum core defined in `dr-srs-model.md`; other
-      children stay `draft` with an owner gap.
-- [ ] Open questions are not duplicated: cross-Use-Case and initiative
-      questions live in the DR/SRS, behavior-local questions live in the child,
-      and a child references rather than restates a DR/SRS question.
-- [ ] Detailed triggers, flows, exceptions, postconditions, acceptance checks,
-      and tracking events live on the child page, owned by the dedicated Use
-      Case skill.
+- [ ] The DR/SRS records only initiative-level requirements; detailed
+      behavior-specific flows and acceptance checks stay in their own source
+      documents.
 
 ## Lifecycle and change propagation
 
@@ -71,21 +58,15 @@ criterion, the model wins.
       gap or open question, not a Change Request.
 - [ ] Post-baseline material changes to behavior, scope, or contracts are
       recorded as a Change Request with propagation to the affected contracts,
-      Use Cases, tests, and backlog. Detail added inside the agreed scope is a
-      normal update, not a Change Request.
-- [ ] A new Use Case takes the next free `UC-XX` ID without renumbering; a
-      changed Use Case that already has tracker items is flagged for
-      synchronization.
+      downstream artifacts, tests, and backlog. Detail added inside the agreed
+      scope is a normal update, not a Change Request.
 
 ## Delivery readiness
 
-- [ ] The review gate and the backlog gate in `dr-srs-model.md` are assessed
-      separately, each with linked evidence rather than prose.
-- [ ] At least one Use Case page may be `ready` while the document stays
-      `draft`; document gaps do not block ready Use Cases.
-- [ ] A status promotion (`draft` → `review`/`baseline`, or Use Case
-      `draft` → `ready`) is proposed by the skill with evidence and confirmed by
-      a human reviewer, never applied autonomously.
+- [ ] The DR/SRS review gate is assessed using evidence rather than prose.
+- [ ] A DR/SRS status promotion (`draft` → `review`/`baseline`) is proposed by
+      the skill with evidence and confirmed by a human reviewer, never applied
+      autonomously.
 - [ ] Material unresolved blockers are visible with an owner and expected
       resolution; non-blocking gaps are marked as partial readiness.
 

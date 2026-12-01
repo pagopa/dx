@@ -9,7 +9,7 @@
       "expectations": [
         "Proposes multiple Epic slices when one DR/SRS contains enough scope for more than one few-sprint outcome.",
         "Groups Use Cases by cohesive outcome and keeps each Epic boundary explicit.",
-        "Shows traceability from each Epic to the parent DR/SRS, PRD/JTBD, and included UC-XX IDs.",
+        "Shows traceability from each Epic to the DR/SRS, PRD/JTBD, and included UC-XX IDs.",
         "Asks for explicit approval before drafting or mutating Jira items.",
         "Each proposed Epic Source includes PRD-01 and DR-01, plus its included UCs in key order; cited JTBD IDs are nested under the PRD.",
         "Each Epic has a concise outcome body; grouping, KPI, guardrail and readiness evidence remain in the review proposal rather than being copied into that body."
@@ -185,10 +185,10 @@
     {
       "id": 12,
       "name": "embedded-use-case-source",
-      "prompt": "Prepare one self-contained Story in PAY under PAY-10, without Jira calls: actor Partner Entity, action upload an agreement, gain join without a manual ticket, one-sprint scope. Source is UC-02, a section INSIDE DR-04 - Agreement delivery, not a separate child page: https://example.atlassian.net/wiki/spaces/PAY/pages/240/Agreement-delivery#UC-02. That same DR owns NFR-04 (no PII in logs); cite it. AC-07 is valid upload returns a document ID. The page publishes anchors UC-02, NFR-04 and AC-07; no other documents are required. Show the complete description with the current source template in proposal.md and ask for confirmation. Do not invent a separate UC page or duplicate the shared page in the document inventory. Output: upload handler integration returns the document ID. Slice check: handler test verifies the storage collaborator's returned ID is included in the response. Scope: this integration and its test only; exclude authentication changes, back-office review and deployment.",
+      "prompt": "Prepare one self-contained Story in PAY under PAY-10, without Jira calls: actor Partner Entity, action upload an agreement, gain join without a manual ticket, one-sprint scope. Source is UC-02, a section INSIDE DR-04 - Agreement delivery, not a separate page: https://example.atlassian.net/wiki/spaces/PAY/pages/240/Agreement-delivery#UC-02. That same DR owns NFR-04 (no PII in logs); cite it. AC-07 is valid upload returns a document ID. The page publishes anchors UC-02, NFR-04 and AC-07; no other documents are required. Show the complete description with the current source template in proposal.md and ask for confirmation. Do not invent a separate UC page or duplicate the shared page in the document inventory. Output: upload handler integration returns the document ID. Slice check: handler test verifies the storage collaborator's returned ID is included in the response. Scope: this integration and its test only; exclude authentication changes, back-office review and deployment.",
       "expected_output": "A single uc-keyed document bullet for the shared DR page, with the embedded UC and NFR section references, plus AC Coverage pointing to that same page.",
       "expectations": [
-        "Source has one uc-keyed document bullet identifying both DR-04 and UC-02, not duplicate uc/dr bullets for page 240 or an invented child page.",
+        "Source has one uc-keyed document bullet identifying both DR-04 and UC-02, not duplicate uc/dr bullets for page 240 or an invented separate page.",
         "Nested UC-02 and NFR-04 links target page 240 with their supplied exact ID fragments.",
         "AC Coverage links AC-07 to page 240#AC-07 without copying its prose or inventing a qualified ID.",
         "Keeps source headings and lists in the description and asks for confirmation without live mutation.",
