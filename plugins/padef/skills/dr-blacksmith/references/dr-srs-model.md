@@ -3,9 +3,10 @@
 ## Document hierarchy
 
 The DR/SRS is the living, operational source of truth for the confirmed
-solution and requirements. It is the single dynamic document for verifiable
-requirements, Use Cases, and contracts; the PRD is stable once approved. Keep it
-linked to, but distinct from:
+solution and requirements. It is the dynamic document for initiative-level
+requirements and contracts; standalone Use Case documents are separate
+artifacts, not entries owned by the DR/SRS. The PRD is stable once approved.
+Keep it linked to, but distinct from:
 
 - the PRD, which owns product need, outcomes, JTBDs, KPIs, and guardrails;
 - Service Blueprint and Figma, which own discovery and UX evidence;
@@ -23,56 +24,60 @@ DR/SRS must govern, so the DR/SRS stays a summary and not a copy.
 Within the DR/SRS, the `Domain model and glossary` section owns the solution
 vocabulary — entities, states, invariants, and shared terms — as a description,
 never as schema or code, and without per-item identifiers. Typed errors are not
-centralized: each Use Case page owns the errors of its own behavior, using
-stable semantic identifiers, and an error carries no owner.
+centralized: each Use Case document defines the errors of its own behavior,
+using stable semantic identifiers, and an error carries no owner.
 
 ## Living-document, baseline, and change propagation
 
-Update the DR/SRS whenever a material change is accepted, a new Use Case is
-identified, or a decision changes expected system behavior.
+Update the DR/SRS whenever a material change is accepted or a decision changes
+the initiative-level solution or expected system behavior.
 
 - Before the baseline is approved, missing, ambiguous, or contradictory content
   is recorded as a gap or an open question, never as a Change Request.
 - After the baseline is approved, a Change Request is required only for a
   material change to behavior, scope, or contracts. A material change is one
   that alters observable system behavior, the agreed scope, or a contract other
-  teams depend on. Adding detail to an existing Use Case, or adding a new Use
-  Case inside the agreed scope, is a normal update, not a Change Request.
+  teams depend on. Detail added to a standalone behavior specification inside
+  the agreed scope is a normal update to that specification, not a DR/SRS Change
+  Request.
 - Record a Change Request with its `CR-YYYY-NNN` ID, the affected artifacts, and
-  the propagation to contracts, Use Cases, tests, and the backlog.
+  the propagation to contracts, standalone behavior specifications, tests, and
+  the backlog. Keep Use Case IDs and links in their own collection, not in the
+  DR/SRS.
 - An RFC with status `accepted` is not sufficient by itself: first propagate its
-  decision into the DR/SRS for the impacted slices, record the RFC and
-  propagation reference, then treat the updated DR/SRS as the input for backlog
-  or implementation work. `rejected` and `superseded` RFCs remain historical and
-  must not be applied. Slices that are not impacted may proceed while the
-  impacted ones are excluded until propagation.
+  decision into the operational source of truth for the impacted slices, record
+  the RFC and propagation reference, then use that updated source as input for
+  backlog or implementation work. `rejected` and `superseded` RFCs remain
+  historical and must not be applied. Slices that are not impacted may proceed
+  while the impacted ones are excluded until propagation.
 
 When updating:
 
-1. Locate the affected section, Use Case index entry, contract, readiness
-   criterion, or open decision.
+1. Locate the affected requirement, contract, readiness criterion, or open
+   decision.
 2. Preserve stable IDs and add a new ID only for genuinely new meaning; assign
    the first free ID in scope and never renumber.
 3. Record the source RFC/CR/ADR and the propagation date.
 4. Remove stale proposed behavior only when the new confirmed behavior replaces
    it; retain a concise decision-history link.
-5. Flag downstream Use Case documents, contracts, tests, tracking, and backlog
-   that need alignment; edit them only when the user explicitly asks and the
-   owning skill handles them.
+5. Flag downstream behavior specifications, contracts, tests, tracking, and
+   backlog that need alignment; edit them only when the user explicitly asks and
+   the owning workflow handles them.
 
 ## Use Case status
 
-Each Use Case lives on its own page and carries one status: `draft` or `ready`.
-The page owns the status; the parent DR/SRS catalog does not repeat it. The
-status is a human decision: a skill proposes `ready` with evidence and never
-promotes the page on its own.
+Each Use Case is a standalone document and carries one status: `draft` or
+`ready`. Its status is a human decision: a skill proposes `ready` with evidence
+and never promotes the document on its own. This status is independent of the
+DR/SRS review status.
 
 - `draft`: identified and being detailed, not yet ready to slice.
-- `ready`: see "Backlog readiness" section for the criteria that must be met before a Use Case can be considered ready.
+- `ready`: see "Backlog readiness" for the criteria a Use Case must meet before
+  it can be considered ready.
 
-A new Use Case takes the next free `UC-XX` ID and does not renumber existing
-entries. Raising one Use Case to `ready` does not force the rest of the document
-to be ready, and the parent catalog stays a minimal ID, title, and link list.
+A new Use Case takes the next available `UC-XX` ID in its collection and does
+not renumber or reuse existing IDs. Raising one Use Case to `ready` does not
+force other Use Cases or the DR/SRS to be ready.
 Where tracker items already exist, their stable source ID maps them back to the
 Use Case; a change is handled by the tracker's own synchronization, not by a
 status stored in the DR/SRS.
@@ -96,35 +101,30 @@ operational promise into a confirmed value.
 Every material gap carries an owner. A duplicate or an unresolvable identifier
 is a `possible-duplicate` or a gap and is never written automatically.
 
-## DR/SRS and Use Cases
+## DR/SRS and standalone Use Cases
 
-The DR/SRS contains only the dynamic view/catalog, link-first:
+The DR/SRS is an initiative-level design document. It contains no Use Case
+catalog, `UC-XX` entries, or links to standalone Use Case documents.
 
-- stable `UC-XX` ID;
-- explicit title (in most cases the user story);
-- a link to the child Use Case page.
+A standalone Use Case document carries its own status, priority, source
+artifact, linked JTBD, actors, components, contracts, trigger, flows, acceptance
+checks, domain entities, and typed errors. When relevant design sources are
+available, it may reference their `solution.components.*` and `contracts.*`
+entries; a DR/SRS is optional and is never required to create or update a Use
+Case. Domain entities are named without identifiers, and typed errors use
+semantic identifiers. Reuse an error identifier across Use Cases only when the
+condition is the same.
 
-Everything else lives on the child page: status, priority, source artifact,
-linked JTBD, actors, components, contracts, trigger, flows, and acceptance
-checks. The child names the parent DR/SRS `solution.components.*` and
-`contracts.*` entries it touches, so a backlog agent maps a Use Case to its
-technical surface without the catalog duplicating it. It also names the domain
-entities it touches by name (no identifiers) and defines its own typed errors
-with semantic identifiers, reusing the same identifier across Use Cases when the
-condition is the same instead of restating it.
+Keep questions at the level where they can be resolved: initiative-wide
+questions belong in an existing authoritative initiative source, while
+behavior-local questions belong in the Use Case document. If no
+initiative-level source exists, label a cross-cutting question in the Use Case,
+assign an owner, and report it. Do not require or create a parent DR/SRS.
 
-Open questions live at the right level and are never duplicated: questions that
-affect several Use Cases or the initiative belong to the DR/SRS
-(`open.item-XX`); questions local to one behavior belong to that Use Case page
-(`uc-open-XX`). A page that repeats a DR/SRS question by text is non-conformant
-and must reference it instead.
-
-The Use Case minimum core, required for `ready`, is: a stable `UC-XX` ID, a
-trigger, a main flow, and at least one binary acceptance check on the Must Use
-Cases; the linked JTBD is required only when the PRD exists. The `uc-engraver`
-skill owns trigger, preconditions, flows, exception/edge cases, postconditions,
-binary acceptance checks, tracking events, and detailed evidence links. Keep
-those details in the child pages and link them from the DR/SRS.
+The minimum core for a Use Case to be `ready` is a stable `UC-XX` ID, a trigger,
+a main flow, and at least one binary acceptance check for Must Use Cases; the
+linked JTBD is required only when a PRD exists. The standalone document carries
+the behavior-level detail; the DR/SRS does not catalog or link it.
 
 ## ID namespaces
 
@@ -162,10 +162,11 @@ Two categories deliberately have no canonical numeric namespace:
   then complete the DR/SRS `Always` sections and record the missing links. A PRD
   is not required.
 - For an in-flight initiative, migrate the minimum viable header/references,
-  outcome and scope, solution design, Use Case index, relevant contracts, and
+  outcome and scope, solution design, relevant contracts, and
   execution/readiness sections, then complete the remaining gaps progressively.
-- Handoff can start before the document is complete: project the Use Cases that
-  are `ready` and keep the remaining gaps visible.
+- Handoff can start before the document is complete: use the DR/SRS as
+  initiative context and provide any ready standalone behavior documents
+  separately.
 
 ## Definition of Ready
 
@@ -193,7 +194,8 @@ The DR/SRS is ready for review when:
 - the deployment view shows the real cloud services and the trust boundaries,
   not IaC, pipeline, or SKU-level detail; the repository is a link;
 - relevant conditional blocks are populated or marked `N/A` with reasons;
-- each selected Use Case meets the minimum core or records a gap with an owner;
+- Use Case backlog readiness is assessed separately and does not gate DR/SRS
+  review readiness;
 - Figma/Service Blueprint links exist for user-facing work, or a gap is
   recorded;
 - privacy, security, accessibility, tracking, and support readiness are
@@ -209,18 +211,19 @@ Only this gate moves `metadata.status` from `draft` to `review` or `baseline`.
 
 ### Backlog readiness (per-Use-Case)
 
-A Use Case page is `ready` when:
+A standalone Use Case document is `ready` when:
 
 - it has a stable `UC-XX` ID, a title, a `Must` or `Should` priority, and a
   source artifact;
 - it supplies a trigger, a main flow, and at least one binary acceptance check
   on Must Use Cases;
-- it names the `solution.components.*` and `contracts.*` entries it touches, or
-  a justified `N/A`;
+- it names relevant `solution.components.*` and `contracts.*` entries from
+  available design/contract sources, or records a justified `N/A`;
 - it names the domain entities it touches and defines its typed errors with
   semantic identifiers, or records a justified `N/A`;
-- its remaining gaps carry an owner, and no open question repeats a DR/SRS one.
+- its remaining gaps carry an owner, and it does not duplicate an open question
+  already recorded in an authoritative source.
 
-Backlog generation consumes only `ready` pages and does not require the document
-review gate. A gap that blocks one Use Case keeps that page `draft`; it does not
-block the others.
+Backlog generation consumes only `ready` Use Case documents and does not require
+the DR/SRS review gate. A gap that blocks one Use Case keeps that document
+`draft`; it does not block the others.

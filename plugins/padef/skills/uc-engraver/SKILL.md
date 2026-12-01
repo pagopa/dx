@@ -1,39 +1,46 @@
 ---
 name: uc-engraver
-description: Create and update structured Use Case child documents for a parent Design Review / Software Requirements Specification (DR/SRS). Use whenever a user asks to define, write, refine, synchronize, or publish a Use Case, UC, scenario, acceptance checks, or detailed behavior from a PRD, DR/SRS, JTBD, Service Blueprint, Figma, RFC, contract, or task intake. Preserve stable UC/AC IDs, reuse actor names exactly from the linked PRD, expose gaps without inventing behavior, update and verify the parent DR/SRS catalog, and hand confirmed Confluence publication to confluence-librarian.
+description: Create or update standalone Use Case documents from PRDs, JTBDs, blueprints, Figma, RFCs, contracts, task intakes, or optional DR/SRS context. Use when authoring, refining, assessing backlog readiness, or publishing UCs. Preserve IDs and actor names, expose gaps, and hand confirmed Confluence publication to confluence-librarian.
 ---
 
 # UC Engraver
 
-Forge the detailed Use Case child document that makes one behavior
-implementable, testable, and traceable without duplicating the parent DR/SRS.
+Forge the detailed Use Case document that makes one behavior implementable,
+testable, and traceable. It is an independent artifact; no DR/SRS is required.
 
 ## When to use this skill
 
 Use this skill to:
 
-- create one or more Use Cases from a parent DR/SRS, linked PRD, JTBD,
-  Service Blueprint, Figma flow, RFC, contract, or task intake;
+- create one or more standalone Use Cases from a PRD, JTBD, Service Blueprint,
+  Figma flow, RFC, contract, task intake, or supplied DR/SRS context;
 - update an existing Use Case after a confirmed behavior, contract, tracking,
   compliance, or acceptance change;
-- add a Use Case while `dr-blacksmith` is authoring or updating a parent DR/SRS;
-- synchronize a Use Case's local child document and its parent DR/SRS catalog.
+- assess backlog readiness and propose a status transition with evidence;
+- maintain a project's Use Case collection independently of its DR/SRS.
 
-Do not use it to create a new parent DR/SRS. If the parent document cannot be
-located, ask for its path and stop. Do not embed detailed Use Case bodies in
-the parent document.
+A related DR/SRS may be read as optional source context when the user supplies
+it. Never require a DR/SRS or synchronize a Use Case index in one. Use
+`dr-blacksmith` for DR/SRS authoring.
 
 ## Output contract
 
-Write one Markdown file per selected Use Case at
-`use-cases/uc-XX-<slug>.md`, relative to the parent DR/SRS directory, unless
-the user explicitly requests another path. When the user requests all Use Cases
-in a parent catalog, create or update every selected catalog entry. Use
+Write one Markdown file per Use Case in the project's `use-cases/` directory.
+Use the Git repository root when working in a repository, otherwise the current
+working directory, unless the user supplies another collection or file path.
+The default directory is one project-wide collection, and its IDs are unique
+across initiatives. Create `use-cases/` when it does not exist. Use
 [`templates/use-case.md`](./templates/use-case.md) and never overwrite the
 bundled template.
 
-- Preserve the existing `UC-XX` ID when updating. Allocate the next
-  non-conflicting ID only for a genuinely new Use Case.
+- When updating by ID, search the selected collection first; with no explicit
+  collection, search `use-cases/` and update the matching file in place. Ask for
+  a path only when the ID is missing or ambiguous there.
+- For a genuinely new Use Case, inspect the collection's existing IDs and
+  assign the next number after the highest one, starting at `UC-01`. Never
+  derive IDs from a DR/SRS catalog, renumber an existing Use Case, or reuse a
+  known ID. If the collection contains duplicate IDs, stop and ask before
+  writing.
 - Preserve existing Use Case-local `AC-XX` IDs when their meaning remains
   unchanged. Add a new ID only for new acceptance meaning; do not renumber
   existing checks.
@@ -41,32 +48,35 @@ bundled template.
   Stable IDs, status values, endpoint names, metric identifiers, and URLs are
   machine-facing and remain unchanged.
 - Keep the frontmatter `status` (`draft` or `ready`) unchanged unless the user
-  explicitly requests a transition. `ready` means the child is implementable and
-  sliceable; `draft` means detail or acceptance checks are still missing. A
+  explicitly requests a transition. `ready` means the document is implementable
+  and sliceable; `draft` means detail or acceptance checks are still missing. A
   promotion is proposed with evidence and confirmed by a human reviewer; never
   apply it autonomously.
 - Define the Use Case's typed errors locally with stable semantic identifiers
   and no owner; never centralize an error taxonomy in the DR/SRS.
 - Keep every unknown, contradiction, and unverified claim visible as an
   assumption, open question, proposed value, or justified `N/A`.
-- A published child Use Case is not complete until the parent Confluence
-  catalog row contains both the local child link and the returned Confluence
-  URL. Treat the parent update and its verification as part of publication,
-  not as optional follow-up work.
+- A Use Case has no required parent-document metadata. A related DR/SRS may
+  supply context, but it is never a storage location, ID registry, or
+  synchronization target.
+- When updating a legacy Use Case with `parent_dr` metadata, remove that field;
+  preserve useful source information in the existing source/reference fields.
 
 ## Source and actor discipline
 
-1. Read the parent DR/SRS and its linked PRD before writing.
+1. Read the supplied source material and its links before writing. A DR/SRS is
+   optional; do not search for one as a prerequisite.
 2. Treat the linked PRD actor catalog as authoritative. Copy actor names
    exactly, including capitalization, punctuation, singular/plural form, and
    qualifiers. Do not translate, normalize, or substitute an actor name.
-3. Reuse the parent DR/SRS `UC-XX` IDs, titles, and child links; take the
-   linked JTBD, priority, and evidence from the PRD and the parent's
-   architecture and contract sections. Treat conflicts with the PRD, DR/SRS,
-   Service Blueprint, Figma, RFC, or contracts as open questions; do not
-   silently reconcile them.
-4. Use accepted RFC decisions only after they have been propagated into the
-   parent DR/SRS.
+3. Reuse IDs and titles from existing Use Case documents in the selected
+   collection. Take the linked JTBD from the PRD when present. Use supplied
+   architecture and contract sources for component and contract references;
+   never infer them from a missing DR/SRS.
+4. Treat conflicts between the PRD, any supplied DR/SRS, Service Blueprint,
+   Figma, RFC, or contracts as open questions; do not silently reconcile them.
+   Apply an accepted RFC only after its decision is visible in the current
+   operational source of truth.
 
 Cite source titles/keys and links, not opaque source codes alone. Distinguish
 product actors from the Copilot interlocutor and attribute decisions only to
@@ -77,20 +87,20 @@ retain precise flows, typed errors, and acceptance checks.
 
 Complete every section in the bundled template:
 
-- stable ID, status, priority, and parent DR/SRS metadata;
+- stable ID, status, priority, and source references;
 - linked JTBD;
 - primary and secondary actors;
 - source artifact, including Call for Task when applicable;
 - Service Blueprint step;
-- domain entities touched, by name from the parent `Domain model and glossary`;
+- domain entities touched, by name from authoritative supplied context;
 - trigger and preconditions;
 - main, alternate, and exception/edge-case flows;
 - postconditions;
 - typed errors with stable semantic identifiers and no owner;
 - numbered binary acceptance checks local to the Use Case;
 - tracking events;
-- the `solution.components.*` and `contracts.*` IDs the Use Case touches, or a
-  justified `N/A`;
+- relevant `solution.components.*` and `contracts.*` references from supplied
+  design or contract sources, or a justified `N/A`;
 - relevant Service Blueprint, Figma, endpoint/contract, validation, and
   sequence-diagram references.
 
@@ -98,55 +108,48 @@ Keep these body fields in the same order as the DR-01 Use Case template so the
 Markdown maps predictably to Confluence. A sequence diagram may be inline
 Mermaid/PlantUML or a link to a repository diagram.
 
-The child document owns behavior-level detail. The parent owns the catalog and
-cross-Use Case architecture, NFRs, contracts, rollout, validation strategy,
-readiness, and change propagation.
+The Use Case document owns its behavior-level detail. The DR/SRS remains a
+separate initiative-level artifact and never contains a Use Case catalog, UC
+IDs, or links to standalone Use Case documents.
 
 ## Workflow
 
-1. **Locate the parent.** Find the existing parent DR/SRS and read the complete
-   Use Case index. If no parent path is available, ask for it and stop.
-2. **Collect evidence.** Read the linked PRD actor catalog, JTBD, Service
-   Blueprint, Figma, RFC/ADR, APIs/events/data contracts, the parent
-   `Domain model and glossary`, tracking registry, reviews, tests, and supplied
-   task context. Ask only about contradictions or missing decisions that affect
+1. **Establish the collection.** Use the supplied location or file when present;
+   otherwise use `use-cases/` in the project root. Search it for an
+   existing ID before updating, and scan its IDs before creating a new Use Case.
+   Do not ask for a parent-document path.
+2. **Collect evidence.** Read the PRD actor catalog when a PRD is supplied, and
+   any available JTBD, Service Blueprint, Figma, RFC/ADR, API/event/data
+   contracts, architecture context, tracking registry, reviews, tests, and task
+   context. Ask only about contradictions or missing decisions that affect
    behavior, ownership, contracts, compliance, tracking, or readiness.
-3. **Select catalog entries.** Match a requested `UC-XX` by ID or unambiguous
-   title. When the user requests all Use Cases, select every applicable parent
-   catalog entry. For a genuinely new Use Case, allocate the next available
-   stable ID without renumbering existing entries.
-4. **Draft or update each child.** Fill the complete template for every selected
-   entry. Reuse PRD actor names exactly, preserve stable IDs, name the domain
-   entities it touches, define its typed errors with semantic identifiers, and
-   distinguish confirmed behavior from proposed behavior, assumptions, and open
-   questions.
-5. **Validate each child.** Check that flows are coherent, acceptance checks are
-   binary and traceable, tracking is explicit or justified `N/A`, a sequence
+3. **Select the behavior.** Match a requested `UC-XX` by ID or an unambiguous
+   title in the collection. For a new behavior, allocate the next collection ID
+   without renumbering or reusing known IDs.
+4. **Draft or update each Use Case.** Fill the complete template for every
+   selected behavior. Reuse PRD actor names exactly, preserve stable IDs, name
+   the domain entities it touches, define its typed errors with semantic
+   identifiers, and distinguish confirmed behavior from proposed behavior,
+   assumptions, and open questions.
+5. **Validate each document.** Check that flows are coherent, acceptance checks
+   are binary and traceable, tracking is explicit or justified `N/A`, a sequence
    diagram is supplied inline or by link, links and IDs are consistent, errors
    use semantic identifiers and each exception flow references one, open
-   questions do not repeat a parent `open.item-XX`, and no unsupported decision
-   was invented.
-6. **Synchronize the parent.** Update every selected row in the existing parent
-   DR/SRS Use Case index in the same workflow. The parent row is only the stable
-   ID, the title, and the child-document link; keep those aligned and keep
-   status, priority, JTBD, components, contracts, and behavior out of the
-   catalog. Name the parent's `solution.components.*` and `contracts.*` IDs
-   inside the child and report any the parent is missing instead of inventing
-   them.
-7. **Record propagation.** When a Use Case changes confirmed behavior,
-   contracts, tracking, privacy/security, or acceptance checks, update the
-   parent open-question/decision propagation area when the change requires
-   coordination, and identify affected downstream artifacts without editing
-   artifacts owned by another skill.
-8. **Offer publication.** After the local child and parent are valid, ask
-   whether the user wants a Confluence child page. After confirmation, hand
-   the child source, parent page context, title, operation, language, and
-   preservation constraints to `confluence-librarian`. Do not publish directly.
-   Keep both the local Markdown link and the returned Confluence URL in the
-   parent catalog. When the parent catalog is itself published, ensure the
-   Confluence parent page is updated and re-fetched so it no longer contains
-   `TBD` or missing-child placeholders. If that synchronization fails, report
-   publication as incomplete rather than claiming success.
+   questions do not duplicate an existing source question, and no unsupported
+   decision was invented.
+6. **Record questions and propagation.** Keep behavior-local questions in the
+   Use Case. Put cross-cutting questions in an existing authoritative
+   initiative-level source when one exists; otherwise label them cross-cutting
+   here, assign an owner, and report them. Identify affected downstream
+   artifacts without editing artifacts owned by another skill. Never update a
+   DR/SRS index.
+7. **Offer publication.** After the local document is valid, confirm that the
+   user wants a standalone Confluence page unless their request already confirms
+   publication. After confirmation, hand the Use Case source, title, target
+   location if known, operation, language, and preservation constraints to
+   `confluence-librarian`. A parent page is not required. Ask only for a target
+   space or location when the destination cannot be established; do not publish
+   directly.
 
 ## Clarification rules
 
@@ -155,19 +158,19 @@ readiness, and change propagation.
 - Prefer an explicit open question over a plausible flow or acceptance check.
 - Prefer a semantic error identifier over a numeric one; an error carries no
   owner.
-- Do not repeat a parent open question: reference its `open.item-XX`. Put
-  cross-Use-Case or initiative questions in the parent document.
+- Do not duplicate an open question already recorded in a supplied source;
+  reference its stable source ID. If no initiative-level source exists, keep a
+  cross-cutting question in the Use Case, label its scope, and assign an owner.
 - Use `N/A — <confirmed reason>` only when the source or user confirms that a
   section does not apply.
 - Do not turn a user story into a Use Case without defining the observable
   trigger, system behavior, outcomes, and binary acceptance checks.
-- Do not duplicate detailed child content in the parent DR/SRS.
 
 ## Direct and delegated invocation
 
-When invoked directly, own the complete child-authoring and parent-sync
-workflow. When invoked by `dr-blacksmith`, return every created or updated child
-path, stable ID, parent index change, unresolved gap, and Confluence URL so
-`dr-blacksmith` can continue the parent document workflow. For published
-children, also return the verified parent-page URL and the synchronized row
-state.
+When invoked directly, own the complete standalone Use Case authoring workflow.
+When called by another workflow, return each document path, stable ID, status,
+priority, unresolved gap, and Confluence URL as applicable. Preserve the
+existing `jira-magister` handoff by returning the artifact paths and stable IDs
+it needs. Its own DR/SRS context requirements remain with that workflow and are
+not a prerequisite for Use Case authoring here.

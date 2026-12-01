@@ -2,10 +2,10 @@
 id: UC-XX
 status: draft
 priority: <Must / Should>
-parent_dr: <parent DR/SRS path or URL>
 ---
 
 <!--
+  This is a standalone Use Case document; no parent DR/SRS metadata is required.
   Preserve the stable Use Case ID and every existing AC-* ID when updating.
   Replace placeholders with confirmed information, explicit assumptions,
   open questions, proposed values, or justified N/A values.
@@ -25,7 +25,7 @@ parent_dr: <parent DR/SRS path or URL>
 
 **Service Blueprint step**: _<step or touchpoint, or N/A - confirmed reason>_
 
-**Domain entities**: _<entity names from the parent `Domain model and glossary`, or N/A - confirmed reason>_
+**Domain entities**: _<entity names from supplied authoritative context, or N/A - confirmed reason>_
 
 **Trigger**: _<event that starts the Use Case>_
 
@@ -81,15 +81,18 @@ negative check references the typed error it expects.
 - Sequence diagram: _<inline Mermaid/PlantUML or link to a repository diagram>_
 - Service Blueprint: _<link to the relevant step or N/A - confirmed reason>_
 - Figma: _<link to the relevant frame or flow, or N/A - confirmed reason>_
-- DR components: _<solution.components.\* IDs from the parent DR/SRS, or N/A - reason>_
-- Endpoint / OpenAPI / AsyncAPI / Data Contract: _<contracts.\* ID from the parent DR/SRS, operation ID, path, link, or N/A - reason>_
+- Architecture components: _<relevant `solution.components.*` IDs or component
+  names from supplied sources, or N/A - reason>_
+- Endpoint / OpenAPI / AsyncAPI / Data Contract: _<relevant `contracts.*` ID,
+  operation ID, path, link, or N/A - reason>_
 - Validation evidence: _<test plan, mock, report, or TBD>_
 
 ## Open questions and propagation
 
-Questions that are local to this behavior only. Do not repeat a question that
-already lives in the parent DR/SRS: reference its `open.item-XX` instead.
-Cross-Use-Case or initiative questions belong to the parent document.
+Record behavior-local questions here. If an initiative-level source already
+owns a cross-cutting question, reference its stable ID instead of duplicating
+it. If no such source exists, label the question cross-cutting here and assign
+an owner; no parent document is required.
 
 | ID           | Type                                          | Item     | Impact / blocker | Owner           | Resolution / link |
 | ------------ | --------------------------------------------- | -------- | ---------------- | --------------- | ----------------- |

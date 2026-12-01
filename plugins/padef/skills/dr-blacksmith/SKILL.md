@@ -1,6 +1,6 @@
 ---
 name: dr-blacksmith
-description: Create and update a Design Review / Software Requirements Specification (DR/SRS) from a PRD or discovery material, from a direct task-centric intake when no PRD exists, to turn an accepted RFC into the operational design, after a material decision, to prepare the document for review, or to mark Use Cases ready for backlog handoff.
+description: Create and update a Design Review / Software Requirements Specification (DR/SRS) from a PRD or discovery material, from a direct task-centric intake when no PRD exists, to turn an accepted RFC into the operational design, after a material decision, or to prepare the document for review.
 ---
 
 # DR Blacksmith
@@ -25,16 +25,16 @@ other machine-facing values always stay in English and are never translated.
 
 Use this skill to create, update, and maintain the DR/SRS: from a PRD,
 discovery material, architecture notes, or a direct task-centric intake; after
-a material decision, accepted RFC, new dependency, contract, risk, or Use Case;
+a material decision, accepted RFC, new dependency, contract, or risk;
 to prepare the document for review readiness; and to keep it aligned with the
 linked PRD, RFC, ADR, API, event, data, security, privacy, and operational
 artifacts.
 
-This skill owns the DR/SRS, its Use Case catalog, and the `Domain model and
-glossary`. `uc-engraver` owns the `UC-XX` child content, including each Use
-Case's typed errors. This skill does not produce a work breakdown, estimates,
-tasks, or dependency edges: those belong to the backlog projection, which runs
-once the document is considered ready.
+This skill owns the DR/SRS and its `Domain model and glossary`. It does not
+produce a Use Case catalog or author standalone Use Case documents. It also
+does not produce a work breakdown, estimates, tasks, or dependency edges: those
+belong to the backlog projection, which runs once the document is considered
+ready.
 
 ## Output contract
 
@@ -51,6 +51,8 @@ bundled template as a read-only input.
   and URLs are machine-facing too.
 - Preserve every stable section anchor (`<!-- id: ... -->`) and field/section ID
   exactly as written, even when visible content is translated or reworded.
+- The retired `<!-- id: use-case-index -->` anchor and its section are removed
+  when updating a document that still contains the legacy Use Case catalog.
 - Include every `Always` section. Populate each relevant `If applicable`
   section; when the user confirms it does not apply, write
   `N/A — <confirmed reason>`. Mark a conditional block `N/A — <confirmed reason>`
@@ -60,12 +62,8 @@ bundled template as a read-only input.
 - Start new documents with `metadata.status: draft` and an explicit
   `metadata.canonical-outcome-id`; promote to review or baseline only through
   the review readiness gate.
-- Keep the Use Case catalog link-first: a stable `UC-XX` ID, a title, and a link
-  to the child page. Status, priority, component and contract references, and
-  behavior detail live only on the child page. Typed errors live on the child
-  page too, with semantic identifiers and no owner. The two states (`draft`,
-  `ready`) and the gates live in
-  [`references/dr-srs-model.md`](./references/dr-srs-model.md).
+- Keep the DR/SRS at initiative level. It contains no Use Case catalog, `UC-XX`
+  entries, or links to standalone Use Case documents.
 - Keep the `Domain model and glossary` descriptive: entities, relations, states,
   invariants, and terms referenced by name, with no identifiers and no schema or
   code.
@@ -84,8 +82,8 @@ bundled template as a read-only input.
 - Keep necessary technical evidence and precise operational behavior; agent
   activity and session restrictions are not design content. Record material
   uncertainty without repetitive caveats.
-- Keep detailed flows, edge cases, acceptance checks, and test notes in the Use
-  Case child pages; the DR/SRS links the children.
+- Keep behavior-specific flows and acceptance checks in their source documents;
+  include only the system-level behavior needed to govern the DR/SRS.
 - The PRD is not mandatory: without one, the initiative outcome and scope live
   in the DR/SRS `Expected outcome` section and linked JTBDs are optional.
 
@@ -102,9 +100,9 @@ bundled template as a read-only input.
    DR/SRS for the impacted slices, and record the propagation reference.
 3. **Map evidence to the template.** Cover context and outcome, solution
    boundaries and components, the domain model and glossary, technology profile,
-   deployment architecture, assumptions and trade-offs, non-functional
-   requirements, compliance, technical contracts, Use Case index, rollout and
-   rollback, validation, monitoring, and readiness. Address every template
+    deployment architecture, assumptions and trade-offs, non-functional
+    requirements, compliance, technical contracts, rollout and rollback,
+    validation, monitoring, and readiness. Address every template
    section: populate it, mark it `N/A — <confirmed reason>`, or record it as a
    gap.
 4. **Clarify selectively.** Ask targeted questions about every contradiction or
@@ -127,36 +125,21 @@ bundled template as a read-only input.
    the CR ID (`CR-YYYY-NNN`), the affected artifacts, and propagation.
    Materiality and propagation rules live in
    [`references/dr-srs-model.md`](./references/dr-srs-model.md).
-8. **Maintain the Use Case index.** Keep the catalog link-first: each stable
-   `UC-XX` entry is only a title and a link to its child page. Status, priority,
-   source artifact, linked JTBD, components, contracts, domain entities, typed
-   errors, and behavior detail live on the child page. When the user asks for
-   detailed Use Cases, invoke
-   `uc-engraver` with the existing parent DR/SRS and source artifacts, then fold
-   its returned child paths and stable IDs into the index. Write no child bodies
-   and leave no index entry out of sync.
-9. **Validate and gate readiness.** Apply
+8. **Validate and gate review readiness.** Apply
    [`references/validation-checklist.md`](./references/validation-checklist.md);
-   every item is satisfied or recorded as a gap with an owner. Keep the two
-   gates separate. _Review readiness_ changes `metadata.status` (`draft` →
-   `review` → `baseline`) only when the user explicitly requests it and the
-   document has enough context, owner, scope, solution, and evidence to be
-   meaningfully reviewed. _Backlog readiness_ lives on each Use Case page as a
-   single `draft` or `ready` status and does not wait for the whole document:
-   the child is `ready` when it has a trigger, a main flow, at least one binary
-   acceptance check on Must, a priority, its component and contract references,
-   and its domain entities and typed errors. Downstream backlog generation
-   consumes the `ready` children and ignores the rest. A promotion is proposed
-   with evidence and confirmed by a human reviewer; never apply it
-   autonomously.
+   every item is satisfied or recorded as a gap with an owner. _Review
+   readiness_ changes `metadata.status` (`draft` → `review` → `baseline`) only
+   when the user explicitly requests it and the document has enough context,
+   owner, scope, solution, and evidence to be meaningfully reviewed. Readiness
+   of standalone behavior documents is independent and does not gate the DR/SRS
+   review.
 
 ## Clarification rules
 
 - Ask rather than infer any material dimension, including domain entities,
   states, invariants, and terms.
-- Keep open questions at one level: cross-Use-Case and initiative questions in
-  the DR/SRS, behavior-local questions on the child. Never repeat the same
-  question in both places.
+- Keep initiative-wide questions in the DR/SRS. Do not copy behavior-local
+  questions from separate source documents into it.
 - Batch material questions and keep drafting: ask only when the answer changes
   what you write now, and record every other unknown as a gap with an owner.
   Default to a draft with visible gaps over a stalled interview.
@@ -167,8 +150,8 @@ bundled template as a read-only input.
 - Treat an `accepted` RFC as historical until its decision is visible in the
   DR/SRS; an unpropagated RFC does not guide implementation.
 - Link existing contracts and reviews instead of copying their contents.
-- Keep the DR/SRS concise enough to govern the system; behavior-level detail
-  belongs to `uc-engraver`.
+- Keep the DR/SRS concise enough to govern the system; focus on system-level
+  requirements, architecture, contracts, and cross-cutting decisions.
 - A privacy or security gap blocks the production launch, not the drafting of
   the document.
 - Every material gap carries an owner.
@@ -176,9 +159,8 @@ bundled template as a read-only input.
 ## References
 
 [`references/dr-srs-model.md`](./references/dr-srs-model.md) is the single
-normative source for the Use Case backlog lifecycle, the change-propagation
-rules, and the Definition of Ready (review and backlog gates). Read it when
-updating an existing document, handling RFC propagation, assigning a Use Case
-lifecycle status, or deciding readiness. Apply
+normative source for DR/SRS change-propagation rules and review readiness. Read
+it when updating an existing document, handling RFC propagation, or deciding
+review readiness. Apply
 [`references/validation-checklist.md`](./references/validation-checklist.md)
 before changing review status.

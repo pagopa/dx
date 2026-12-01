@@ -1,7 +1,6 @@
 # UC-01 — Upload signed agreement (step 1)
 
 - UC ID: UC-01
-- Parent DR: design-review.md
 - Linked JTBD: JTBD-01
 - Priority: Must
 - Status: ready

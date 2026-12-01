@@ -8,10 +8,9 @@
 > **Minimum for backlog handoff** — a backlog agent can consume a DR/SRS with
 > declared gaps when these are real: `Expected outcome` (outcome and scope),
 > system context, the relevant NFRs, the `Domain model and glossary`, the
-> repository link, and a Use Case catalog listing the child pages. Each `ready`
-> child carries a priority, a binary acceptance check, its component and
-> contract references, and its typed errors; the DR/SRS open questions carry a
-> blocking flag. `metadata.status: review` is not required for handoff.
+> repository link, and initiative-level open questions. Any behavior-level
+> specifications and their readiness are supplied separately.
+> `metadata.status: review` is not required for handoff.
 
 <!-- id: metadata -->
 
@@ -93,8 +92,8 @@ Context diagram or link when available._
 ### Static component view — `If applicable`
 
 _Describe containers/components and their relationships. Link the C4 Container
-diagram or equivalent. These are the components a Use Case references in the
-catalog, so keep the IDs stable._
+diagram or equivalent. Keep component IDs stable for references across the
+solution design and technical contracts._
 
 `[Diagram or link: TBD]`
 
@@ -139,9 +138,9 @@ repository is recorded as a link in `Related artifacts`._
 | ---------------------------- | --------------------------------------- | --------------------- | ---------- | --------------------- | -------- |
 | `solution.decision.item-001` | _<assumption / constraint / trade-off>_ | _<statement>_         | _<impact>_ | _<owner / date>_      | _<link>_ |
 
-### Make-or-buy and cross-Use-Case trade-offs — `Optional`
+### Make-or-buy and cross-cutting trade-offs — `Optional`
 
-_Describe build-vs-buy decisions and the main cross-Use-Case trade-offs. Mark
+_Describe build-vs-buy decisions and the main cross-cutting trade-offs. Mark
 `N/A — <confirmed reason>` when not applicable._
 
 `make-or-buy` — _<description or N/A — confirmed reason>_
@@ -161,28 +160,13 @@ _Describe build-vs-buy decisions and the main cross-Use-Case trade-offs. Mark
 | `NFR-07` | Monitoring / observability              | _<logs, metrics, traces, alerts>_ | _<dashboard / runbook>_ | _<owner>_ | _<status>_ |
 | `NFR-08` | Accessibility / UX                      | _<requirement or N/A — reason>_   | _<audit / test>_        | _<owner>_ | _<status>_ |
 
-<!-- id: use-case-index -->
-
-## Dynamic component view and Use Case index — `Always`
-
-The individual Use Case documents are maintained by the `uc-engraver` skill.
-Keep this section as the DR/SRS catalog only, link-first. Each entry is a stable
-`UC-XX` ID, a title, and a link to its child page; in most cases the title is the
-user story. Everything else — status (`draft` or `ready`), priority, actor,
-source artifact, linked JTBD, components, contracts, trigger, flows, and
-acceptance checks — lives on the child page.
-
-| ID      | Title     | Child page                    |
-| ------- | --------- | ----------------------------- |
-| `UC-01` | _<title>_ | _<link to child page or TBD>_ |
-
 <!-- id: data-contracts -->
 
 ## Data and technical contracts — `If applicable`
 
 _Complete for software, APIs, events, integrations, or persisted/transient
-data. Otherwise write `N/A — <confirmed reason>`. Keep IDs stable: the Use Case
-child pages reference these `contracts.*` entries._
+data. Otherwise write `N/A — <confirmed reason>`. Keep IDs stable for
+references between the solution design and technical contracts._
 
 | ID                   | Contract / entity      | Type                                                | Owner     | Version / compatibility | Link     | Status     |
 | -------------------- | ---------------------- | --------------------------------------------------- | --------- | ----------------------- | -------- | ---------- |
@@ -210,8 +194,8 @@ upstream/downstream integrations, and support APIs where applicable._
 ### Validation strategy — `Always`
 
 _Describe end-to-end acceptance strategy, contract validation, non-functional
-verification, observability checks, and evidence locations. Requirement-level
-acceptance checks remain in the child Use Cases._
+verification, observability checks, and evidence locations. Detailed behavior
+acceptance checks remain in their source specifications._
 
 | ID                      | Validation area        | Scenario / evidence            | Owner     | Status     |
 | ----------------------- | ---------------------- | ------------------------------ | --------- | ---------- |
@@ -222,9 +206,9 @@ acceptance checks remain in the child Use Cases._
 
 ### Readiness gates — `Always`
 
-Two gates with different consumers. The normative criteria live in
+The DR/SRS review gate is document-level. Its normative criteria live in
 [`../references/dr-srs-model.md`](../references/dr-srs-model.md); record only
-evidence here.
+review evidence here.
 
 **Review gate** (document-level) — `metadata.status` moves `draft` → `review` →
 `baseline` only through this gate. The skill proposes the promotion with
@@ -237,19 +221,14 @@ evidence; a human reviewer confirms it.
 | `ready.solution`        | All `Always` sections are complete, or gaps are explicit; the technology profile is included                                                                                                                                            | _<evidence / gap>_ |
 | `ready.domain`          | The `Domain model and glossary` describes the solution entities, relations, states, invariants, and terms (by name, no identifiers), or records `N/A — <confirmed reason>`                                                              | _<evidence / gap>_ |
 | `ready.conditional`     | Relevant conditional blocks are populated or marked `N/A — <confirmed reason>`                                                                                                                                                          | _<evidence / gap>_ |
-| `ready.use-cases`       | Use Case catalog has stable IDs and titles linked to child pages; each selected child declares its priority, status, and minimum core (trigger, main flow, at least one binary acceptance check on Must) or records a gap with an owner | _<evidence / gap>_ |
 | `ready.discovery-links` | Figma/Service Blueprint links exist for user-facing work, or a gap is recorded                                                                                                                                                          | _<evidence / gap>_ |
 | `ready.contracts`       | Relevant API/event/data contracts are linked or recorded as explicit gaps with an owner                                                                                                                                                 | _<evidence / gap>_ |
 | `ready.reviews`         | Privacy, security, accessibility, tracking, and support readiness are addressed, justified, or recorded as gaps with an owner; privacy/security gaps block only the production launch                                                   | _<evidence / gap>_ |
 | `ready.rfc-propagation` | Open or accepted RFCs are linked, and accepted decisions are propagated into this DR/SRS for the impacted slices                                                                                                                        | _<evidence / gap>_ |
 
-**Backlog gate** (per-Use-Case) — does not wait for the document review gate.
-Each child Use Case page carries a single `draft` or `ready` status; it is
-`ready` when it meets the minimum core, has a priority, names its components and
-contracts (or a justified `N/A`), and names its domain entities and typed errors
-(or a justified `N/A`). Downstream backlog generation consumes the `ready`
-children; the DR/SRS catalog does not repeat their status. A status promotion is
-confirmed by a human reviewer, not applied autonomously.
+Backlog readiness for any standalone behavior specification is handled
+separately and does not change the DR/SRS review gate. The DR/SRS contains no
+behavior-specification IDs, catalog, links, or backlog status.
 
 <!-- id: specialist-appendices -->
 
@@ -257,7 +236,7 @@ confirmed by a human reviewer, not applied autonomously.
 
 _Optional material such as UX/UI details, analytics taxonomy, operational
 runbooks, cost analysis, or diagrams. Appendices support but do not replace the
-DR/SRS or Use Case documents._
+DR/SRS or its source artifacts._
 
 `appendices` — _<links or N/A — confirmed reason>_
 
@@ -269,10 +248,10 @@ _Pre-baseline uncertainty is a gap or open question; a post-baseline material
 change is a Change Request (`CR-YYYY-NNN`). Duplicate or unresolvable
 identifiers become a `possible-duplicate`/gap and wait for a human decision
 before any write. Every material gap carries an owner. A question that affects
-several Use Cases or the initiative lives here; a behavior-local question lives
-on its Use Case page. Never repeat the same question at both levels — reference
-it instead. The `Blocking` flag tells a backlog agent where to place a spike or
-a dependency edge._
+several behaviors or the initiative lives here; a behavior-local question stays
+with its source specification. Never repeat the same question at both levels —
+reference it instead. The `Blocking` flag tells a backlog agent where to place
+a spike or a dependency edge._
 
 | ID              | Type                                      | Item     | Impact / blocker | Blocking     | Owner     | Decision or propagation date | Resolution / link      |
 | --------------- | ----------------------------------------- | -------- | ---------------- | ------------ | --------- | ---------------------------- | ---------------------- |

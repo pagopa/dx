@@ -1,7 +1,6 @@
 # UC-01 — Upload signed agreement (step 1)
 
 - UC ID: UC-01
-- Parent DR: design-review.md
 - Linked JTBD: JTBD-01
 - Priority: Must
 - Status: draft
@@ -73,8 +72,8 @@ The entity selects the signed agreement file and submits the upload form.
 ## Checks of acceptance
 
 Gap: no binary acceptance check has been defined yet. Owner: Product, with QA
-for testability. This gap must be resolved before the DR/SRS is considered ready
-for backlog generation.
+for testability. Resolve this gap before the Use Case is considered ready for
+backlog generation.
 
 ## Tracking events
 

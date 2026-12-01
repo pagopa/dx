@@ -58,13 +58,6 @@ payment outcome handler. A provider timeout delays the outcome response.
 | `NFR-01` | Performance        | Outcome handling p95 < 500 ms | load test             | Notifications team | confirmed |
 | `NFR-02` | Availability / SLO | 99.9%                         | monitoring            | Notifications team | confirmed |
 
-## Dynamic component view and Use Case index
-
-| ID      | Title                     | Child page                        |
-| ------- | ------------------------- | --------------------------------- |
-| `UC-01` | Notify payment outcome    | use-cases/uc-01-notify-outcome.md |
-| `UC-02` | Retry failed notification | TBD                               |
-
 ## Data and technical contracts
 
 | ID                   | Contract / entity | Type    | Owner              | Version / compatibility | Link                   | Status               |
