@@ -22,6 +22,10 @@ const { mockRoleAssignmentsCreate, mockRoleAssignmentsListForScope } =
     mockRoleAssignmentsListForScope: vi.fn(),
   }));
 
+const { mockRoleDefinitionsList } = vi.hoisted(() => ({
+  mockRoleDefinitionsList: vi.fn(),
+}));
+
 const {
   mockBlobContainerCreate,
   mockBlobContainerGet,
@@ -103,6 +107,9 @@ vi.mock("@azure/arm-authorization", () => ({
     roleAssignments = {
       create: mockRoleAssignmentsCreate,
       listForScope: mockRoleAssignmentsListForScope,
+    };
+    roleDefinitions = {
+      list: mockRoleDefinitionsList,
     };
   },
 }));
@@ -256,6 +263,16 @@ beforeEach(() => {
   mockProviderRegister.mockClear();
   mockRoleAssignmentsCreate.mockClear();
   mockRoleAssignmentsListForScope.mockReset();
+  mockRoleDefinitionsList.mockReset();
+  mockRoleDefinitionsList.mockReturnValue(
+    roleAssignments([
+      {
+        id: "/providers/Microsoft.Management/managementGroups/pagopa/providers/Microsoft.Authorization/roleDefinitions/12345678-1234-1234-1234-123456789abc",
+        roleName: "PagoPA Container Apps List Secrets",
+        roleType: "CustomRole",
+      },
+    ]),
+  );
   mockBlobContainerCreate.mockReset();
   mockBlobContainerCreate.mockResolvedValue({});
   mockBlobContainerGet.mockReset();
@@ -1111,8 +1128,12 @@ describe("initialize", () => {
         principalId: "ci-principal-1",
         principalType: "ServicePrincipal",
         roleDefinitionId:
-          "/subscriptions/sub-1/providers/Microsoft.Authorization/roleDefinitions/b9a307c4-5aa3-4b52-ba60-2b17c136cd7b",
+          "/providers/Microsoft.Management/managementGroups/pagopa/providers/Microsoft.Authorization/roleDefinitions/12345678-1234-1234-1234-123456789abc",
       }),
+    );
+    expect(mockRoleDefinitionsList).toHaveBeenCalledWith(
+      "/subscriptions/sub-1",
+      { filter: "roleName eq 'PagoPA Container Apps List Secrets'" },
     );
     expect(mockRoleAssignmentsCreate).toHaveBeenCalledTimes(6);
     expectBootstrapperFederatedCredentials("dx", "example-org");
@@ -1125,6 +1146,71 @@ describe("initialize", () => {
       "github-runner-app-client-id",
       "app-client-id",
     );
+  });
+
+  [
+    { definitions: [], reason: "not found" },
+    {
+      definitions: [
+        {
+          id: "/subscriptions/sub-1/providers/Microsoft.Authorization/roleDefinitions/12345678-1234-1234-1234-123456789abc",
+          roleName: "PagoPA Container Apps List Secrets",
+          roleType: "CustomRole",
+        },
+        {
+          id: "/subscriptions/sub-1/providers/Microsoft.Authorization/roleDefinitions/87654321-4321-4321-4321-987654321abc",
+          roleName: "PagoPA Container Apps List Secrets",
+          roleType: "CustomRole",
+        },
+      ],
+      reason: "ambiguous",
+    },
+    {
+      definitions: [
+        {
+          roleName: "PagoPA Container Apps List Secrets",
+          roleType: "CustomRole",
+        },
+      ],
+      reason: "invalid",
+    },
+  ].forEach(({ definitions, reason }) => {
+    test(`rejects a ${reason} custom role before modifying Azure`, async ({
+      cloudAccountService,
+    }) => {
+      mockRoleDefinitionsList.mockReturnValue(roleAssignments(definitions));
+
+      await expect(
+        cloudAccountService.initialize(
+          {
+            csp: "azure",
+            defaultLocation: "italynorth",
+            displayName: "Test subscription",
+            id: "sub-1",
+          },
+          { name: "dev", prefix: "dx" },
+          {
+            clientId: "app-client-id",
+            id: "app-id",
+            installationId: "installation-id",
+            key: "private-key",
+          },
+          { owner: "pagopa", repo: "dx" },
+          {
+            createBranch: vi.fn(),
+            createOrUpdateEnvironmentSecret: vi.fn(),
+            createPullRequest: vi.fn(),
+            getAccount: vi.fn(),
+            getFileContent: vi.fn(),
+            getRepository: vi.fn(),
+            getTeam: vi.fn(),
+            updateFile: vi.fn(),
+          },
+        ),
+      ).rejects.toThrow("PagoPA Container Apps List Secrets");
+      expect(mockCreateResourceGroup).not.toHaveBeenCalled();
+      expect(mockRoleAssignmentsCreate).not.toHaveBeenCalled();
+    });
   });
 
   describe("configureGitHubEnvironment", () => {
