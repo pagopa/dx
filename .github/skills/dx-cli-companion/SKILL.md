@@ -177,7 +177,7 @@ CI=1 npx -y @pagopa/dx-cli add environment \
 - `spec` is the first source of truth for the command name, flags, and choices.
 - In practice, missing `--business-unit` or `--management-team` causes the command to stop for input, so collect them before execution.
 - The runtime requires Runner App credentials whenever it configures a new GitHub environment, regardless of whether the Azure account is already initialized. In `CI=1` mode, missing values produce an explicit error instead of being silently skipped.
-- The CLI stores the numeric Runner App ID in Azure Key Vault. It upserts `GH_APP_CLIENT_ID`, `GH_APP_INSTALLATION_ID`, and `GH_APP_KEY` in the bootstrapper CD GitHub environment; those values are encrypted by the GitHub API and are not rendered into generated Terraform or workflow files.
+- The CLI stores the numeric Runner App ID in Azure Key Vault. It upserts `GH_APP_CLIENT_ID`, `GH_APP_INSTALLATION_ID`, and `GH_APP_KEY` in both the bootstrapper CI and CD GitHub environments; those values are encrypted by the GitHub API and are not rendered into generated Terraform or workflow files.
 - Do not defer Runner App value collection to runtime prompts for non-interactive execution: collect all four flags before running the command. Interactive execution prompts for any missing fields.
 - Repeat `--account` and `--location` for multi-subscription environments.
 - For multi-tenant environments, repeat the command once per tenant/environment combination, using a different `--name` and `--prefix` when needed. Do not encode both values into one flag.
