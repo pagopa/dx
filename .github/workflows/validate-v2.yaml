@@ -420,17 +420,10 @@ jobs:
           fi
 
       # Log in only after tools and dependencies are installed, so their
-      # lifecycle scripts don't run with an active cloud session. The GitHub
-      # App secrets are scoped to this step for the same reason.
+      # lifecycle scripts don't run with an active cloud session.
       - name: Cloud Login
         id: cloud-login
         uses: pagopa/dx/actions/csp-login@main
-        with:
-          export-github-token: "false"
-        env:
-          GH_APP_CLIENT_ID: ${{ secrets.GH_APP_CLIENT_ID }}
-          GH_APP_KEY: ${{ secrets.GH_APP_KEY }}
-          GH_APP_INSTALLATION_ID: ${{ secrets.GH_APP_INSTALLATION_ID }}
 
       # Keep the pull role and us-east-1 scoped to registry login, without
       # replacing the AWS credentials or region used by Terraform plans.
@@ -469,12 +462,12 @@ jobs:
           EXCLUDE: ${{ matrix.target.exclude }}
         run: pnpm nx affected -t fmt,lint,test,trivy -c ci --exclude="$EXCLUDE" --outputStyle=static
 
-      # Only Terraform plans (including init and the GitHub provider) need the
-      # App token. Do not expose it to quality checks or artifact uploads.
+      # Only Terraform plans (including init and the GitHub provider) need a
+      # GitHub token. The workflow token has read-only repository permissions.
       - name: Run Terraform plan on affected environment projects
         env:
           EXCLUDE: ${{ matrix.target.exclude }}
-          GITHUB_TOKEN: ${{ steps.cloud-login.outputs.github-token }}
+          GITHUB_TOKEN: ${{ github.token }}
           REFRESH: ${{ steps.set-refresh-flag.outputs.refresh }}
         run: |
           pnpm nx affected -t plan -c ci --refresh="$REFRESH" --exclude="$EXCLUDE" --outputStyle=static
