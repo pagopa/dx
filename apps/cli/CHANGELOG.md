@@ -1,3 +1,29 @@
+## 0.27.37 (2026-12-01)
+
+### 🩹 Fixes
+
+- Fix TFLint issues in generated environments by setting the Terraform version constraint dynamically, removing an unused PROD-IO data source, and ignoring the local plugin cache ([#2585](https://github.com/pagopa/dx/pull/2585))
+- When initializing an Azure subscription, grant the bootstrap CI identity the ([#2586](https://github.com/pagopa/dx/pull/2586))
+  existing `PagoPA Container Apps List Secrets` custom role at subscription scope,
+  in addition to `Reader` and `Storage Blob Data Contributor`. The custom role
+  must already be available in the subscription; initialization fails if it is
+  missing or ambiguous. Its permissions may allow access to sensitive secrets.
+
+  Existing initialized subscriptions are not automatically updated. An
+  administrator can assign the missing role to an existing bootstrap CI identity:
+
+  ```bash
+  az role assignment create \
+    --assignee-object-id <bootstrap-ci-principal-id> \
+    --assignee-principal-type ServicePrincipal \
+    --role "PagoPA Container Apps List Secrets" \
+    --scope /subscriptions/<subscription-id>
+  ```
+
+### ❤️ Thank You
+
+- Christian Calabrese
+
 ## 0.27.36 (2026-11-30)
 
 ### 🩹 Fixes
