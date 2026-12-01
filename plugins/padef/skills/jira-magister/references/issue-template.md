@@ -193,6 +193,10 @@ documents. Keep those delivery relationships in dependency links instead.
   ``- `contracts.item-001` - Upload API``.
 - Other documents: keep the supplied canonical locator and verified anchors;
   do not invent fragments. Preserve Figma node targeting.
+- When several UCs embedded in one Confluence page reuse a local AC ID, link
+  each with a supplied, verified owner-specific anchor, keeping the label
+  `AC-01`. If no unambiguous target exists, block persistence as a
+  source-contract gap.
 - For a repo-file AC, use `[AC-01](full-blob-URL)` without a fragment. The UC
   document identifies the owner even when the file has no navigable anchor.
 - Use lists, not tables, for Source and AC Coverage.

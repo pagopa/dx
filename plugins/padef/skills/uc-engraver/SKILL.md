@@ -59,7 +59,11 @@ bundled template.
   writing.
 - Preserve existing Use Case-local `AC-XX` IDs when their meaning remains
   unchanged. Add a new ID only for new acceptance meaning; do not renumber
-  existing checks.
+  existing checks. Treat a legacy non-`AC-XX` ID as a migration gap: rename it
+  only through a confirmed, collision-free old-to-new mapping recorded for
+  downstream reference updates.
+- Use the template's `AC-XX` form for every acceptance check. IDs are local
+  to the owning Use Case; do not include the UC ID in the check ID.
 - Write visible content in English unless another language is requested.
   Stable IDs, status values, endpoint names, metric identifiers, and URLs are
   machine-facing and remain unchanged.

@@ -62,6 +62,9 @@ the owning UC locator plus the exact AC ID, not bare `AC-01` across UCs or the
 shared DR alone. Several legitimate slices may share the same source documents
 or UC: use confirmed scope/coverage or a supplied correlation key to
 disambiguate; never merge slices just because their references overlap.
+A confirmed, owner-scoped old-to-new AC ID mapping (e.g. `AC-UC-02-01` to
+`AC-01`) matches existing coverage; applying it is an identifier-only update
+allowed despite the unchanged-meaning rule below.
 For legacy Source lines, require an unambiguous mapping rather than silently
 rewriting or duplicating the issue. Spike matching includes `open.item-XX`.
 Error Tasks are shared by semantic error identifier within the projection;
@@ -74,7 +77,8 @@ Update only fields included in the confirmed diff. Preserve issue keys, an
 existing item's parent Epic, unchanged acceptance IDs and unrelated Jira
 content. Change status, assignee, priority or estimates only when explicitly
 confirmed. Add a
-new traceability ID only when the source introduces new meaning. Reformat a
+new traceability ID only when the source introduces new meaning, except for a
+confirmed identifier-only AC migration. Reformat a
 legacy description only when explicitly confirmed.
 Apply the [execution contract](./issue-template.md#execution-contract) without
 silently expanding the update to repair unrelated legacy gaps.
