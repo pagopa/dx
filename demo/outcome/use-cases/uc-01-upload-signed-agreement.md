@@ -6,122 +6,182 @@ parent_dr: design-review.md
 ---
 
 <!--
-  Status `ready` is proposed with evidence (trigger, main flow, binary
-  acceptance checks on Must, priority, component and contract references,
-  domain entities, and typed errors). A human reviewer must confirm the
-  promotion before it is treated as final. See design-review.md `ready.use-cases`.
+  Lo stato `ready` è proposto. La conferma spetta a chi revisiona il
+  documento. Vedi `ready.use-cases` nel DR/SRS.
 -->
 
-# `UC-01`: Upload signed agreement (step 1)
+# `UC-01`: Caricare l'accordo firmato (fase 1)
 
-**Linked JTBD**: `JTBD-01` (PRD `demo/prd.md`)
+JTBD collegato: [`JTBD-01`](../../prd.md#user-goals). Partner Entity vuole
+inviare l'accordo firmato per aderire a CED e portare la pratica in attesa di
+revisione senza aprire un ticket di assistenza.
 
-**Primary actor**: Partner Entity (exact role TBD — representative or delegate; see DR `open.item-003` / PRD OQ-03)
+Attore principale: Partner Entity. Resta da stabilire se a inviare l'accordo
+sia chi rappresenta l'ente o chi ha ricevuto una delega (`open.item-003` nel
+DR/SRS, `OQ-03` nel PRD).
 
-**Secondary actors**: CED Back Office (reviews the practice after upload; out of pilot scope); Documents Archive and Practice Registry (supporting systems)
+Attori secondari: N/A. La revisione da parte di CED Back Office e le notifiche
+successive al caricamento non rientrano nel pilota. Il registro delle pratiche
+è un componente del sistema, mentre l'eventuale integrazione con Documents Archive
+resta da confermare nel DR/SRS (`solution.context.item-004`).
 
-**Source artifact**: PRD `demo/prd.md`; embryonic blueprint cited by the PRD (no link supplied)
+Fonte: [PRD CED Adhesion](../../prd.md) e
+[DR/SRS del pilota](../design-review.md). Il PRD cita una prima bozza del
+Service Blueprint senza fornire un collegamento.
 
-**Service Blueprint step**: Entity upload step. Back-office steps are visible in the blueprint but excluded from the pilot.
+Passaggio del Service Blueprint: invio dell'accordo firmato da parte di Partner
+Entity, come descritto nel PRD.
 
-**Domain entities**: Practice (states `REQUEST`, `PENDING`), Document (`signingStep`)
+Entità del dominio: `Practice` (pratica di adesione, stati proposti `REQUEST`
+e `PENDING`) e `Document` (accordo firmato associato alla pratica,
+`signingStep = 1`). La validità del documento dipende dal modello di accordo
+(`Agreement template`), la cui versione è ancora da definire (`open.item-001`).
 
-**Trigger**: The Partner Entity selects the signed agreement file and submits the upload form.
+Evento di avvio: Partner Entity seleziona il file dell'accordo firmato e invia
+il modulo di caricamento.
 
-**Preconditions**:
+## Precondizioni
 
-- A Practice exists in the proposed state `REQUEST` with a known `onboardingId` (assumption `open.item-011`).
-- The agreement template and version are not frozen (`open.item-001`); the allowed signature format is not confirmed (`open.item-002`).
-- The maximum upload size is not confirmed (`open.item-010`); the processing component treats it as a configuration hook.
-- Whether the entity is authenticated in the pilot is not decided (`open.item-004`).
+- Il flusso presuppone che esista già una pratica in `REQUEST` e che il portale
+  ne conosca l'`onboardingId`. La creazione della pratica non rientra nel pilota
+  (`open.item-011`).
+- Modello e versione dell'accordo, formati di firma ammessi e strumento di
+  verifica restano da confermare (`open.item-001`, `open.item-002` e
+  `open.item-006`). CAdES è un'ipotesi.
+- Il limite di dimensione è configurabile nella bozza di contratto. Il valore
+  resta da stabilire (`open.item-010`).
+- L'obbligo di autenticarsi per il pilota resta da decidere (`open.item-004`).
 
-**Main flow**:
+## Flusso principale
 
-1. The Partner Entity selects the signed agreement file in the upload form of the CED Adhesion Portal.
-2. The web UI sends a multipart request to the Adhesion API with `onboardingId` and the file.
-3. The Agreement processing component verifies the file extension, the signature format, and the digest.
-4. The component creates the Document record with `signingStep = 1` and stores the confidential blob in Agreement Storage.
-5. The component moves the Practice from `REQUEST` to `PENDING`.
-6. The API responds with `documentId` and `status = PENDING`.
-7. The web UI shows the confirmation and the practice status `PENDING`.
+Il flusso segue la bozza del contratto `contracts.item-001`. I nomi degli stati
+restano da confermare.
 
-**Alternate flows**:
+1. Partner Entity invia il file dal modulo del portale di adesione a CED.
+2. Il portale chiama `POST /practices/{onboardingId}/agreements`: passa
+   l'`onboardingId` nel percorso e il file nel corpo `multipart/form-data`.
+3. Nella stessa richiesta l'API verifica l'estensione, la dimensione, il
+   formato e la validità della firma e il digest del file. Se una verifica
+   fallisce, si applica uno dei casi `E1`, `E2` o `E4`.
+4. Se la pratica è in `REQUEST` e non ha ancora un `Document` valido con
+   `signingStep = 1`, l'API salva il file riservato nell'archivio degli accordi,
+   poi registra il `Document` con `signingStep = 1`. Negli altri casi si
+   applica `A1` o `E3`.
+5. L'API porta la pratica da `REQUEST` a `PENDING`.
+6. L'API restituisce `201` con `documentId` e `status = PENDING`.
+7. Il portale conferma il caricamento e mostra la pratica in `PENDING`.
 
-- `A1`: If a valid Document with `signingStep = 1` already exists for the same `onboardingId`, the API responds `409` without overwriting the existing document (see `uc-open-01` for the idempotency proposal).
+## Flussi alternativi
 
-**Exception flows / edge cases**:
+- `A1`: per lo stesso `onboardingId` esiste già un `Document` valido con
+  `signingStep = 1`. La bozza prevede che l'API risponda `409` con
+  `PRACTICE_STATE_INVALID`, senza sovrascrivere il documento né modificare
+  la pratica. La decisione sull'idempotenza è ancora aperta (`uc-open-01`).
 
-- `E1`: The file has a disallowed extension → `AGREEMENT_EXTENSION_INVALID`, no blob written, practice unchanged.
-- `E2`: The signature is malformed or does not match the allowed format, or the digest does not match → `AGREEMENT_SIGNATURE_INVALID`, no blob written, practice unchanged.
-- `E3`: The Practice is not in `REQUEST` (for example already `PENDING`) → `PRACTICE_STATE_INVALID`, no state change.
-- `E4`: The file exceeds the pilot size limit → `AGREEMENT_FILE_TOO_LARGE`, no state change. The limit is not confirmed (`open.item-010`).
+## Eccezioni e casi limite
 
-**Postconditions**:
+- `E1`: l'estensione del file non è ammessa. Errore
+  `AGREEMENT_EXTENSION_INVALID`.
+- `E2`: la firma è malformata, non è valida, usa un formato non ammesso oppure
+  il digest non corrisponde. Errore `AGREEMENT_SIGNATURE_INVALID`.
+- `E3`: la pratica non è in `REQUEST`, per esempio perché è già in `PENDING`.
+  Errore `PRACTICE_STATE_INVALID`.
+- `E4`: il file supera il limite del pilota. Errore `AGREEMENT_FILE_TOO_LARGE`.
+  Il limite resta da confermare (`open.item-010`).
 
-- On success: the Document with `signingStep = 1` is persisted, the blob is present, and the Practice is in `PENDING`.
-- On failure: the Practice is unchanged, no new blob is written, and the API returns a typed error whose `detail` contains no PII.
+## Postcondizioni
 
-**Errors**:
+- A caricamento riuscito, l'archivio contiene il file, il registro contiene
+  il `Document` con `signingStep = 1` e la pratica è in `PENDING`.
+- Nei casi `A1` ed `E1`–`E4`, la pratica e i documenti già registrati restano
+  invariati. L'API non salva un nuovo file e restituisce l'errore previsto.
+  Il campo `detail`, se presente, non contiene dati personali (`NFR-04`).
 
-Each error has a stable semantic identifier (`UPPER_SNAKE_CASE`), no owner, and the observable behavior it produces. The wire detail lives in `contracts.item-001`.
+## Errori tipizzati
 
-- `AGREEMENT_EXTENSION_INVALID`: the uploaded file has a disallowed extension → `400`, no blob written, practice unchanged.
-- `AGREEMENT_SIGNATURE_INVALID`: the signature is malformed/invalid or the digest does not match → `400`, no blob written, practice unchanged.
-- `PRACTICE_STATE_INVALID`: the Practice is not in `REQUEST`, or a valid `signingStep = 1` already exists → `409`, practice unchanged.
-- `AGREEMENT_FILE_TOO_LARGE`: the file exceeds the pilot size limit → `400`, no blob written, practice unchanged.
+| Identificatore | Condizione | Risposta ed effetti |
+| --- | --- | --- |
+| `AGREEMENT_EXTENSION_INVALID` | Estensione non ammessa (`E1`). | `400`, senza salvare il file né modificare la pratica. |
+| `AGREEMENT_SIGNATURE_INVALID` | Firma malformata, non valida o in un formato non ammesso, oppure digest non corrispondente (`E2`). | `400`, senza salvare il file né modificare la pratica. |
+| `PRACTICE_STATE_INVALID` | Pratica fuori dallo stato `REQUEST` (`E3`) o documento valido già registrato per la fase 1 (`A1`, esito proposto). | `409`. Pratica invariata e documento esistente intatto. |
+| `AGREEMENT_FILE_TOO_LARGE` | File oltre il limite di dimensione del pilota (`E4`). | `400`, senza salvare il file né modificare la pratica. |
 
-**Acceptance checks**:
+## Verifiche di accettazione
 
-- `AC-01`: Given a Practice in `REQUEST` and a valid signed agreement within the pilot size limit, when the Partner Entity submits the upload, then the Practice becomes `PENDING` and the response returns a `documentId` and `status = PENDING`. Evidence: TBD (end-to-end demo fixture).
-- `AC-02`: Given a Practice in `REQUEST` and a file that fails extension or signature validation, when the Partner Entity submits the upload, then the API returns the corresponding typed error (`AGREEMENT_EXTENSION_INVALID` or `AGREEMENT_SIGNATURE_INVALID`) and the Practice state and stored documents are unchanged. Evidence: TBD (negative test).
-- `AC-03`: Given a Practice that already has a valid `signingStep = 1` Document, when the Partner Entity submits another step-1 upload, then the API returns `409` with `PRACTICE_STATE_INVALID` and the existing document is not overwritten. Evidence: TBD (concurrency/idempotency test).
+- `AC-01`: se Partner Entity invia un accordo valido entro il limite di
+  dimensione per una pratica in `REQUEST`, la pratica passa a `PENDING` e
+  l'API restituisce `201` con il `documentId` del documento salvato e
+  `status = PENDING`. Evidenza da produrre: prova end-to-end con un file
+  dimostrativo.
+- `AC-02`: per una pratica in `REQUEST`, eseguire due prove distinte: una con
+  estensione non ammessa e una con estensione ammessa ma firma non valida.
+  In entrambi i casi l'API risponde `400`, rispettivamente con
+  `AGREEMENT_EXTENSION_INVALID` e `AGREEMENT_SIGNATURE_INVALID`. Lo stato
+  della pratica e i documenti salvati restano invariati. Evidenza da
+  produrre: prove di rifiuto.
+- `AC-03` (esito proposto): se Partner Entity ripete il caricamento valido per
+  una pratica che ha già un `Document` valido con `signingStep = 1`, l'API
+  restituisce `409` con `PRACTICE_STATE_INVALID` e il documento esistente
+  rimane intatto. Evidenza da produrre: prova di reinvio e di concorrenza.
+  L'esito dipende da `uc-open-01`.
 
-**Tracking events**:
+## Eventi di tracciamento
 
-- Gap: no tracking event is defined. See the parent DR `open.item-008` (owner Product) rather than repeating the question here.
+- Stato: da definire (`open.item-008` nel DR/SRS). Mancano il nome
+  dell'evento, il passaggio che lo genera, il canale, il registro di
+  riferimento e la metrica. Gli eventi di audit sono una proposta separata
+  (`contracts.item-003`).
 
-**Relevant links**:
+## Riferimenti
 
-- Sequence diagram:
+### Diagramma di sequenza
 
 ```mermaid
 sequenceDiagram
     autonumber
     actor Entity as Partner Entity
-    participant UI as Upload Web UI
-    participant API as Adhesion API
-    participant Store as Agreement Storage
-    participant DB as Practice Registry
+    participant UI as Portale di adesione a CED
+    participant API as API di adesione
+    participant Store as Archivio degli accordi
+    participant DB as Registro delle pratiche
 
-    Entity->>UI: Select signed agreement and submit
-    UI->>API: POST /practices/{onboardingId}/agreements (multipart)
-    API->>API: Verify extension, signature format, digest
-    alt Validation fails
-        API-->>UI: 400 typed error, no state change
-        UI-->>Entity: Show typed error
-    else Valid and practice in REQUEST
-        API->>Store: Store confidential blob
-        API->>DB: Create Document (signingStep=1), move Practice to PENDING
-        API-->>UI: 201 documentId, status=PENDING
-        UI-->>Entity: Show confirmation PENDING
-    else Practice not in REQUEST or duplicate step 1
+    Entity->>UI: Seleziona e invia l'accordo firmato
+    UI->>API: POST /practices/{onboardingId}/agreements (multipart/form-data)
+    API->>API: Verifica estensione, dimensione, firma e digest
+    alt File non valido (E1, E2, E4)
+        API-->>UI: 400 con errore tipizzato
+        UI-->>Entity: Mostra l'errore
+    else Pratica fuori da REQUEST o fase 1 già registrata (E3, A1)
         API-->>UI: 409 PRACTICE_STATE_INVALID
-        UI-->>Entity: Show typed error
+        UI-->>Entity: Mostra l'errore
+    else File valido e pratica pronta al caricamento
+        API->>Store: Salva il file riservato
+        API->>DB: Registra Document (signingStep = 1) e porta Practice in PENDING
+        API-->>UI: 201 con documentId e status = PENDING
+        UI-->>Entity: Conferma il caricamento e mostra PENDING
     end
 ```
 
-- Service Blueprint: N/A — no Service Blueprint artifact was supplied (see DR `references.service-blueprint`; owner Product).
-- Figma: N/A — no Figma frame was supplied (see DR `references.figma`).
-- DR components: `solution.components.item-001` (agreement processing), `solution.components.item-003` (practice registry), `solution.components.item-004` (agreement storage), `solution.components.item-005` (telemetry).
-- Endpoint / OpenAPI / Data Contract: `contracts.item-001`, `uploadSignedAgreement`, `POST /practices/{onboardingId}/agreements` — [`../openapi.yaml`](../openapi.yaml). The status read used by the UI is `getPractice`, `GET /practices/{onboardingId}`.
-- Validation evidence: TBD — demo fixtures and negative tests to be added with the repository (`open.item-005`).
+- Service Blueprint: il PRD cita il passaggio di caricamento, ma manca il
+  collegamento alla tavola (`references.service-blueprint`, `open.item-012`).
+- Figma: nessuna schermata disponibile (`references.figma`, `open.item-012`).
+- Componenti del DR/SRS: `solution.components.item-001` (elaborazione
+  dell'accordo), `solution.components.item-002` (interfaccia di caricamento),
+  `solution.components.item-003` (registro delle pratiche),
+  `solution.components.item-004` (archivio degli accordi) e
+  `solution.components.item-005` (telemetria).
+- Contratti: [`openapi.yaml`](../openapi.yaml), bozza `contracts.item-001`.
+  Operazioni: `uploadSignedAgreement` (`POST /practices/{onboardingId}/agreements`)
+  e `getPractice` (`GET /practices/{onboardingId}`) per la lettura dello stato.
+  La bozza cita anche `415` per il caricamento e `404` per la lettura, ma non
+  assegna loro un identificatore di errore. Il contratto di persistenza
+  `contracts.item-002` resta da scrivere (`open.item-005`).
+- Evidenze di validazione: i file dimostrativi e le prove di rifiuto
+  restano da aggiungere al repository applicativo (`open.item-005`).
+  Vedi `validation.e2e` e `validation.contracts` nel DR/SRS.
 
-## Open questions and propagation
+## Questioni aperte e propagazione
 
-Questions that are local to this behavior only. Do not repeat a question that
-already lives in the parent DR/SRS: reference its `open.item-XX` instead.
-Cross-Use-Case or initiative questions belong to the parent document.
-
-| ID           | Type              | Item                                                                                                        | Impact / blocker                                                        | Owner   | Resolution / link               |
-| ------------ | ----------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------- | ------------------------------- |
-| `uc-open-01` | proposed decision | Should a repeated valid `signingStep = 1` upload be idempotent (`200`) or rejected (`409`)? Proposed `409`. | Determines `AC-03` and the API contract response for the alternate flow | Product | TBD — proposed `409` in this UC |
+| ID | Tipo | Questione | Impatto | Responsabile | Esito |
+| --- | --- | --- | --- | --- | --- |
+| `uc-open-01` | Decisione proposta | Se arriva un secondo caricamento valido per `signingStep = 1`, l'API restituisce `200` in modo idempotente o lo rifiuta con `409`? | Dalla decisione dipendono `A1`, la verifica `AC-03` e la risposta in `contracts.item-001`. | Product | La bozza prevede `409`; manca la conferma. |
