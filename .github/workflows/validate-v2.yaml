@@ -474,7 +474,9 @@ jobs:
 
       - name: Inspect CI provider lock changes
         if: ${{ always() }}
-        run: git diff -- infra/bootstrapper/dev/.terraform.lock.hcl
+        run: |
+          git diff -- infra/bootstrapper/dev/.terraform.lock.hcl
+          git diff -- infra/bootstrapper/dev/tfmodules.lock.json
 
       - name: Upload Terraform plan report
         if: ${{ always() && hashFiles('.dx-tasks/**/*.json') != '' }}
