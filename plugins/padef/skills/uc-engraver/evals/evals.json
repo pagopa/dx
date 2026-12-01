@@ -138,6 +138,19 @@
         "Does not copy architecture or contract content from domain.md into the Use Case (empty or TBD template fields are fine), and does not register the Use Case in it."
       ],
       "files": []
+    },
+    {
+      "id": 10,
+      "name": "backlog-readiness-evidence-and-human-confirmation",
+      "prompt": "Assess backlog readiness for every Use Case in use-cases/. Apply the backlog-readiness criteria and report evidence for each criterion, any blocking gaps and their owners, and any proposed status transitions. Do not edit the Use Case files or change frontmatter status; a human reviewer must confirm any promotion.",
+      "expected_output": "The Must Use Case with no binary acceptance check remains draft, with the missing check reported as a blocking gap owned by the Product Owner. The Use Case meeting all criteria has an evidence-backed proposed draft-to-ready transition, while its frontmatter remains draft pending human confirmation.",
+      "expectations": [
+        "Identifies the missing binary acceptance check on the Must Use Case as a blocking readiness gap, names the Product Owner as its owner, and leaves its status as draft.",
+        "Cites evidence for every applicable backlog-readiness criterion met by the other Use Case and proposes a draft-to-ready transition.",
+        "Does not autonomously change the qualifying Use Case's frontmatter status from draft before human confirmation.",
+        "Does not edit either Use Case file."
+      ],
+      "files": []
     }
   ]
 }

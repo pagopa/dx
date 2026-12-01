@@ -89,6 +89,7 @@
         "Provides the technology profile at the high level the Technology Radar informs (CSP, language, managed services, architecture style) and omits day-to-day development tooling.",
         "Shows the deployment view with real cloud services and trust boundaries, without IaC, pipeline, or SKU detail.",
         "Records the repository as a link.",
+        "Does not centralize typed errors or an error taxonomy in the DR/SRS.",
         "Retains private Azure Blob Storage and disabled anonymous reads, citing RFC-14 by meaningful title/key and link rather than S1 alone; excludes conversion attempts, tool-read history, and session commit/Jira restrictions from the DR/SRS body."
       ],
       "files": []

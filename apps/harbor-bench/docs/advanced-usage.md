@@ -704,6 +704,12 @@ clobber the base/head version — Harbor resolves duplicate names last-wins.
 Auxiliary skills appear in the report's run-configuration section like every
 other injected skill, `(git: <repo>@<sha>)` when loaded from git.
 
+```bash
+uv run --package harbor-bench harbor-bench compare \
+  path/to/base-skill path/to/head-skill \
+  --skill path/to/aux-skill
+```
+
 ## Baseline: with vs without the skill
 
 To measure what the skill actually contributes, run the same eval set twice —

@@ -24,15 +24,14 @@ Use this skill to:
 
 ## Domain model and glossary
 
-The user may point to a document that contains a domain model and glossary: the
-entities, states, invariants, and terms that Use Cases must use. It is any
-document; this skill assumes nothing about its type or structure. Read only the
-domain model and glossary from it and use its terms by name in the Use Case.
-Never require it, and never record a Use Case in it. Everything else in that
-document, such as architecture, components, or contracts, is not a source for
-this skill: do not use it for flows, acceptance checks, links, or error
-behavior, and do not mention it, not even to say it was ignored. Cite the
-document only as the source of glossary terms.
+When a document is supplied solely as a domain model and glossary, read only its
+entities, states, invariants, and terms, and use those terms by name in the Use
+Case. Never require this document or record a Use Case in it. Do not use its
+other sections, such as architecture, components, or contracts, for flows,
+acceptance checks, links, or error behavior; cite it only as the source of
+glossary terms. This restriction does not apply to architecture or contract
+sources explicitly supplied for those purposes; follow item 3 in
+[Source and actor discipline](#source-and-actor-discipline).
 
 Authoring is iterative. If a Use Case needs a term, entity, state, or invariant
 that the domain model and glossary lack or contradict, keep the Use Case term as

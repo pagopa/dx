@@ -124,10 +124,9 @@ bundled template as a read-only input.
    [`references/dr-srs-model.md`](./references/dr-srs-model.md).
 8. **Validate and gate review readiness.** Apply
    [`references/validation-checklist.md`](./references/validation-checklist.md);
-   every item is satisfied or recorded as a gap with an owner. _Review
-   readiness_ changes `metadata.status` (`draft` → `review` → `baseline`) only
-   when the user explicitly requests it and the document has enough context,
-   owner, scope, solution, and evidence to be meaningfully reviewed.
+   every item is satisfied or recorded as a gap with an owner. Propose a
+   `metadata.status` promotion (`draft` → `review` → `baseline`) with evidence
+   and have a human reviewer confirm it; never apply a promotion autonomously.
 
 ## Clarification rules
 
