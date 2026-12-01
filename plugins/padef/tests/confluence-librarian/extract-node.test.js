@@ -13,11 +13,11 @@ import {
   findElements,
   scanHtml,
   unwrapBody,
-} from "../../../../plugins/padef/skills/confluence-librarian/scripts/extract-node.js";
+} from "../../skills/confluence-librarian/scripts/extract-node.js";
 
 const script = fileURLToPath(
   new URL(
-    "../../../../plugins/padef/skills/confluence-librarian/scripts/extract-node.js",
+    "../../skills/confluence-librarian/scripts/extract-node.js",
     import.meta.url,
   ),
 );
@@ -431,7 +431,7 @@ test("runs when the script is reached through a symlinked path", async () => {
 
 test("can be imported when process.argv[1] is not a real path", () => {
   const moduleUrl = new URL(
-    "../../../../plugins/padef/skills/confluence-librarian/scripts/extract-node.js",
+    "../../skills/confluence-librarian/scripts/extract-node.js",
     import.meta.url,
   ).href;
   const run = spawnSync(

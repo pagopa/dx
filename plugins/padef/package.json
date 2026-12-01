@@ -1,12 +1,21 @@
 {
   "name": "padef",
   "private": true,
-  "description": "PagoPA Agentic Delivery Framework plugin, plus the runtime helpers its skills ship",
+  "description": "PagoPA Agentic Delivery Framework plugin and build tooling",
   "type": "module",
   "scripts": {
-    "build": "pnpm --dir ../../tools/padef run build",
-    "typecheck": "pnpm --dir ../../tools/padef run typecheck",
-    "test": "pnpm --dir ../../tools/padef run test"
+    "build": "tsdown",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@tsconfig/node24": "catalog:",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "pele": "1.13.0",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   },
   "nx": {
     "targets": {
@@ -14,7 +23,7 @@
         "executor": "nx:run-commands",
         "options": {
           "cwd": "{workspaceRoot}",
-          "command": "oxlint tools/padef plugins/padef/skills/confluence-librarian/scripts/extract-node.js"
+          "command": "oxlint plugins/padef/src plugins/padef/tests plugins/padef/skills/confluence-librarian/scripts/extract-node.js"
         }
       },
       "build": {

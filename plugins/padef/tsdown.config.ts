@@ -14,7 +14,7 @@ export default defineConfig({
   entry: { "render-mermaid": "src/confluence-librarian/cli.ts" },
   minify: true,
   nodeProtocol: true,
-  outDir: "../../plugins/padef/skills/confluence-librarian/scripts",
+  outDir: "skills/confluence-librarian/scripts",
   outExtensions: () => ({ js: ".mjs" }),
   platform: "node",
 });

@@ -13,7 +13,7 @@ import {
 
 const bundle = fileURLToPath(
   new URL(
-    "../../../../plugins/padef/skills/confluence-librarian/scripts/render-mermaid.mjs",
+    "../../skills/confluence-librarian/scripts/render-mermaid.mjs",
     import.meta.url,
   ),
 );

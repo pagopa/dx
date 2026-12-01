@@ -15,11 +15,12 @@ a persisted baseline: hand-written, dependency-free ESM. Its tests run with
 Vitest through `pnpm nx run padef:test`.
 
 `scripts/render-mermaid.mjs` is the runtime build artifact. Its source lives in
-[`tools/padef/src/confluence-librarian/`](../../../../tools/padef/src/confluence-librarian/)
-and its tests in [`tools/padef/tests/confluence-librarian/`](../../../../tools/padef/tests/confluence-librarian/),
-outside the plugin root so they are not shipped to plugin consumers. The
-`padef` package bundles the source with tsdown into that one file, Pele included,
-so Node runs it offline with no install step and no cache to warm.
+[`src/confluence-librarian/`](../../src/confluence-librarian/) and its tests in
+[`tests/confluence-librarian/`](../../tests/confluence-librarian/) under the
+`padef` workspace. Agent Plugins v1 does not define package-file exclusions, so
+these maintainer files remain in the plugin root. The `padef` package bundles
+the renderer with tsdown into that one runtime file, Pele included, so Node runs
+it offline with no install step and no cache to warm.
 
 Keep pointers relative and inside this folder — Harbor stages the whole skill
 directory into the container, so the agent reads `references/` and `scripts/` at
