@@ -45,15 +45,11 @@ criterion, the model wins.
 - [ ] Accepted RFC decisions are reflected in the DR/SRS for the impacted slices
       before they guide implementation.
 
-## Standalone behavior-specification boundary
+## Initiative-level scope
 
-- [ ] The DR/SRS contains no Use Case catalog, `UC-XX` IDs, or links to
-      standalone Use Case documents, including the retired
-      `<!-- id: use-case-index -->` section.
-- [ ] Behavior-specific flows and acceptance checks remain in their source
-      specifications; the DR/SRS records only initiative-level requirements.
-- [ ] DR/SRS review readiness is independent of the backlog status of any
-      standalone behavior specification.
+- [ ] The DR/SRS records only initiative-level requirements; detailed
+      behavior-specific flows and acceptance checks stay in their own source
+      documents.
 
 ## Lifecycle and change propagation
 
@@ -61,14 +57,12 @@ criterion, the model wins.
       gap or open question, not a Change Request.
 - [ ] Post-baseline material changes to behavior, scope, or contracts are
       recorded as a Change Request with propagation to the affected contracts,
-      downstream specifications, tests, and backlog. Detail added inside the
-      agreed scope is a normal update, not a Change Request.
+      downstream artifacts, tests, and backlog. Detail added inside the agreed
+      scope is a normal update, not a Change Request.
 
 ## Delivery readiness
 
 - [ ] The DR/SRS review gate is assessed using evidence rather than prose.
-- [ ] Readiness of standalone behavior specifications is assessed separately;
-      it does not change the DR/SRS review status.
 - [ ] A DR/SRS status promotion (`draft` → `review`/`baseline`) is proposed by
       the skill with evidence and confirmed by a human reviewer, never applied
       autonomously.

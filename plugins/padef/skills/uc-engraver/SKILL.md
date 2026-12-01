@@ -1,27 +1,42 @@
 ---
 name: uc-engraver
-description: Create or update standalone Use Case documents from PRDs, JTBDs, blueprints, Figma, RFCs, contracts, task intakes, or optional DR/SRS context. Use when authoring, refining, assessing backlog readiness, or publishing UCs. Preserve IDs and actor names, expose gaps, and hand confirmed Confluence publication to confluence-librarian.
+description: Create or update standalone Use Case documents from PRDs, JTBDs, blueprints, Figma, RFCs, contracts, task intakes, or a domain model and glossary document. Use when authoring, refining, assessing backlog readiness, or publishing UCs. Preserve IDs and actor names, expose gaps, and hand confirmed Confluence publication to confluence-librarian.
 ---
 
 # UC Engraver
 
 Forge the detailed Use Case document that makes one behavior implementable,
-testable, and traceable. It is an independent artifact; no DR/SRS is required.
+testable, and traceable. It is an independent artifact.
 
 ## When to use this skill
 
 Use this skill to:
 
 - create one or more standalone Use Cases from a PRD, JTBD, Service Blueprint,
-  Figma flow, RFC, contract, task intake, or supplied DR/SRS context;
+  Figma flow, RFC, contract, or task intake, using a supplied domain model and
+  glossary when available;
 - update an existing Use Case after a confirmed behavior, contract, tracking,
   compliance, or acceptance change;
 - assess backlog readiness and propose a status transition with evidence;
-- maintain a project's Use Case collection independently of its DR/SRS.
+- maintain a project's Use Case collection.
 
-A related DR/SRS may be read as optional source context when the user supplies
-it. Never require a DR/SRS or synchronize a Use Case index in one. Use
-`dr-blacksmith` for DR/SRS authoring.
+## Domain model and glossary
+
+The user may point to a document that contains a domain model and glossary: the
+entities, states, invariants, and terms that Use Cases must use. It is any
+document; this skill assumes nothing about its type or structure. Read only the
+domain model and glossary from it and use its terms by name in the Use Case.
+Never require it, and never record a Use Case in it. Everything else in that
+document, such as architecture, components, or contracts, is not a source for
+this skill: do not use it for flows, acceptance checks, links, or error
+behavior, and do not mention it, not even to say it was ignored. Cite the
+document only as the source of glossary terms.
+
+Authoring is iterative. If a Use Case needs a term, entity, state, or invariant
+that the domain model and glossary lack or contradict, keep the Use Case term as
+a proposed value or open question and report the gap. Change the domain model
+and glossary only when the human explicitly asks, and never as a side effect of
+authoring a Use Case.
 
 ## Output contract
 
@@ -38,7 +53,7 @@ bundled template.
   a path only when the ID is missing or ambiguous there.
 - For a genuinely new Use Case, inspect the collection's existing IDs and
   assign the next number after the highest one, starting at `UC-01`. Never
-  derive IDs from a DR/SRS catalog, renumber an existing Use Case, or reuse a
+  derive IDs from any other document, renumber an existing Use Case, or reuse a
   known ID. If the collection contains duplicate IDs, stop and ask before
   writing.
 - Preserve existing Use Case-local `AC-XX` IDs when their meaning remains
@@ -53,27 +68,30 @@ bundled template.
   promotion is proposed with evidence and confirmed by a human reviewer; never
   apply it autonomously.
 - Define the Use Case's typed errors locally with stable semantic identifiers
-  and no owner; never centralize an error taxonomy in the DR/SRS.
+  and no owner, only for failure behavior the sources confirm. When failure
+  handling is unconfirmed, record an open question instead of a failure flow, a
+  typed error, or an outcome.
 - Keep every unknown, contradiction, and unverified claim visible as an
   assumption, open question, proposed value, or justified `N/A`.
-- A Use Case has no required parent-document metadata. A related DR/SRS may
-  supply context, but it is never a storage location, ID registry, or
-  synchronization target.
+- A Use Case has no required parent-document metadata; no other document is a
+  storage location, ID registry, or synchronization target.
 - When updating a legacy Use Case with `parent_dr` metadata, remove that field;
   preserve useful source information in the existing source/reference fields.
 
 ## Source and actor discipline
 
-1. Read the supplied source material and its links before writing. A DR/SRS is
-   optional; do not search for one as a prerequisite.
+1. Read the supplied source material and its links before writing. A Design
+   domain model and glossary is optional; do not search for one as a
+   prerequisite.
 2. Treat the linked PRD actor catalog as authoritative. Copy actor names
    exactly, including capitalization, punctuation, singular/plural form, and
    qualifiers. Do not translate, normalize, or substitute an actor name.
 3. Reuse IDs and titles from existing Use Case documents in the selected
    collection. Take the linked JTBD from the PRD when present. Use supplied
    architecture and contract sources for component and contract references;
-   never infer them from a missing DR/SRS.
-4. Treat conflicts between the PRD, any supplied DR/SRS, Service Blueprint,
+   never infer them.
+4. Treat conflicts between the PRD, the supplied domain model and glossary,
+   Service Blueprint,
    Figma, RFC, or contracts as open questions; do not silently reconcile them.
    Apply an accepted RFC only after its decision is visible in the current
    operational source of truth.
@@ -92,15 +110,16 @@ Complete every section in the bundled template:
 - primary and secondary actors;
 - source artifact, including Call for Task when applicable;
 - Service Blueprint step;
-- domain entities touched, by name from authoritative supplied context;
+- domain entities touched, by name from the supplied domain model and
+  glossary, otherwise from other authoritative context;
 - trigger and preconditions;
 - main, alternate, and exception/edge-case flows;
 - postconditions;
 - typed errors with stable semantic identifiers and no owner;
 - numbered binary acceptance checks local to the Use Case;
 - tracking events;
-- relevant `solution.components.*` and `contracts.*` references from supplied
-  design or contract sources, or a justified `N/A`;
+- relevant component and contract references from supplied architecture or
+  contract sources, or a justified `N/A`;
 - relevant Service Blueprint, Figma, endpoint/contract, validation, and
   sequence-diagram references.
 
@@ -108,9 +127,7 @@ Keep these body fields in the same order as the DR-01 Use Case template so the
 Markdown maps predictably to Confluence. A sequence diagram may be inline
 Mermaid/PlantUML or a link to a repository diagram.
 
-The Use Case document owns its behavior-level detail. The DR/SRS remains a
-separate initiative-level artifact and never contains a Use Case catalog, UC
-IDs, or links to standalone Use Case documents.
+The Use Case document owns its behavior-level detail.
 
 ## Workflow
 
@@ -119,7 +136,7 @@ IDs, or links to standalone Use Case documents.
    existing ID before updating, and scan its IDs before creating a new Use Case.
    Do not ask for a parent-document path.
 2. **Collect evidence.** Read the PRD actor catalog when a PRD is supplied, and
-   any available JTBD, Service Blueprint, Figma, RFC/ADR, API/event/data
+   any available domain model and glossary, JTBD, Service Blueprint, Figma, RFC/ADR, API/event/data
    contracts, architecture context, tracking registry, reviews, tests, and task
    context. Ask only about contradictions or missing decisions that affect
    behavior, ownership, contracts, compliance, tracking, or readiness.
@@ -140,22 +157,25 @@ IDs, or links to standalone Use Case documents.
 6. **Record questions and propagation.** Keep behavior-local questions in the
    Use Case. Put cross-cutting questions in an existing authoritative
    initiative-level source when one exists; otherwise label them cross-cutting
-   here, assign an owner, and report them. Identify affected downstream
-   artifacts without editing artifacts owned by another skill. Never update a
-   DR/SRS index.
+   here, assign an owner, and report them. Report domain model and glossary gaps
+   as proposals for the human to decide. Identify affected downstream artifacts
+   without editing artifacts owned by another skill.
 7. **Offer publication.** After the local document is valid, confirm that the
    user wants a standalone Confluence page unless their request already confirms
    publication. After confirmation, hand the Use Case source, title, target
    location if known, operation, language, and preservation constraints to
    `confluence-librarian`. A parent page is not required. Ask only for a target
    space or location when the destination cannot be established; do not publish
-   directly.
+   directly. Always report the local Markdown path. If publication is blocked,
+   state the prepared handoff (title, operation, language, source path) and ask
+   for the target space when it is unknown.
 
 ## Clarification rules
 
 - Ask rather than infer actors, JTBD links, priority, ownership, behavior,
   targets, contracts, tracking, or approval/lifecycle status.
 - Prefer an explicit open question over a plausible flow or acceptance check.
+  Never add a failure flow, typed error, or outcome the sources do not state.
 - Prefer a semantic error identifier over a numeric one; an error carries no
   owner.
 - Do not duplicate an open question already recorded in a supplied source;
@@ -172,5 +192,5 @@ When invoked directly, own the complete standalone Use Case authoring workflow.
 When called by another workflow, return each document path, stable ID, status,
 priority, unresolved gap, and Confluence URL as applicable. Preserve the
 existing `jira-magister` handoff by returning the artifact paths and stable IDs
-it needs. Its own DR/SRS context requirements remain with that workflow and are
-not a prerequisite for Use Case authoring here.
+it needs. Its own context requirements remain with that workflow and are not a
+prerequisite for Use Case authoring here.

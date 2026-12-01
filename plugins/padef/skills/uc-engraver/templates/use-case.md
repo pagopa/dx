@@ -5,7 +5,7 @@ priority: <Must / Should>
 ---
 
 <!--
-  This is a standalone Use Case document; no parent DR/SRS metadata is required.
+  This is a standalone Use Case document; no parent document metadata is required.
   Preserve the stable Use Case ID and every existing AC-* ID when updating.
   Replace placeholders with confirmed information, explicit assumptions,
   open questions, proposed values, or justified N/A values.
@@ -25,7 +25,7 @@ priority: <Must / Should>
 
 **Service Blueprint step**: _<step or touchpoint, or N/A - confirmed reason>_
 
-**Domain entities**: _<entity names from supplied authoritative context, or N/A - confirmed reason>_
+**Domain entities**: _<entity names from the supplied domain model and glossary, or other authoritative context; N/A - confirmed reason>_
 
 **Trigger**: _<event that starts the Use Case>_
 
@@ -81,9 +81,9 @@ negative check references the typed error it expects.
 - Sequence diagram: _<inline Mermaid/PlantUML or link to a repository diagram>_
 - Service Blueprint: _<link to the relevant step or N/A - confirmed reason>_
 - Figma: _<link to the relevant frame or flow, or N/A - confirmed reason>_
-- Architecture components: _<relevant `solution.components.*` IDs or component
-  names from supplied sources, or N/A - reason>_
-- Endpoint / OpenAPI / AsyncAPI / Data Contract: _<relevant `contracts.*` ID,
+- Architecture components: _<relevant component names or IDs from supplied
+  sources, or N/A - reason>_
+- Endpoint / OpenAPI / AsyncAPI / Data Contract: _<relevant contract ID,
   operation ID, path, link, or N/A - reason>_
 - Validation evidence: _<test plan, mock, report, or TBD>_
 

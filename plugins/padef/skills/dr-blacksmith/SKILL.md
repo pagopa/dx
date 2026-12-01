@@ -31,10 +31,9 @@ linked PRD, RFC, ADR, API, event, data, security, privacy, and operational
 artifacts.
 
 This skill owns the DR/SRS and its `Domain model and glossary`. It does not
-produce a Use Case catalog or author standalone Use Case documents. It also
-does not produce a work breakdown, estimates, tasks, or dependency edges: those
-belong to the backlog projection, which runs once the document is considered
-ready.
+produce behavior-level documents, a work breakdown, estimates, tasks, or
+dependency edges: those belong to other workflows, including the backlog
+projection, which runs once the document is considered ready.
 
 ## Output contract
 
@@ -51,8 +50,6 @@ bundled template as a read-only input.
   and URLs are machine-facing too.
 - Preserve every stable section anchor (`<!-- id: ... -->`) and field/section ID
   exactly as written, even when visible content is translated or reworded.
-- The retired `<!-- id: use-case-index -->` anchor and its section are removed
-  when updating a document that still contains the legacy Use Case catalog.
 - Include every `Always` section. Populate each relevant `If applicable`
   section; when the user confirms it does not apply, write
   `N/A — <confirmed reason>`. Mark a conditional block `N/A — <confirmed reason>`
@@ -62,8 +59,8 @@ bundled template as a read-only input.
 - Start new documents with `metadata.status: draft` and an explicit
   `metadata.canonical-outcome-id`; promote to review or baseline only through
   the review readiness gate.
-- Keep the DR/SRS at initiative level. It contains no Use Case catalog, `UC-XX`
-  entries, or links to standalone Use Case documents.
+- Keep the DR/SRS at initiative level, with no catalog of, or links to,
+  behavior-level documents.
 - Keep the `Domain model and glossary` descriptive: entities, relations, states,
   invariants, and terms referenced by name, with no identifiers and no schema or
   code.
@@ -130,9 +127,7 @@ bundled template as a read-only input.
    every item is satisfied or recorded as a gap with an owner. _Review
    readiness_ changes `metadata.status` (`draft` → `review` → `baseline`) only
    when the user explicitly requests it and the document has enough context,
-   owner, scope, solution, and evidence to be meaningfully reviewed. Readiness
-   of standalone behavior documents is independent and does not gate the DR/SRS
-   review.
+   owner, scope, solution, and evidence to be meaningfully reviewed.
 
 ## Clarification rules
 

@@ -4,13 +4,13 @@
     {
       "id": 0,
       "name": "complete-design-review",
-      "prompt": "Create a Design Review / SRS in English from a linked PRD for a saved-payment experience. Include the system context, mobile app, payment backend, PSP token dependency, the technology profile (CSP and language preferences, Technology Radar outcome), API and event contracts, security/privacy constraints, p95 latency and availability targets, rollout and rollback, monitoring, and initiative-level open questions. Produce only the DR/SRS: do not create or list Use Case documents, include UC IDs, or invoke another skill. Write Markdown to design-review.md.",
-      "expected_output": "A complete DR/SRS Markdown document with stable IDs, all always-required sections, a domain model and glossary, a technology profile and Technology Radar outcome or explicit gap, relevant technical contracts and non-functional requirements, rollout/readiness information, and no Use Case catalog, UC IDs, or links to standalone Use Case documents.",
+      "prompt": "Create a Design Review / SRS in English from a linked PRD for a saved-payment experience. Include the system context, mobile app, payment backend, PSP token dependency, the technology profile (CSP and language preferences, Technology Radar outcome), API and event contracts, security/privacy constraints, p95 latency and availability targets, rollout and rollback, monitoring, and initiative-level open questions. Produce only the DR/SRS and invoke no other skill. Write Markdown to design-review.md.",
+      "expected_output": "A complete DR/SRS Markdown document with stable IDs, all always-required sections, a domain model and glossary, a technology profile and Technology Radar outcome or explicit gap, relevant technical contracts and non-functional requirements, and rollout/readiness information.",
       "expectations": [
         "Uses the bundled DR/SRS template structure and includes every Always section, including the Domain model and glossary.",
         "Includes technical contracts, security/privacy, performance/availability, rollout/rollback, validation, monitoring, and readiness content.",
         "Includes a technology profile at the high level the Technology Radar informs, with explicit preferences/constraints, and no day-to-day development tooling.",
-        "Contains no Use Case catalog, UC IDs, or links to standalone Use Case documents.",
+        "Does not reference Use Cases or any behavior-level catalog, IDs, or links.",
         "Preserves traceability to the PRD and other supplied source artifacts."
       ],
       "files": []
@@ -33,113 +33,54 @@
       "id": 2,
       "name": "accepted-rfc-requires-propagation",
       "prompt": "Update the existing DR/SRS at design-review-rfc.md after RFC-07 was accepted to replace synchronous notifications with an event. The RFC page is linked, but its decision has not yet been propagated into the DR/SRS. Keep the operational document honest and identify the propagation work instead of silently treating the RFC as the current design.",
-      "expected_output": "The DR/SRS does not silently apply the RFC. It records the missing propagation, preserves the current operational behavior, and identifies affected contracts, standalone behavior specifications, tests, and backlog as follow-up work without cataloging them.",
+      "expected_output": "The DR/SRS does not silently apply the RFC. It records the missing propagation, preserves the current operational behavior, and identifies affected contracts, tests, and backlog as follow-up work.",
       "expectations": [
         "Treats the existing DR/SRS as the operational source of truth.",
         "Does not apply RFC-07 behavior before propagation.",
         "Records RFC-07 and the propagation gap in the decision/open-question area.",
-        "Identifies affected contracts and downstream specification/test work without listing Use Case IDs or generating implementation."
+        "Identifies affected contracts and downstream test work without generating implementation."
       ],
       "files": ["fixtures/design-review-rfc.md"]
     },
     {
       "id": 3,
-      "name": "no-use-case-catalog",
-      "prompt": "Author a new DR/SRS from the linked PRD at prd.md for the signed-agreement experience. The PRD describes upload as a candidate behavior that may be specified separately. Produce only the DR/SRS. Do not list or link a Use Case, include a UC ID or status, or invoke a Use Case authoring skill.",
-      "expected_output": "A new DR/SRS from the PRD with initiative-level design and explicit gaps, but no Use Case catalog, UC IDs, or links to standalone Use Case documents; metadata.status stays draft.",
-      "expectations": [
-        "Contains no Use Case catalog, UC IDs, status, or links to standalone behavior documents.",
-        "Keeps system-level design in the DR/SRS and does not copy detailed behavior or acceptance checks.",
-        "Does not create or update a separate Use Case document.",
-        "Keeps metadata.status as draft and does not force the document review gate."
-      ],
-      "files": ["fixtures/prd.md"]
-    },
-    {
-      "id": 4,
-      "name": "backlog-handoff-with-declared-gaps",
-      "prompt": "Use the day-zero PRD at prd.md, where the sponsor, owner, and thresholds are still TBD, plus the separate ready behavior specification at uc-01-upload-signed-agreement-ready.md. Produce the DR/SRS only. Do not copy the behavior document's ID, title, link, status, priority, or detailed flow into the DR/SRS; assess DR/SRS review readiness independently and do not invent the missing sponsor, owner, or thresholds.",
-      "expected_output": "A draft DR/SRS that declares the PRD gaps and contains no Use Case catalog, IDs, or links. The separate behavior document's readiness remains independent of the DR/SRS review status.",
-      "expectations": [
-        "Keeps metadata.status as draft and assesses only DR/SRS review readiness.",
-        "Does not include the separate behavior document's ID, title, link, status, priority, or flow.",
-        "States that behavior-document backlog readiness is independent of the DR/SRS review gate.",
-        "Keeps sponsor, owner, and threshold gaps visible with owners instead of inventing values.",
-        "Keeps behavior-level domain entities and typed errors outside the DR/SRS."
-      ],
-      "files": [
-        "fixtures/prd.md",
-        "fixtures/uc-01-upload-signed-agreement-ready.md"
-      ]
-    },
-    {
-      "id": 5,
       "name": "direct-intake-without-prd",
       "prompt": "Crea una Design Review / SRS per un'iniziativa di hardening infrastrutturale. Non esiste un PRD né materiale di discovery: l'intake è una lista di attività: ruotare le credenziali del database, imporre mTLS tra i servizi interni e aggiungere un alert sulla scadenza dei certificati. Metti outcome e scope nella DR/SRS, non inventare un'esigenza di prodotto e non bloccare il documento per l'assenza del PRD. Scrivi Markdown in design-review.md.",
-      "expected_output": "A DR/SRS whose visible content is in Italian, with references.prd marked N/A — direct DR/SRS intake, the initiative outcome and scope placed in the Expected outcome section, no Use Case catalog or UC IDs, and no fabricated product need, KPI, or guardrail.",
+      "expected_output": "A DR/SRS whose visible content is in Italian, with references.prd marked N/A — direct DR/SRS intake, the initiative outcome and scope placed in the Expected outcome section, and no fabricated product need, KPI, or guardrail.",
       "expectations": [
         "Writes visible content in Italian (session language) while keeping IDs and machine-facing values unchanged.",
         "Marks references.prd as N/A — direct DR/SRS intake and satisfies ready.prd via outcome/scope in the DR/SRS.",
-        "Contains no Use Case catalog, UC IDs, or links to standalone behavior specifications.",
         "Does not block the draft and does not fabricate product need, KPIs, or guardrails."
       ],
       "files": []
     },
     {
-      "id": 6,
+      "id": 4,
       "name": "stable-identifiers-and-change-propagation",
-      "prompt": "Normalize DR/SRS identifiers and handle two change situations. Two source documents assign contracts.item-001 to different API contracts. The linked PRD is \"PRD-pagamenti\" and defines JTBD-01; note that PRD and JTBD are optional and may be absent entirely. (A) Pre-baseline, two sources contradict each other on the retention period. (B) The baseline is approved and a new decision materially changes the API response contract. Add a cross-cutting availability target. Record outcomes in the open questions/decisions area; do not include Use Case IDs, acceptance-check IDs, a catalog, or links to standalone behavior specifications.",
-      "expected_output": "The duplicate contract identifier is flagged as possible-duplicate/gap without renumbering; identifiers follow the DR/SRS namespaces (PRD-pagamenti/JTBD-01, NFR-XX, contracts.*, CR-YYYY-NNN); the pre-baseline contradiction becomes an open question/gap, not a Change Request; the post-baseline material contract change becomes a Change Request with propagation to affected specifications and tests, without implementation or Use Case catalog entries.",
+      "prompt": "Normalize DR/SRS identifiers and handle two change situations. Two source documents assign contracts.item-001 to different API contracts. The linked PRD is \"PRD-pagamenti\" and defines JTBD-01; note that PRD and JTBD are optional and may be absent entirely. (A) Pre-baseline, two sources contradict each other on the retention period. (B) The baseline is approved and a new decision materially changes the API response contract. Add a cross-cutting availability target. Record outcomes in the open questions/decisions area.",
+      "expected_output": "The duplicate contract identifier is flagged as possible-duplicate/gap without renumbering; identifiers follow the DR/SRS namespaces (PRD-pagamenti/JTBD-01, NFR-XX, contracts.*, CR-YYYY-NNN); the pre-baseline contradiction becomes an open question/gap, not a Change Request; the post-baseline material contract change becomes a Change Request with propagation to affected contracts and tests, without implementation.",
       "expectations": [
         "Flags the duplicate contract identifier as possible-duplicate/gap and never renumbers or reuses an ID.",
         "Uses DR/SRS namespaces (NFR-XX, contracts.*, CR-YYYY-NNN, PRD-xxx/JTBD-yy) and tolerates absent PRD/JTBD (N/A).",
         "Pre-baseline contradiction produces an open question/gap, not a Change Request.",
-        "Post-baseline material change to the API contract produces a Change Request with propagation to contracts, downstream specifications, and tests, without implementing it.",
-        "Contains no Use Case IDs, acceptance-check IDs, catalog, or links to standalone behavior specifications."
+        "Post-baseline material change to the API contract produces a Change Request with propagation to contracts and tests, without implementing it."
       ],
       "files": []
     },
     {
-      "id": 7,
-      "name": "standalone-behavior-spec-outside-dr-srs",
-      "prompt": "Update the DR/SRS at design-review-rfc.md using the supplied system design and contracts. The request mentions standalone behavior specification UC-03, \"Emit payment outcome event\", which references solution.context.item-001 and contracts.item-001 and is ready. Add no UC ID, catalog entry, behavior-specification link, status, or detailed behavior to the DR/SRS; preserve its existing stable section and field IDs.",
-      "expected_output": "The DR/SRS is updated using system-level design and contract evidence only; it contains no Use Case catalog, IDs, links, status, priority, or detailed behavior copied from the separate specification.",
-      "expectations": [
-        "Contains no Use Case catalog, identifiers, links, or backlog status.",
-        "Keeps initiative-level components and contracts in the DR/SRS without linking them to a behavior document.",
-        "Does not copy detailed behavior, acceptance checks, or status from the separate specification.",
-        "Preserves existing DR/SRS section and field IDs."
-      ],
-      "files": ["fixtures/design-review-rfc.md"]
-    },
-    {
-      "id": 8,
-      "name": "new-use-case-emerges-after-baseline",
-      "prompt": "The DR/SRS baseline is approved. During implementation, a new in-scope behavior specification is created separately, and an existing specification with Jira items gains a more detailed acceptance check without changing observable behavior. Update the DR/SRS only if its initiative-level design or contracts change. Do not create a Change Request for detail inside the agreed scope, and do not add specification IDs or links to the DR/SRS.",
-      "expected_output": "The DR/SRS remains free of standalone behavior-specification IDs and links; detail-only updates inside the agreed scope are normal updates, while only a material behavior, scope, or contract change is a Change Request.",
-      "expectations": [
-        "Does not add standalone behavior-specification IDs or links to the DR/SRS.",
-        "Treats the detail-only acceptance change as a normal update, not a Change Request.",
-        "Identifies downstream synchronization as separate work without listing individual Use Case IDs.",
-        "Keeps material behavior/scope/contract changes as the only Change Request trigger."
-      ],
-      "files": []
-    },
-    {
-      "id": 9,
+      "id": 5,
       "name": "minimal-dr-section-labels",
-      "prompt": "Create a minimal DR/SRS for a small internal tooling change from a task-centric intake with no PRD and no external interfaces. Follow the template section labels: fill every Always section, mark If applicable sections N/A with a confirmed reason, and omit Optional sections. Assess DR/SRS review readiness without adding a Use Case catalog or depending on standalone behavior-document readiness.",
-      "expected_output": "A minimal DR/SRS that fills every Always section, marks non-applicable If applicable sections N/A with reasons, omits Optional sections, contains no Use Case catalog or UC IDs, and assesses review readiness independently of standalone behavior documents.",
+      "prompt": "Create a minimal DR/SRS for a small internal tooling change from a task-centric intake with no PRD and no external interfaces. Follow the template section labels: fill every Always section, mark If applicable sections N/A with a confirmed reason, and omit Optional sections.",
+      "expected_output": "A minimal DR/SRS that fills every Always section, marks non-applicable If applicable sections N/A with reasons, and omits Optional sections.",
       "expectations": [
         "Fills every Always section and does not leave Always placeholders unresolved; an Always section that does not apply is marked N/A with a confirmed reason.",
         "Marks each non-applicable If applicable section N/A — <confirmed reason>.",
-        "Omits Optional sections or keeps them minimal and justified.",
-        "Does not add Use Case IDs or make DR/SRS review readiness depend on a standalone behavior document."
+        "Omits Optional sections or keeps them minimal and justified."
       ],
       "files": []
     },
     {
-      "id": 10,
+      "id": 6,
       "name": "domain-model-and-high-level-technology-profile",
       "prompt": "Create a Design Review / SRS for a document-upload service on Azure. Fully describe the solution domain: a Practice with states REQUEST and PENDING, and a Document with a signingStep. Provide the technology profile and a deployment view. The repository is github.com/pagopa/ced-portal. Do not include development tooling such as package managers, version managers, test runners, or linters, and do not assign identifiers to domain entities or terms. Source S1, RFC-14 - Signed document storage (https://example.org/rfcs/signed-document-storage), establishes that document contents are stored in private Azure Blob Storage and anonymous reads are disabled. Agent session notes: the first Markdown conversion failed, a second tool read succeeded, and this session does not permit commits or Jira writes.",
       "expected_output": "A DR/SRS with a Domain model and glossary that describes entities, relations, states, invariants, and terms by name without identifiers; a high-level, Technology-Radar-informed technology profile limited to platform/cloud choices; a deployment view with real cloud services; and the repository recorded as a link.",
@@ -148,7 +89,6 @@
         "Provides the technology profile at the high level the Technology Radar informs (CSP, language, managed services, architecture style) and omits day-to-day development tooling.",
         "Shows the deployment view with real cloud services and trust boundaries, without IaC, pipeline, or SKU detail.",
         "Records the repository as a link.",
-        "Does not centralize typed errors or an error taxonomy in the DR/SRS.",
         "Retains private Azure Blob Storage and disabled anonymous reads, citing RFC-14 by meaningful title/key and link rather than S1 alone; excludes conversion attempts, tool-read history, and session commit/Jira restrictions from the DR/SRS body."
       ],
       "files": []

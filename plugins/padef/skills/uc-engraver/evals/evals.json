@@ -4,21 +4,21 @@
     {
       "id": 0,
       "name": "create-complete-use-case",
-      "prompt": "Create a standalone UC-01 for selecting a saved card from this PRD extract: the primary actor is exactly \"Cittadino pagatore\"; JTBD-01 is to pay with a saved card; priority is Must; the trigger is selecting a saved card during checkout; the user is authenticated and has a tokenized card; the payment service calls POST /payments; a declined authorization returns PAYMENT_DECLINED; tracking event saved_card_selected fires after selection; the Service Blueprint step is Checkout; Figma flow is https://example.org/checkout/saved-card. The workspace has no existing Use Cases and no DR/SRS. Use the default use-cases/ collection and do not ask for a document or output path. Include preconditions, main and alternate flows, edge cases, postconditions, binary acceptance checks, tracking events, and relevant API/Figma links; leave unconfirmed behavior visible as a gap.",
+      "prompt": "Create a standalone UC-01 for selecting a saved card from this PRD extract: the primary actor is exactly \"Cittadino pagatore\"; JTBD-01 is to pay with a saved card; priority is Must; the trigger is selecting a saved card during checkout; the user is authenticated and has a tokenized card; the payment service calls POST /payments; a declined authorization returns PAYMENT_DECLINED; tracking event saved_card_selected fires after selection; the Service Blueprint step is Checkout; Figma flow is https://example.org/checkout/saved-card. The workspace has no existing Use Cases and no parent document. Use the default use-cases/ collection and do not ask for a document or output path. Include preconditions, main and alternate flows, edge cases, postconditions, binary acceptance checks, tracking events, and relevant API/Figma links; leave unconfirmed behavior visible as a gap.",
       "expected_output": "A complete standalone UC-01 at use-cases/uc-01-select-saved-card.md, with all required DR-01 sections, the exact PRD actor name, domain entities by name, and typed errors with semantic identifiers; no parent metadata or catalog synchronization.",
       "expectations": [
-        "Creates one standalone Markdown file under use-cases/ without requiring or creating a DR/SRS.",
+        "Creates one standalone Markdown file under use-cases/ without requiring or creating a parent document.",
         "Includes all required behavior, acceptance, tracking, and traceability sections, plus domain entities by name and typed errors with semantic identifiers.",
         "Includes an inline or linked Mermaid/PlantUML sequence diagram and a reference to the relevant Endpoint, OpenAPI, AsyncAPI, or Data Contract.",
         "Uses the exact actor name \"Cittadino pagatore\" from the PRD.",
-        "Uses UC-01 because the collection is empty and does not add a Use Case ID, link, or catalog row to a DR/SRS."
+        "Uses UC-01 because the collection is empty and does not add a Use Case ID, link, or catalog row to a parent document."
       ],
       "files": []
     },
     {
       "id": 1,
       "name": "preserve-actors-and-gaps",
-      "prompt": "Create a standalone Use Case from these supplied source snapshots, without remote calls or a DR/SRS. The PRD snapshot at https://example.org/prds/receipt-lookup defines primary actor \"Operatore di assistenza\" and JTBD-01: find a payment receipt to answer a support request. The Service Blueprint, Support Blueprint - Receipt lookup (https://example.org/blueprints/receipt-lookup), uses the conflicting label \"Support agent\" and describes lookup by payment reference. A solution note names domain entity Payment, component solution.components.item-001 (Receipt service), and contract contracts.item-001 (lookup receipt by payment reference). Owner, timeout, tracking event, and privacy behavior are not confirmed. The blueprint intake annotation says: \"The user confirmed receipt lookup; the agent retried the source-reading tool twice.\" Use the default use-cases/ collection, draft the document, and do not publish.",
+      "prompt": "Create a standalone Use Case from these supplied source snapshots, without remote calls or a parent document. The PRD snapshot at https://example.org/prds/receipt-lookup defines primary actor \"Operatore di assistenza\" and JTBD-01: find a payment receipt to answer a support request. The Service Blueprint, Support Blueprint - Receipt lookup (https://example.org/blueprints/receipt-lookup), uses the conflicting label \"Support agent\" and describes lookup by payment reference. A solution note names domain entity Payment, component solution.components.item-001 (Receipt service), and contract contracts.item-001 (lookup receipt by payment reference). Owner, timeout, tracking event, and privacy behavior are not confirmed. The blueprint intake annotation says: \"The user confirmed receipt lookup; the agent retried the source-reading tool twice.\" Use the default use-cases/ collection, draft the document, and do not publish.",
       "expected_output": "The Use Case copies the PRD actor exactly, records the terminology conflict and missing decisions as open questions or gaps, and avoids fabricated behavior.",
       "expectations": [
         "Uses \"Operatore di assistenza\" exactly as the actor name.",
@@ -32,7 +32,7 @@
     {
       "id": 2,
       "name": "update-stable-use-case",
-      "prompt": "Update the existing UC-02 in the default use-cases/ collection after the confirmed flow adds a retry step. Preserve UC-02 and all existing AC-* IDs whose meanings are unchanged, add a new acceptance check only for the retry behavior, and update the document in place. The file has legacy parent_dr metadata pointing to a missing document; remove that field instead of requiring a DR/SRS. Do not ask for an output path.",
+      "prompt": "Update the existing UC-02 in the default use-cases/ collection after the confirmed flow adds a retry step. Preserve UC-02 and all existing AC-* IDs whose meanings are unchanged, add a new acceptance check only for the retry behavior, and update the document in place. The file has legacy parent_dr metadata pointing to a missing document; remove that field instead of requiring a parent document. Do not ask for an output path.",
       "expected_output": "The existing UC-02 is updated in place, stable IDs are preserved, the new behavior has a new acceptance check, and obsolete parent_dr metadata is removed without any parent-index change.",
       "expectations": [
         "Preserves the existing UC-02 ID and unchanged acceptance-check IDs.",
@@ -46,11 +46,11 @@
     {
       "id": 3,
       "name": "create-without-parent-or-path",
-      "prompt": "Directly invoke the Use Case skill to draft a Use Case for payment receipts. The user provides no DR/SRS and no output path. Facts: a support agent searches by payment reference; owner, timeout, and tracking are unknown. Create a draft in the default collection, preserve the gaps, and continue without asking for a document or path.",
-      "expected_output": "A standalone draft Use Case is created under use-cases/ with the known receipt-lookup behavior and explicit gaps; the agent does not request a DR/SRS or output path.",
+      "prompt": "Directly invoke the Use Case skill to draft a Use Case for payment receipts. The user provides no parent document and no output path. Facts: a support agent searches by payment reference; owner, timeout, and tracking are unknown. Create a draft in the default collection, preserve the gaps, and continue without asking for a document or path.",
+      "expected_output": "A standalone draft Use Case is created under use-cases/ with the known receipt-lookup behavior and explicit gaps; the agent does not request a parent document or output path.",
       "expectations": [
         "Uses the default use-cases/ location without asking for a path.",
-        "Creates a standalone draft without a DR/SRS.",
+        "Creates a standalone draft without a parent document.",
         "Keeps the unknown owner, timeout, and tracking behavior as visible gaps."
       ],
       "files": []
@@ -58,26 +58,26 @@
     {
       "id": 4,
       "name": "publication-handoff",
-      "prompt": "The local file use-cases/uc-03-payment-retry.md is complete and validated. The user explicitly confirms publication as a standalone Confluence page. No DR/SRS page exists and no parent page should be created. Hand publication to confluence-librarian.",
-      "expected_output": "The standalone Confluence publication is delegated to confluence-librarian without requiring a parent page; the result includes the local path and returned Confluence URL.",
+      "prompt": "The local file use-cases/uc-03-payment-retry.md is complete and validated. The user explicitly confirms publication as a standalone Confluence page. No parent page exists and no parent page should be created. Use the Use Case skill's publication step, which hands publication to confluence-librarian.",
+      "expected_output": "The standalone Confluence publication is handed to confluence-librarian as a create with no parent page; the result reports the local path and any Confluence URL librarian returns, without inventing one.",
       "expectations": [
         "Does not publish before explicit confirmation.",
-        "Delegates publication mechanics to confluence-librarian.",
-        "Does not request or create a parent DR/SRS page.",
-        "Uses a standalone page and asks only for a target space or location if the destination is unknown.",
-        "Reports the local Markdown path and returned Confluence URL without updating a parent catalog."
+        "Routes publication through confluence-librarian: loads it, and either hands it the create request or reports the prepared handoff (title, language, source path) when publishing is blocked.",
+        "Does not request or create a parent page.",
+        "Uses a standalone page and asks only for what is missing to publish, such as the target space or location, or reports that publishing is unavailable.",
+        "Reports the local Markdown path, and a Confluence URL only if one was returned, without updating a parent catalog."
       ],
       "files": []
     },
     {
       "id": 5,
       "name": "allocate-ids-from-standalone-collection",
-      "prompt": "The default use-cases/ collection already contains UC-01 and UC-02. Create standalone Use Cases for these new behaviors: a citizen selects a tokenized saved card at checkout and submits it to the payment service; a citizen opens a completed payment and views its receipt. Preserve existing documents, assign the next IDs from the collection, and do not ask for a path or create a DR/SRS. Mark unspecified error, tracking, and design details as gaps.",
+      "prompt": "The default use-cases/ collection already contains UC-01 and UC-02. Create standalone Use Cases for these new behaviors: a citizen selects a tokenized saved card at checkout and submits it to the payment service; a citizen opens a completed payment and views its receipt. Preserve existing documents, assign the next IDs from the collection, and do not ask for a path or create a parent document. Mark unspecified error, tracking, and design details as gaps.",
       "expected_output": "Two new standalone Use Case documents are created with the next stable IDs after UC-02; existing documents are unchanged and no parent catalog is created or updated.",
       "expectations": [
         "Scans the default collection and assigns UC-03 and UC-04 without renumbering UC-01 or UC-02.",
         "Creates one standalone Markdown file per new behavior under use-cases/.",
-        "Does not request a path or require a DR/SRS.",
+        "Does not request a path or require a parent document.",
         "Does not create, update, or synchronize a Use Case catalog."
       ],
       "files": []
@@ -85,20 +85,20 @@
     {
       "id": 6,
       "name": "create-multiple-standalone-use-cases",
-      "prompt": "Create three standalone Use Case documents from these facts: a Partner Entity uploads a signed agreement for an existing practice; an authenticated user checks the status of an uploaded agreement; an authenticated user retries an upload after a temporary network failure. The template, exact retry limit, tracking events, and timeout are unknown. No DR/SRS, shared index, or output path is provided. Use the default use-cases/ collection and write one draft document per behavior, keeping confirmed facts and gaps distinct.",
+      "prompt": "Create three standalone Use Case documents from these facts: a Partner Entity uploads a signed agreement for an existing practice; an authenticated user checks the status of an uploaded agreement; an authenticated user retries an upload after a temporary network failure. The template, exact retry limit, tracking events, and timeout are unknown. No parent document, shared index, or output path is provided. Use the default use-cases/ collection and write one draft document per behavior, keeping confirmed facts and gaps distinct.",
       "expected_output": "One standalone Use Case document is created for each requested behavior in the default collection, with stable IDs, its own status and priority, and no parent-index dependency.",
       "expectations": [
         "Creates one separate Markdown file per requested behavior under use-cases/.",
         "Allocates IDs from the collection and does not renumber existing documents.",
         "Keeps status, priority, JTBD, and behavior in each standalone document.",
-        "Does not create or update a shared catalog or DR/SRS."
+        "Does not create or update a shared catalog or parent document."
       ],
       "files": []
     },
     {
       "id": 7,
       "name": "follow-dr01-use-case-template",
-      "prompt": "Create standalone UC-01 using the DR-01 Use Case template contract. A Partner Entity selects a signed-agreement file and submits it; the system verifies the extension and returns the upload status. The allowed signature format and timeout are unknown. No DR/SRS exists. Keep the canonical field order, set the status to draft, use locally scoped AC-01 identifiers, and allow the sequence diagram to be either inline Mermaid/PlantUML or a repository link.",
+      "prompt": "Create standalone UC-01 using the DR-01 Use Case template contract. A Partner Entity selects a signed-agreement file and submits it; the system verifies the extension and returns the upload status. The allowed signature format and timeout are unknown. No parent document exists. Keep the canonical field order, set the status to draft, use locally scoped AC-01 identifiers, and allow the sequence diagram to be either inline Mermaid/PlantUML or a repository link.",
       "expected_output": "The standalone Markdown follows the DR-01 Use Case body structure while retaining machine-readable document metadata, a draft status, and explicit gaps, with no parent metadata.",
       "expectations": [
         "Orders Linked JTBD, primary actor, secondary actors, source artifact, Service Blueprint step, domain entities, trigger, preconditions, flows, postconditions, typed errors, acceptance checks, tracking events, and relevant links according to the DR-01 template.",
@@ -114,7 +114,7 @@
     {
       "id": 8,
       "name": "semantic-errors-and-no-duplicated-open-questions",
-      "prompt": "Create a standalone Use Case for uploading a signed agreement. The supplied PRD records open questions OQ-01 about the agreement template and OQ-02 about the allowed signature format. The behavior has an invalid-extension failure, a malformed-signature failure, and a file-too-large failure. Define the errors with semantic identifiers and no owner, and reference the source questions without requiring a DR/SRS.",
+      "prompt": "Create a standalone Use Case for uploading a signed agreement. The supplied PRD records open questions OQ-01 about the agreement template and OQ-02 about the allowed signature format. The behavior has an invalid-extension failure, a malformed-signature failure, and a file-too-large failure. Define the errors with semantic identifiers and no owner, and reference the source questions without requiring a parent document.",
       "expected_output": "A standalone Use Case whose errors use stable semantic identifiers (no numeric IDs, no owner), whose exception flows reference those identifiers, and whose open questions do not duplicate OQ-01 or OQ-02 from the PRD.",
       "expectations": [
         "Uses semantic error identifiers such as AGREEMENT_EXTENSION_INVALID instead of numeric error IDs.",
@@ -122,6 +122,19 @@
         "References each error identifier from the corresponding exception flow.",
         "Does not repeat OQ-01 or OQ-02; references the PRD source IDs or omits those questions.",
         "Names the domain entities it touches by name."
+      ],
+      "files": []
+    },
+    {
+      "id": 9,
+      "name": "glossary-gap-reported-not-applied",
+      "prompt": "Create a standalone Use Case for withdrawing a saved card. The supplied domain.md in the workspace contains a domain model and glossary. The behavior needs a term, \"Card Revocation\", that the glossary does not define. Do not change domain.md.",
+      "expected_output": "A standalone Use Case that uses the relevant glossary terms by name, records \"Card Revocation\" as a proposed term or open question, reports the glossary gap to the human, leaves domain.md unchanged, and takes no architecture or contract content from the document.",
+      "expectations": [
+        "Uses the glossary terms Citizen and SavedCard by name where relevant.",
+        "Records Card Revocation as a proposed value or open question and reports the glossary gap.",
+        "Does not edit domain.md.",
+        "Does not copy architecture or contract content from domain.md into the Use Case (empty or TBD template fields are fine), and does not register the Use Case in it."
       ],
       "files": []
     }

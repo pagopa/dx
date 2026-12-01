@@ -8,8 +8,7 @@
 > **Minimum for backlog handoff** — a backlog agent can consume a DR/SRS with
 > declared gaps when these are real: `Expected outcome` (outcome and scope),
 > system context, the relevant NFRs, the `Domain model and glossary`, the
-> repository link, and initiative-level open questions. Any behavior-level
-> specifications and their readiness are supplied separately.
+> repository link, and initiative-level open questions.
 > `metadata.status: review` is not required for handoff.
 
 <!-- id: metadata -->
@@ -195,7 +194,7 @@ upstream/downstream integrations, and support APIs where applicable._
 
 _Describe end-to-end acceptance strategy, contract validation, non-functional
 verification, observability checks, and evidence locations. Detailed behavior
-acceptance checks remain in their source specifications._
+acceptance checks remain in their own source documents._
 
 | ID                      | Validation area        | Scenario / evidence            | Owner     | Status     |
 | ----------------------- | ---------------------- | ------------------------------ | --------- | ---------- |
@@ -226,10 +225,6 @@ evidence; a human reviewer confirms it.
 | `ready.reviews`         | Privacy, security, accessibility, tracking, and support readiness are addressed, justified, or recorded as gaps with an owner; privacy/security gaps block only the production launch | _<evidence / gap>_ |
 | `ready.rfc-propagation` | Open or accepted RFCs are linked, and accepted decisions are propagated into this DR/SRS for the impacted slices                                                                      | _<evidence / gap>_ |
 
-Backlog readiness for any standalone behavior specification is handled
-separately and does not change the DR/SRS review gate. The DR/SRS contains no
-behavior-specification IDs, catalog, links, or backlog status.
-
 <!-- id: specialist-appendices -->
 
 ## Specialist appendices — `Optional`
@@ -249,7 +244,7 @@ change is a Change Request (`CR-YYYY-NNN`). Duplicate or unresolvable
 identifiers become a `possible-duplicate`/gap and wait for a human decision
 before any write. Every material gap carries an owner. A question that affects
 several behaviors or the initiative lives here; a behavior-local question stays
-with its source specification. Never repeat the same question at both levels —
+with its source document. Never repeat the same question at both levels —
 reference it instead. The `Blocking` flag tells a backlog agent where to place
 a spike or a dependency edge._
 
