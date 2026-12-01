@@ -10,7 +10,7 @@ priority: <Must / Should>
   Replace placeholders with confirmed information, explicit assumptions,
   open questions, proposed values, or justified N/A values.
   Keep the canonical body fields in this order so the Markdown maps directly
-  to the DR-01 Confluence Use Case template.
+  to the bundled Use Case template.
 -->
 
 # `UC-XX`: <Use Case title>
@@ -78,7 +78,7 @@ negative check references the typed error it expects.
 
 **Relevant links**:
 
-- Sequence diagram: _<inline Mermaid/PlantUML or link to a repository diagram>_
+- Sequence diagram: _<inline Mermaid/PlantUML, link to a repository diagram, or N/A - confirmed reason>_
 - Service Blueprint: _<link to the relevant step or N/A - confirmed reason>_
 - Figma: _<link to the relevant frame or flow, or N/A - confirmed reason>_
 - Architecture components: _<relevant component names or IDs from supplied

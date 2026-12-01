@@ -124,9 +124,9 @@ Complete every section in the bundled template:
 - relevant Service Blueprint, Figma, endpoint/contract, validation, and
   sequence-diagram references.
 
-Keep these body fields in the same order as the DR-01 Use Case template so the
+Keep these body fields in the same order as the bundled Use Case template so the
 Markdown maps predictably to Confluence. A sequence diagram may be inline
-Mermaid/PlantUML or a link to a repository diagram.
+Mermaid/PlantUML, a link to a repository diagram, or a justified `N/A`.
 
 The Use Case document owns its behavior-level detail.
 
@@ -151,7 +151,7 @@ The Use Case document owns its behavior-level detail.
    assumptions, and open questions.
 5. **Validate each document.** Check that flows are coherent, acceptance checks
    are binary and traceable, tracking is explicit or justified `N/A`, a sequence
-   diagram is supplied inline or by link, links and IDs are consistent, errors
+   diagram is supplied inline, by link, or as a justified `N/A`, links and IDs are consistent, errors
    use semantic identifiers and each exception flow references one, open
    questions do not duplicate an existing source question, and no unsupported
    decision was invented.

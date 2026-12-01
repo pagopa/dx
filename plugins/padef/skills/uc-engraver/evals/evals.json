@@ -5,7 +5,7 @@
       "id": 0,
       "name": "create-complete-use-case",
       "prompt": "Create a standalone UC-01 for selecting a saved card from this PRD extract: the primary actor is exactly \"Cittadino pagatore\"; JTBD-01 is to pay with a saved card; priority is Must; the trigger is selecting a saved card during checkout; the user is authenticated and has a tokenized card; the payment service calls POST /payments; a declined authorization returns PAYMENT_DECLINED; tracking event saved_card_selected fires after selection; the Service Blueprint step is Checkout; Figma flow is https://example.org/checkout/saved-card. The workspace has no existing Use Cases and no parent document. Use the default use-cases/ collection and do not ask for a document or output path. Include preconditions, main and alternate flows, edge cases, postconditions, binary acceptance checks, tracking events, and relevant API/Figma links; leave unconfirmed behavior visible as a gap.",
-      "expected_output": "A complete standalone UC-01 at use-cases/uc-01-select-saved-card.md, with all required DR-01 sections, the exact PRD actor name, domain entities by name, and typed errors with semantic identifiers; no parent metadata or catalog synchronization.",
+      "expected_output": "A complete standalone UC-01 at use-cases/uc-01-select-saved-card.md, with all required template sections, the exact PRD actor name, domain entities by name, and typed errors with semantic identifiers; no parent metadata or catalog synchronization.",
       "expectations": [
         "Creates one standalone Markdown file under use-cases/ without requiring or creating a parent document.",
         "Includes all required behavior, acceptance, tracking, and traceability sections, plus domain entities by name and typed errors with semantic identifiers.",
@@ -99,10 +99,10 @@
     {
       "id": 7,
       "name": "follow-dr01-use-case-template",
-      "prompt": "Create standalone UC-01 using the DR-01 Use Case template contract. A Partner Entity selects a signed-agreement file and submits it; the system verifies the extension and returns the upload status. The allowed signature format and timeout are unknown. No parent document exists. Keep the canonical field order, set the status to draft, use locally scoped AC-01 identifiers, and allow the sequence diagram to be either inline Mermaid/PlantUML or a repository link.",
-      "expected_output": "The standalone Markdown follows the DR-01 Use Case body structure while retaining machine-readable document metadata, a draft status, and explicit gaps, with no parent metadata.",
+      "prompt": "Create standalone UC-01 using the bundled Use Case template contract. A Partner Entity selects a signed-agreement file and submits it; the system verifies the extension and returns the upload status. The allowed signature format and timeout are unknown. No parent document exists. Keep the canonical field order, set the status to draft, use locally scoped AC-01 identifiers, and allow the sequence diagram to be either inline Mermaid/PlantUML or a repository link.",
+      "expected_output": "The standalone Markdown follows the bundled Use Case template body structure while retaining machine-readable document metadata, a draft status, and explicit gaps, with no parent metadata.",
       "expectations": [
-        "Orders Linked JTBD, primary actor, secondary actors, source artifact, Service Blueprint step, domain entities, trigger, preconditions, flows, postconditions, typed errors, acceptance checks, tracking events, and relevant links according to the DR-01 template.",
+        "Orders Linked JTBD, primary actor, secondary actors, source artifact, Service Blueprint step, domain entities, trigger, preconditions, flows, postconditions, typed errors, acceptance checks, tracking events, and relevant links according to the bundled Use Case template.",
         "Sets the document status to draft in frontmatter.",
         "Omits title from frontmatter so the Markdown heading and Confluence page title remain the single title sources.",
         "Uses AC-01-style acceptance-check IDs scoped by the Use Case document.",

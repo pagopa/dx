@@ -92,7 +92,7 @@ Keep multiple documents with the same key in their source order. Do not invent
 documents to fill the catalog.
 
 Keys describe a document's role in this item, not a requirement for separate
-pages. If the selected UC is a section of the DR, list the shared page once
+pages. If the selected UC is embedded as a section of the DR (legacy layout), list the shared page once
 as `uc`, label it with both DR and UC, and nest the UC section ID and other
 cited DR IDs under it. Keep it in the fixed key order, and do not add a
 duplicate `dr` bullet for the same page ID:

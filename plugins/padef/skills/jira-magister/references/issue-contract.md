@@ -65,7 +65,7 @@ Creation-time mechanics live in [persistence.md](./persistence.md).
   with its owner and creates no Task and no link.
 - A spike's summary names the decision to take; its description carries the
   owner and the outcome that unblocks dependents.
-- Use Case errors are defined on the child pages with semantic identifiers and
+- Use Case errors are defined in their standalone documents with semantic identifiers and
   no owner. The same identifier can appear in several Use Cases: create one
   error-handling Task per identifier and link the affected Stories. Never merge
   two different conditions.
@@ -84,9 +84,9 @@ Block creation when any material item is missing or contradictory:
   accessibility, tracking, support, or rollout evidence;
 - accepted RFC propagation into the DR/SRS.
 
-For each selected Use Case, require status `ready` on its child page and read
+For each selected Use Case, require status `ready` on its standalone document and read
 its `solution.components.*` and `contracts.*` references, domain entities, and
-typed errors. Consume ready children without requiring the document review gate.
+typed errors. Consume ready Use Cases without requiring the document review gate.
 
 Unresolved open questions are not Definition of Ready blockers by themselves:
 they are projected as spikes or recorded gaps. The blockers above are missing

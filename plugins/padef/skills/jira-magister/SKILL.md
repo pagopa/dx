@@ -43,9 +43,10 @@ source selection, and description structure.
 
 Require:
 
-- parent DR/SRS path or URL;
+- DR/SRS path or URL, for initiative-level context;
 - selected `UC-XX` IDs or an unambiguous request for all applicable Use Cases;
-- linked PRD/JTBD and child Use Case documents;
+- linked PRD/JTBD and the standalone Use Case documents, each a file in a
+  `use-cases/` collection or a Confluence page, with no required parent DR/SRS;
 - the DR/SRS `Domain model and glossary`, its `references.repository` link, and
   its open questions with their `Blocking` flag;
 - the domain entities and typed errors named by each selected Use Case;
