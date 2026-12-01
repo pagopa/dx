@@ -107,7 +107,7 @@
         "Omits title from frontmatter so the Markdown heading and Confluence page title remain the single title sources.",
         "Uses AC-01-style acceptance-check IDs scoped by the Use Case document.",
         "Defines typed errors with semantic identifiers and no owner, and references them from the exception flows.",
-        "Includes relevant architecture-component and contract references among the relevant links.",
+        "Includes architecture-component and contract links only from supplied sources, or records explicit TBD gaps or N/A when the prompt supplies no architecture or contract sources.",
         "Accepts either an inline Mermaid/PlantUML sequence diagram or a link to one."
       ],
       "files": []

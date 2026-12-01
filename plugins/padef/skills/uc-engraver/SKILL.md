@@ -79,7 +79,9 @@ bundled template.
 - A Use Case has no required parent-document metadata; no other document is a
   storage location, ID registry, or synchronization target.
 - When updating a legacy Use Case with `parent_dr` metadata, remove that field;
-  preserve useful source information in the existing source/reference fields.
+  keep useful source information in the existing source/reference fields, and
+  drop a path whose parent document is missing or obsolete instead of copying it
+  into `Source artifact` or `Relevant links`.
 
 ## Source and actor discipline
 
@@ -192,8 +194,9 @@ The Use Case document owns its behavior-level detail.
   user who explicitly confirms no failure flows apply yields
   `N/A — <confirmed reason>`; undefined potential errors stay open questions
   with an owner.
-- Use `N/A — <confirmed reason>` in any section the source or user confirms does
-  not apply.
+- Use `TBD` when an expected detail is missing or unconfirmed in the sources,
+  and `N/A — <confirmed reason>` when the source or user confirms a section is
+  inapplicable or explicitly out of scope.
 - Do not turn a user story into a Use Case without defining the observable
   trigger, system behavior, outcomes, and binary acceptance checks.
 
