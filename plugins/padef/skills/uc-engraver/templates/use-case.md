@@ -73,7 +73,7 @@ negative check references the typed error it expects.
 
 **Tracking events**:
 
-- `event_name or N/A — <confirmed reason>`: _<trigger or flow step>_,
+- `event_name` or _N/A — <confirmed reason>_: _<trigger or flow step>_,
   channel = _<web/mobile/system or N/A>_, source = _<tracking registry or N/A>_,
   purpose = _<metric or purpose>_, status = _<confirmed / proposed / TBD>_
 
@@ -82,11 +82,15 @@ negative check references the typed error it expects.
 - Sequence diagram: _inline Mermaid/PlantUML, link to a repository diagram, or N/A — <confirmed reason>_
 - Service Blueprint: _link to the relevant step or N/A — <confirmed reason>_
 - Figma: _link to the relevant frame or flow, or N/A — <confirmed reason>_
-- Architecture components: _relevant component names or IDs from supplied
-  sources, or N/A — <confirmed reason>_
-- Endpoint / OpenAPI / AsyncAPI / Data Contract: _relevant contract ID,
-  operation ID, path, link, or N/A — <confirmed reason>_
+- Architecture components: _component names or IDs from supplied architecture or
+  contract sources, TBD if unconfirmed, or N/A — <confirmed reason>_
+- Endpoint / OpenAPI / AsyncAPI / Data Contract: _contract ID, operation ID,
+  path, or link from supplied architecture or contract sources, TBD if
+  unconfirmed, or N/A — <confirmed reason>_
 - Validation evidence: _<test plan, mock, report, or TBD>_
+
+A document supplied solely as a domain model and glossary is not a source for
+the architecture-component or contract links.
 
 ## Open questions and propagation
 
@@ -96,6 +100,6 @@ it. A new cross-cutting question is labeled `cross-cutting` in the Type column,
 assigned an owner, and reported as a propagation item; no parent document is
 required.
 
-| ID           | Type                                                                   | Item     | Impact / blocker | Owner           | Resolution / link |
-| ------------ | ---------------------------------------------------------------------- | -------- | ---------------- | --------------- | ----------------- |
-| `uc-open-01` | _<assumption / open question / cross-cutting question / gap / change>_ | _<item>_ | _<impact>_       | _<owner / TBD>_ | _<TBD>_           |
+| ID           | Type                                                          | Item     | Impact / blocker | Owner           | Resolution / link |
+| ------------ | ------------------------------------------------------------- | -------- | ---------------- | --------------- | ----------------- |
+| `uc-open-01` | _<assumption / open question / cross-cutting / gap / change>_ | _<item>_ | _<impact>_       | _<owner / TBD>_ | _<TBD>_           |
