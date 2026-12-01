@@ -472,12 +472,6 @@ jobs:
         run: |
           pnpm nx affected -t plan -c ci --refresh="$REFRESH" --exclude="$EXCLUDE" --outputStyle=static
 
-      - name: Inspect CI provider lock changes
-        if: ${{ always() }}
-        run: |
-          git diff -- infra/bootstrapper/dev/.terraform.lock.hcl
-          git diff -- infra/bootstrapper/dev/tfmodules.lock.json
-
       - name: Upload Terraform plan report
         if: ${{ always() && hashFiles('.dx-tasks/**/*.json') != '' }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

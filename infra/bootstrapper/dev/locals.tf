@@ -1,5 +1,4 @@
 locals {
-  # Temporary: make CI exercise a bootstrapper plan with the workflow token.
   azure_environment = {
     prefix          = "dx"
     location        = "italynorth"
