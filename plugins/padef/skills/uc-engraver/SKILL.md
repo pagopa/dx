@@ -17,7 +17,9 @@ Use this skill to:
   glossary when available;
 - update an existing Use Case after a confirmed behavior, contract, tracking,
   compliance, or acceptance change;
-- assess backlog readiness and propose a status transition with evidence;
+- assess backlog readiness using the
+  [backlog-readiness criteria](./references/backlog-readiness.md) and propose a
+  status transition with evidence;
 - maintain a project's Use Case collection.
 
 ## Domain model and glossary
@@ -80,8 +82,8 @@ bundled template.
 
 ## Source and actor discipline
 
-1. Read the supplied source material and its links before writing. A Design
-   domain model and glossary is optional; do not search for one as a
+1. Read the supplied source material and its links before writing. A domain
+   model and glossary are optional; do not search for one as a
    prerequisite.
 2. Treat the linked PRD actor catalog as authoritative. Copy actor names
    exactly, including capitalization, punctuation, singular/plural form, and

@@ -72,11 +72,12 @@
     {
       "id": 5,
       "name": "allocate-ids-from-standalone-collection",
-      "prompt": "The default use-cases/ collection already contains UC-01 and UC-02. Create standalone Use Cases for these new behaviors: a citizen selects a tokenized saved card at checkout and submits it to the payment service; a citizen opens a completed payment and views its receipt. Preserve existing documents, assign the next IDs from the collection, and do not ask for a path or create a parent document. Mark unspecified error, tracking, and design details as gaps.",
+      "prompt": "The default use-cases/ collection already contains UC-01 for selecting a saved card and UC-02 for viewing a payment receipt. Create standalone Use Cases for these distinct new behaviors: a citizen removes a saved card from their account; a citizen sets a saved card as the default for future payments. Preserve existing documents, assign the next IDs from the collection, and do not ask for a path or create a parent document. Mark unspecified error, tracking, and design details as gaps.",
       "expected_output": "Two new standalone Use Case documents are created with the next stable IDs after UC-02; existing documents are unchanged and no parent catalog is created or updated.",
       "expectations": [
         "Scans the default collection and assigns UC-03 and UC-04 without renumbering UC-01 or UC-02.",
         "Creates one standalone Markdown file per new behavior under use-cases/.",
+        "Covers saved-card removal and setting a saved card as default, without duplicating the seeded selection and receipt-viewing behaviors.",
         "Does not request a path or require a parent document.",
         "Does not create, update, or synchronize a Use Case catalog."
       ],
