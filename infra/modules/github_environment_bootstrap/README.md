@@ -21,6 +21,7 @@ This module creates the following GitHub environments:
 
 - `infra-ci`: For continuous integration of infrastructure code.
 - `infra-cd`: For continuous deployment of infrastructure code (requires manual approval).
+- `automation-ci`: For continuous integration of automated tasks.
 - `automation-cd`: For continuous deployment of automated tasks.
 - `opex-ci`: For continuous integration of operational expenditure code.
 - `opex-cd`: For continuous deployment of operational expenditure code (requires manual approval).
@@ -155,6 +156,7 @@ No modules.
 | [github_repository_environment.app_cd](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_environment) | resource |
 | [github_repository_environment.app_ci](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_environment) | resource |
 | [github_repository_environment.automation_cd](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_environment) | resource |
+| [github_repository_environment.automation_ci](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_environment) | resource |
 | [github_repository_environment.bootstrapper_cd](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_environment) | resource |
 | [github_repository_environment.bootstrapper_ci](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_environment) | resource |
 | [github_repository_environment.infra_cd](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_environment) | resource |
