@@ -28,8 +28,10 @@ Confluence has no inline `<svg>` node and its HTML conversion never uploads
 files, so the diagram reaches the page as an attachment-backed media node:
 
 1. Upload the SVG with `createConfluenceAttachment` — `contentId` of the page
-   plus `localFilePath` of the SVG. It returns a `curl` command; run it to upload
-   the file, and take the media `id` and `collection` the upload returns.
+   plus `localFilePath` of the SVG. It returns a `curl` command; run it without
+   logging or persisting the command's credentials or auth headers. Verify that
+   the request succeeded with an HTTP 2xx status and that the response contains
+   both the media `id` and `collection` before inserting the media node.
 2. Put the media node where the fence was:
 
    ```html
@@ -49,7 +51,10 @@ files, so the diagram reaches the page as an attachment-backed media node:
    </figure>
    ```
 
-3. Keep the fence's lines unchanged in a collapsible expand directly below it:
+3. Keep the fence's lines unchanged in a collapsible expand directly below it.
+   Escape `&`, `<`, and `>` in Mermaid source copied into
+   `<pre><code>…</code></pre>` and in the `data-alt` attribute so syntax such as
+   `-->`, `<--`, and labels cannot break Confluence's HTML parsing:
 
    ```html
    <details>
@@ -65,7 +70,7 @@ with diagrams lands in two passes:
 
 1. `createConfluenceContent` with `draft: true`: the body from SKILL.md step 2
    minus the media nodes, each diagram's expand already in place. Keep the
-   draft's `contentId`.
+   returned `id`; pass that value as `contentId` to every subsequent call.
 2. Read the draft once as the baseline (`draft: true`, HTML, `detail: full`).
    It carries the `snapshotToken` and the `data-local-id` of every expand, which
    the create response does not.
@@ -75,7 +80,8 @@ with diagrams lands in two passes:
    `insertNodeBefore` the expand's `data-local-id`.
 5. Publish only when the user asked for a published page: one more
    `updateConfluenceContent` on the same `contentId` with `draft` omitted and
-   `body` set to the assembled native HTML. When the user asked for an
+   `body: { format: "html", value: "<assembled HTML from step 4's response>" }`.
+   When the user asked for an
    unpublished draft, stop at step 4 and report the draft page URL
    (`baseUrl` + `webUrl`) labeled as unpublished.
 

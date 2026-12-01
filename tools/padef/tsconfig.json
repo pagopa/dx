@@ -7,5 +7,5 @@
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["./skills/confluence-librarian/src/**/*", "./tsdown.config.ts"]
+  "include": ["./src/**/*.ts", "./tests/**/*.ts", "./tsdown.config.ts"]
 }

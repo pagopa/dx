@@ -6,6 +6,7 @@ audit:
 
 packages:
   - packages/*
+  - tools/*
   - apps/*
   - infra/scripts
   - providers/*

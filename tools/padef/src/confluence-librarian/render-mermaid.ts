@@ -1,3 +1,4 @@
+// Renders Mermaid fences to SVG for the Confluence librarian skill.
 import { readFileSync, writeFileSync } from "node:fs";
 import { render, type RenderResult } from "pele";
 
@@ -8,6 +9,10 @@ export function renderFence(source: string): RenderResult {
 }
 
 export function run(argv: string[]): number {
+  if (argv.length !== 2) {
+    console.error(usage);
+    return 2;
+  }
   const [fenceArg, outPath] = argv;
   if (!fenceArg || !outPath) {
     console.error(usage);
@@ -34,7 +39,12 @@ export function run(argv: string[]): number {
     return 1;
   }
 
-  writeFileSync(outPath, diagram.svg);
+  try {
+    writeFileSync(outPath, diagram.svg, "utf8");
+  } catch (error) {
+    console.error(`error ${(error as Error).message}`);
+    return 1;
+  }
   console.log(
     `rendered ${diagram.type} ${diagram.width}x${diagram.height} -> ${outPath}`,
   );

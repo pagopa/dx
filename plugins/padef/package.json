@@ -4,31 +4,33 @@
   "description": "PagoPA Agentic Delivery Framework plugin, plus the runtime helpers its skills ship",
   "type": "module",
   "scripts": {
-    "build": "tsdown",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
-  },
-  "dependencies": {
-    "pele": "1.13.0"
-  },
-  "devDependencies": {
-    "@tsconfig/node24": "catalog:",
-    "@types/node": "catalog:",
-    "@vitest/coverage-v8": "catalog:",
-    "tsdown": "catalog:",
-    "typescript": "catalog:",
-    "vitest": "catalog:"
+    "build": "pnpm --dir ../../tools/padef run build",
+    "typecheck": "pnpm --dir ../../tools/padef run typecheck",
+    "test": "pnpm --dir ../../tools/padef run test"
   },
   "nx": {
     "targets": {
+      "lint": {
+        "executor": "nx:run-commands",
+        "options": {
+          "cwd": "{workspaceRoot}",
+          "command": "oxlint tools/padef plugins/padef/skills/confluence-librarian/scripts/extract-node.js"
+        }
+      },
       "build": {
         "outputs": [
           "{projectRoot}/skills/confluence-librarian/scripts/render-mermaid.mjs"
         ]
       },
       "test": {
+        "executor": "nx:run-commands",
         "dependsOn": [
           "build"
-        ]
+        ],
+        "options": {
+          "cwd": "{projectRoot}",
+          "command": "pnpm run test"
+        }
       },
       "build:check": {
         "command": "pnpm run build && git diff --exit-code -- skills/confluence-librarian/scripts/render-mermaid.mjs",

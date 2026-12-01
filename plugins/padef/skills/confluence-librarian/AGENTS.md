@@ -11,13 +11,15 @@ material sits in `references/` — `edit.md` (edit protocol, call shapes, baseli
 contract), `mermaid.md` (Mermaid to SVG), `translation.md` (translation rules).
 
 `scripts/extract-node.js` is the offline node extractor `edit.md` points at for
-a persisted baseline: hand-written, dependency-free ESM, with a `node --test`
-suite beside it.
+a persisted baseline: hand-written, dependency-free ESM. Its tests run with
+Vitest through `pnpm nx run padef:test`.
 
-`scripts/render-mermaid.mjs` is a build artifact. Its source and tests live in
-[`src/`](./src), and `plugins/padef` bundles them with tsdown into that one
-file, Pele included, so Node runs it offline with no install step and no cache
-to warm.
+`scripts/render-mermaid.mjs` is the runtime build artifact. Its source lives in
+[`tools/padef/src/confluence-librarian/`](../../../../tools/padef/src/confluence-librarian/)
+and its tests in [`tools/padef/tests/confluence-librarian/`](../../../../tools/padef/tests/confluence-librarian/),
+outside the plugin root so they are not shipped to plugin consumers. The
+`padef` package bundles the source with tsdown into that one file, Pele included,
+so Node runs it offline with no install step and no cache to warm.
 
 Keep pointers relative and inside this folder — Harbor stages the whole skill
 directory into the container, so the agent reads `references/` and `scripts/` at

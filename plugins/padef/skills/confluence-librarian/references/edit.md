@@ -25,7 +25,8 @@ response, and a filter naming them drops the id, leaving only `title`/`status`.
 Build the page URL from the response's `baseUrl` + `_links.webui`.
 
 Search the destination folder for the title before the copy, and reuse a working
-copy you already made instead of adding a second one.
+copy you already created in the current task/session instead of adding a second
+one.
 
 ## Write shapes — `updateConfluenceContent`
 
@@ -106,11 +107,17 @@ node <skill-dir>/scripts/extract-node.js confluence/<content-id>.html \
   --text "rollout date"
 ```
 
-`--local-id` prints the whole element carrying that id: that output is the value
-`replaceNode` takes. `--text` finds the innermost element holding each
+`--local-id` prints two metadata header lines (`match …` and `path: …`) above
+the element HTML. `replaceNode` takes only that HTML block (or `.html` from
+`--json`), never the metadata lines. `--text` finds the innermost element holding each
 occurrence of the needle — case-sensitive, across inline markup — which is how
 you discover an id from what the page says. Exit `2` means several matches; the
 candidates are listed.
+
+By default, multiple matches print an ambiguity message and exit with code `2`.
+`--list` lists every match without HTML, `--all` prints every match with its
+metadata and HTML, and `--json` returns all matches as JSON; each explicit
+multiple-match output mode exits with code `0`.
 
 The input may be raw HTML or the whole MCP tool-output envelope saved from the
 transcript (`{"data":{"body":{"value":"<html…>"}}}`); the extractor unwraps the
@@ -122,7 +129,7 @@ Each match also reports its `anchor`, the nearest ancestor carrying a
 | Anchor                             | Next move                                                                               |
 | ---------------------------------- | --------------------------------------------------------------------------------------- |
 | `anchor=self`                      | The printed HTML is the value `replaceNode` takes.                                      |
-| `anchor=<tag>[local-id=…] bytes …` | The match has no id of its own: re-run with that `--local-id` for the replaceable HTML. |
+| `anchor=<tag>[local-id=…] chars …` | The match has no id of its own: re-run with that `--local-id` for the replaceable HTML. |
 | `anchor=(none)`                    | Fall back to the full `body`.                                                           |
 
 `--json` reports the same anchor beside `html`, which stays the match's own

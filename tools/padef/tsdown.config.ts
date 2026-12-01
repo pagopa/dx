@@ -11,10 +11,10 @@ export default defineConfig({
     onlyBundle: ["pele"],
   },
   dts: false,
-  entry: { "render-mermaid": "skills/confluence-librarian/src/cli.ts" },
+  entry: { "render-mermaid": "src/confluence-librarian/cli.ts" },
   minify: true,
   nodeProtocol: true,
-  outDir: "skills/confluence-librarian/scripts",
+  outDir: "../../plugins/padef/skills/confluence-librarian/scripts",
   outExtensions: () => ({ js: ".mjs" }),
   platform: "node",
 });
