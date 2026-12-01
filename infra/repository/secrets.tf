@@ -71,7 +71,7 @@ resource "github_actions_secret" "e2e_gh_runner_app_private_key" {
 // Generated via dx bot user for e2e tests pat-based scenarios
 resource "github_actions_environment_secret" "github_token" {
   repository  = module.github_repository.name
-  environment = "automation-uat-cd"
+  environment = github_repository_environment.automation_uat_cd.environment
   secret_name = "GH_TOKEN"
   value       = "placeholder"
 
