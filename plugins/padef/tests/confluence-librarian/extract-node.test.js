@@ -81,6 +81,20 @@ test("keeps a stray less-than sign as text inside its paragraph", () => {
   assert.equal(matches[0].end, paragraph.end);
 });
 
+test("keeps a bare less-than sign before a word as text", () => {
+  for (const html of ["<p>a < b</p>", "<p>a < b, it's ok</p>"]) {
+    const { elements } = scanHtml(html);
+    const paragraph = elements.find((element) => element.tag === "p");
+    const { matches } = findElements(html, {
+      text: html.slice("<p>".length, -"</p>".length),
+    });
+
+    assert.equal(html.slice(paragraph.start, paragraph.end), html);
+    assert.equal(matches.length, 1);
+    assert.equal(matches[0].tag, "p");
+  }
+});
+
 test("does not mistake a raw-text tag-name prefix for its closing tag", () => {
   const html =
     "<script>const text = '</scripture><p>not markup</p>';</script>" +
@@ -303,6 +317,16 @@ test("lists anchors without the element body", async () => {
     );
     assert.equal(missing.status, 1);
     assert.match(missing.stderr, /No element matches local-id "nope"/);
+
+    const missingWithText = spawnSync(
+      process.execPath,
+      [script, file, "--local-id", "nope", "--text", "rollout date"],
+      {
+        encoding: "utf8",
+      },
+    );
+    assert.equal(missingWithText.status, 1);
+    assert.match(missingWithText.stderr, /No element matches local-id "nope"/);
   } finally {
     await rm(directory, { force: true, recursive: true });
   }

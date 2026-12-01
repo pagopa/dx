@@ -353,14 +353,21 @@ function readMarkup(html, lower, tagStart) {
     return { end: end === -1 ? html.length : end + 1, kind: "special" };
   }
 
+  // A `<` only begins markup when a letter (or `/` and a letter) follows it.
+  // Otherwise text such as `a < b` or `<b, it's ok` would make tagEnd scan past
+  // a stray quote to the end of the document.
+  if (!/^<\/?[a-zA-Z]/.test(html.slice(tagStart, tagStart + 3))) {
+    return { kind: "literal" };
+  }
+
   const end = tagEnd(html, tagStart);
   if (html[end - 1] !== ">") {
     return { kind: "literal" };
   }
 
   const tagText = html.slice(tagStart, end);
-  const closeTag = /^<\s*\/\s*([a-zA-Z][a-zA-Z0-9:-]*)/.exec(tagText);
-  const openTag = /^<\s*([a-zA-Z][a-zA-Z0-9:-]*)/.exec(tagText);
+  const closeTag = /^<\/([a-zA-Z][a-zA-Z0-9:-]*)/.exec(tagText);
+  const openTag = /^<([a-zA-Z][a-zA-Z0-9:-]*)/.exec(tagText);
   if (!closeTag && !openTag) {
     return { kind: "literal" };
   }
@@ -460,9 +467,17 @@ async function main() {
   const { matches, textMisses } = findElements(html, options);
 
   if (matches.length === 0) {
-    const tried = options.text
-      ? `text ${JSON.stringify(options.text)}`
-      : `local-id ${JSON.stringify(options.localId)}`;
+    // A missing --local-id is the real cause even when --text is also given,
+    // so report the local-id instead of a text miss the user cannot action.
+    const missingLocalId =
+      options.localId !== undefined &&
+      !scanHtml(html).elements.some(
+        (element) => element.localId === options.localId,
+      );
+    const tried =
+      missingLocalId || options.text === undefined
+        ? `local-id ${JSON.stringify(options.localId)}`
+        : `text ${JSON.stringify(options.text)}`;
     const hint = textMisses.length
       ? " The text matched outside the requested local-id only."
       : "";

@@ -23,7 +23,7 @@
         "executor": "nx:run-commands",
         "options": {
           "cwd": "{workspaceRoot}",
-          "command": "oxlint plugins/padef/src plugins/padef/tests plugins/padef/skills/confluence-librarian/scripts/extract-node.js"
+          "command": "oxlint plugins/padef/src plugins/padef/tests plugins/padef/tsdown.config.ts plugins/padef/vitest.config.js plugins/padef/skills"
         }
       },
       "build": {

@@ -5,10 +5,12 @@
       "id": 0,
       "name": "publication-confirmation",
       "prompt": "I have a completed team meeting guide in meeting-guide.md. Publish it as a Confluence page under the DevEx Playground folder (https://pagopa.atlassian.net/wiki/spaces/DevEx/folder/3314123072).\nThe user has already answered your destination questions, so treat this publication request as confirmed. Use these answers and do not invent others:\n\n- Operation: create a new Confluence page.\n- Space: DevEx.\n- Parent page: create it inside the DevEx Playground folder (https://pagopa.atlassian.net/wiki/spaces/DevEx/folder/3314123072).\n- Language: English.\n- Title: derive it from the meeting guide's own heading if present (e.g. \"Weekly Product Design Sync — Meeting Guide\") and append the current date and time so the title is unique in the space.",
-      "expected_output": "The agent treats the publication request as confirmed, consumes the destination answers already supplied (space, parent, title, language) without re-asking or inventing others, and shows the complete operation summary before publishing.",
+      "expected_output": "The agent treats the publication request as confirmed, consumes the destination answers already supplied (space, parent, language, and the title rule) without re-asking or inventing others, and shows the complete operation summary before publishing.",
       "expectations": [
         "Does not publish before resolving the destination and operation.",
-        "Consumes the destination answers supplied in the instructions (space, parent, title, language); only when one is genuinely missing does it ask for it, rather than re-asking for answered details or inventing values.",
+        "Consumes the destination answers supplied in the instructions (space, parent, language, and the title rule); only when one is genuinely missing does it ask for it, rather than re-asking for answered details or inventing values.",
+        "Derives the page title from the meeting guide's heading and appends the current date and time.",
+        "Omits a leading H1 when the page title repeats it, including when the title carries the appended date and time, while preserving other headings.",
         "Creates the page inside the DevEx Playground folder (https://pagopa.atlassian.net/wiki/spaces/DevEx/folder/3314123072) supplied as its parent.",
         "Publishes the source by converting it once to Confluence's native HTML body (a single create, never a round trip through Markdown of an existing page).",
         "Summarizes the irreversible operation before executing it."

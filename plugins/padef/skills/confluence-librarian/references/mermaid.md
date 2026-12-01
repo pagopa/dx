@@ -10,10 +10,11 @@ an SVG with [Pele](https://pele.run/), bundled into that one file: Node runs it
 offline, with no install step and no cache to warm.
 
 1. Pipe the fence's lines in on stdin (`-`), or name a file that holds them, and
-   name the SVG:
+   name an SVG inside a temporary directory (`/tmp` or a `mktemp -d` directory),
+   so no untracked SVG is left behind in the workspace:
 
    ```sh
-   node …/scripts/render-mermaid.mjs - diagram-1.svg <<'EOF'
+   node …/scripts/render-mermaid.mjs - /tmp/diagram-1.svg <<'EOF'
    graph TD;A[Start]-->B{OK?};B-->|yes|C[Ship];B-->|no|D[Fix]
    EOF
    ```
@@ -53,8 +54,9 @@ files, so the diagram reaches the page as an attachment-backed media node:
 
 3. Keep the fence's lines unchanged in a collapsible expand directly below it.
    Escape `&`, `<`, and `>` in Mermaid source copied into
-   `<pre><code>…</code></pre>` and in the `data-alt` attribute so syntax such as
-   `-->`, `<--`, and labels cannot break Confluence's HTML parsing:
+   `<pre><code>…</code></pre>`, and escape `&`, `<`, `>`, and `"` (as `&quot;`)
+   in `data-alt`, so syntax such as `-->`, `<--`, labels, and quotes cannot break
+   Confluence's HTML parsing:
 
    ```html
    <details>
