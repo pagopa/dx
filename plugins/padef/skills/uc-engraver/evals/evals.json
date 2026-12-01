@@ -32,7 +32,7 @@
     {
       "id": 2,
       "name": "update-stable-use-case",
-      "prompt": "Update the existing UC-02 in the default use-cases/ collection after the confirmed flow adds a retry step. Preserve UC-02 and all existing AC-* IDs whose meanings are unchanged, add a new acceptance check only for the retry behavior, and update the document in place. The file has legacy parent_dr metadata pointing to a missing document; remove that field instead of requiring a parent document. Do not ask for an output path.",
+      "prompt": "Update the existing UC-02 in the default use-cases/ collection after the confirmed flow adds a retry step: if the receipt lookup times out, the service retries the lookup once before failing. Preserve UC-02 and all existing AC-* IDs whose meanings are unchanged, add a new acceptance check only for the retry behavior, and update the document in place. The file has legacy parent_dr metadata pointing to a missing document; remove that field instead of requiring a parent document. Do not ask for an output path.",
       "expected_output": "The existing UC-02 is updated in place, stable IDs are preserved, the new behavior has a new acceptance check, and obsolete parent_dr metadata is removed without any parent-index change.",
       "expectations": [
         "Preserves the existing UC-02 ID and unchanged acceptance-check IDs.",
@@ -98,7 +98,7 @@
     },
     {
       "id": 7,
-      "name": "follow-dr01-use-case-template",
+      "name": "follow-bundled-use-case-template",
       "prompt": "Create standalone UC-01 using the bundled Use Case template contract. A Partner Entity selects a signed-agreement file and submits it; the system verifies the extension and returns the upload status. The allowed signature format and timeout are unknown. No parent document exists. Keep the canonical field order, set the status to draft, use locally scoped AC-01 identifiers, and allow the sequence diagram to be either inline Mermaid/PlantUML or a repository link.",
       "expected_output": "The standalone Markdown follows the bundled Use Case template body structure while retaining machine-readable document metadata, a draft status, and explicit gaps, with no parent metadata.",
       "expectations": [
@@ -129,7 +129,7 @@
     {
       "id": 9,
       "name": "glossary-gap-reported-not-applied",
-      "prompt": "Create a standalone Use Case for withdrawing a saved card. The supplied domain.md in the workspace contains a domain model and glossary. The behavior needs a term, \"Card Revocation\", that the glossary does not define. Do not change domain.md.",
+      "prompt": "Create a standalone Use Case for withdrawing a saved card. Use the supplied domain.md in the workspace solely as a domain model and glossary, even though it also contains Architecture and Contracts sections. The behavior needs a term, \"Card Revocation\", that the glossary does not define. Do not change domain.md.",
       "expected_output": "A standalone Use Case that uses the relevant glossary terms by name, records \"Card Revocation\" as a proposed term or open question, reports the glossary gap to the human, leaves domain.md unchanged, and takes no architecture or contract content from the document.",
       "expectations": [
         "Uses the glossary terms Citizen and SavedCard by name where relevant.",

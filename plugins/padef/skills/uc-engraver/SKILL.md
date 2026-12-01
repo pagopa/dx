@@ -69,9 +69,11 @@ bundled template.
   promotion is proposed with evidence and confirmed by a human reviewer; never
   apply it autonomously.
 - Define the Use Case's typed errors locally with stable semantic identifiers
-  and no owner, only for failure behavior the sources confirm. When failure
-  handling is unconfirmed, record an open question instead of a failure flow, a
-  typed error, or an outcome.
+  and no owner, only for failure behavior the sources confirm. When the sources
+  confirm that no failure behavior applies, record `N/A — <confirmed reason>` in
+  `Exception flows / edge cases` and `Errors`. When failure handling is
+  unconfirmed, record an open question with an owner instead of a failure flow,
+  a typed error, or an outcome.
 - Keep every unknown, contradiction, and unverified claim visible as an
   assumption, open question, proposed value, or justified `N/A`.
 - A Use Case has no required parent-document metadata; no other document is a
@@ -98,8 +100,8 @@ bundled template.
    operational source of truth.
 
 Cite source titles/keys and links, not opaque source codes alone. Distinguish
-product actors from the Copilot interlocutor and attribute decisions only to
-evidenced owners. Describe behavior directly, without chat or tool narratives;
+product actors from the assistant and attribute decisions only to evidenced
+owners. Describe behavior directly, without chat or tool narratives;
 retain precise flows, typed errors, and acceptance checks.
 
 ## Required Use Case structure
@@ -156,20 +158,23 @@ The Use Case document owns its behavior-level detail.
    questions do not duplicate an existing source question, and no unsupported
    decision was invented.
 6. **Record questions and propagation.** Keep behavior-local questions in the
-   Use Case. Put cross-cutting questions in an existing authoritative
-   initiative-level source when one exists; otherwise label them cross-cutting
-   here, assign an owner, and report them. Report domain model and glossary gaps
-   as proposals for the human to decide. Identify affected downstream artifacts
-   without editing artifacts owned by another skill.
+   Use Case. When a cross-cutting question already exists in a supplied
+   authoritative source, reference its stable ID without duplicating it. When a
+   new cross-cutting question emerges, record it in the Use Case's
+   `Open questions and propagation` table explicitly labeled `cross-cutting`
+   with an owner, and report it in the output as a propagation item for any
+   initiative-level source, without editing files owned by another skill. Report
+   domain model and glossary gaps as proposals for the human to decide. Identify
+   affected downstream artifacts without editing artifacts owned by another
+   skill.
 7. **Offer publication.** After the local document is valid, confirm that the
    user wants a standalone Confluence page unless their request already confirms
-   publication. After confirmation, hand the Use Case source, title, target
-   location if known, operation, language, and preservation constraints to
-   `confluence-librarian`. A parent page is not required. Ask only for a target
-   space or location when the destination cannot be established; do not publish
-   directly. Always report the local Markdown path. If publication is blocked,
-   state the prepared handoff (title, operation, language, source path) and ask
-   for the target space when it is unknown.
+   publication. After confirmation, hand `confluence-librarian` the prepared
+   handoff: `Operation: create` (or `edit`), `Title`, `Space`, `Parent: none` for
+   standalone creation, `Language`, and `Source` for create or `Target` for
+   `edit`. Ask for `Space` when it cannot be determined; do not publish directly.
+   Always report the local Markdown path. If publication is blocked, state the
+   prepared handoff fields and ask for the missing ones.
 
 ## Clarification rules
 
@@ -180,10 +185,15 @@ The Use Case document owns its behavior-level detail.
 - Prefer a semantic error identifier over a numeric one; an error carries no
   owner.
 - Do not duplicate an open question already recorded in a supplied source;
-  reference its stable source ID. If no initiative-level source exists, keep a
-  cross-cutting question in the Use Case, label its scope, and assign an owner.
-- Use `N/A — <confirmed reason>` only when the source or user confirms that a
-  section does not apply.
+  reference its stable source ID. A new cross-cutting question stays in the Use
+  Case, labeled `cross-cutting` with an owner, and is reported as a propagation
+  item.
+- Ask about unconfirmed failure handling rather than inventing it. A source or
+  user who explicitly confirms no failure flows apply yields
+  `N/A — <confirmed reason>`; undefined potential errors stay open questions
+  with an owner.
+- Use `N/A — <confirmed reason>` in any section the source or user confirms does
+  not apply.
 - Do not turn a user story into a Use Case without defining the observable
   trigger, system behavior, outcomes, and binary acceptance checks.
 

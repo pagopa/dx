@@ -96,11 +96,15 @@ Use the canonical stable identifiers:
 - `RFC-XX` for RFCs;
 - `CR-YYYY-NNN` for Change Requests;
 - `ADR-XXXX` for repository ADRs;
+- `solution.*` for solution-design entities, for example
+  `solution.components.item-001` and `solution.decision.item-001`;
+- `contracts.*` for contracts, for example `contracts.item-001` and
+  `contracts.data-lifecycle`;
 - `metadata.canonical-outcome-id` for the stable initiative outcome identity.
 
-Dotted IDs such as `outcome.context`, `solution.components.item-001`, or
-`contracts.item-001` are section or field anchors; content entities use the
-canonical namespaces above.
+Dotted IDs name the owning section, then the entity inside it
+(`solution.components.item-001`, `contracts.item-001`, `outcome.context`); cite
+the full path.
 
 Two categories deliberately have no canonical numeric namespace:
 

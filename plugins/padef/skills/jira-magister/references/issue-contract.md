@@ -78,15 +78,19 @@ Creation-time mechanics live in [persistence.md](./persistence.md).
 Block creation when any material item is missing or contradictory:
 
 - PRD owner, outcome, JTBD, KPI, or qualitative guardrail;
-- complete required DR/SRS sections;
+- complete required sections of any supplied initiative-level source, including
+  the DR/SRS;
 - stable Use Case ID, priority/lifecycle context, or binary acceptance checks;
 - relevant Figma/Service Blueprint, API/event/data contract, privacy, security,
   accessibility, tracking, support, or rollout evidence;
 - accepted RFC propagation into the DR/SRS.
 
-For each selected Use Case, require status `ready` on its standalone document and read
-its `solution.components.*` and `contracts.*` references, domain entities, and
-typed errors. Consume ready Use Cases without requiring the document review gate.
+For each selected Use Case, require status `ready` on its standalone document and
+read the architecture component and contract references recorded there — DR/SRS
+IDs such as `solution.components.*` or `contracts.*`, component names or URLs,
+operation IDs, or HTTP endpoint paths, or a justified `N/A` — alongside its
+domain entities and typed errors. Consume ready Use Cases without requiring the
+document review gate.
 
 Unresolved open questions are not Definition of Ready blockers by themselves:
 they are projected as spikes or recorded gaps. The blockers above are missing

@@ -12,7 +12,8 @@ criterion, the model wins.
 - [ ] Every stable section and field ID is present and unchanged.
 - [ ] `metadata.canonical-outcome-id` is present and stable.
 - [ ] DR/SRS content uses its canonical namespaces (`NFR-XX`, `JTBD-XX`,
-      `RFC-XX`, `CR-YYYY-NNN`, and `ADR-XXXX` where applicable).
+      `RFC-XX`, `CR-YYYY-NNN`, `ADR-XXXX` where applicable, and `solution.*` /
+      `contracts.*` for solution and contract entities).
 - [ ] Confirmed statements cite or name their source.
 - [ ] Confirmed facts, proposed design, assumptions, open questions, and
       decisions are separated.

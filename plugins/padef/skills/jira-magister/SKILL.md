@@ -31,8 +31,9 @@ request is ambiguous.
 
 ## Source-of-truth and readiness rules
 
-Treat the DR/SRS as the current operational source of truth. Apply readiness,
-stable-ID, question, error, and repository-routing rules in
+When a DR/SRS is supplied, treat it as the current operational source of truth
+for initiative-level context. Apply readiness, stable-ID, question, error, and
+repository-routing rules in
 [issue-contract.md](./references/issue-contract.md). Use
 [issue-template.md](./references/issue-template.md) for the execution contract,
 source selection, and description structure.
@@ -43,12 +44,13 @@ source selection, and description structure.
 
 Require:
 
-- DR/SRS path or URL, for initiative-level context;
+- DR/SRS path or URL when supplied, for initiative-level context: its
+  `Domain model and glossary`, `references.repository` link, and open questions
+  with their `Blocking` flag. It is not a mandatory parent document and does not
+  gate consuming `ready` standalone Use Cases;
 - selected `UC-XX` IDs or an unambiguous request for all applicable Use Cases;
 - linked PRD/JTBD and the standalone Use Case documents, each a file in a
   `use-cases/` collection or a Confluence page, with no required parent DR/SRS;
-- the DR/SRS `Domain model and glossary`, its `references.repository` link, and
-  its open questions with their `Blocking` flag;
 - the domain entities and typed errors named by each selected Use Case;
 - Jira project key and target board/context, unless already unambiguous.
 

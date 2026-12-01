@@ -89,7 +89,7 @@ keys in this fixed order for every item:
 - `intake`: self-contained intake or pending-spec source.
 
 Keep multiple documents with the same key in their source order. Do not invent
-documents to fill the catalog.
+documents to fill the source selection.
 
 Keys describe a document's role in this item, not a requirement for separate
 pages. If the selected UC is embedded as a section of the DR (legacy layout), list the shared page once
@@ -156,10 +156,11 @@ are not automatically that Task's sources. In particular, contract-only wiring
 uses the DR contract ID and artifact, not the consuming UCs or their AC/design
 documents. Keep those delivery relationships in dependency links instead.
 
-1. Include the associated DR/SRS. In backlog mode a missing DR is a readiness
-   gap; self-contained incident/intake/single-item work need not have one
-   unless required by its issue type. Sub-tasks use their parent for source
-   context as described above, instead of selecting their own documents.
+1. Include the associated DR/SRS when one is supplied. In backlog mode a
+   supplied but incomplete DR is a readiness gap. Standalone Use Case work and
+   self-contained incident/intake/single-item work need no DR/SRS unless their
+   issue type requires one. Sub-tasks use their parent for source context as
+   described above, instead of selecting their own documents.
 2. Include every document owning a cited ID: selected UCs, PRD for JTBD, and
    ADR/RFC/CR only when explicitly cited.
 3. Include the concrete artifact linked by each cited `contracts.item-*`,

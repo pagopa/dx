@@ -10,8 +10,10 @@ not satisfy a criterion. A Use Case is `ready` when:
 - it names the relevant components and contracts from supplied sources, or
   records a justified `N/A`;
 - it names the domain entities it touches and defines typed errors with stable
-  semantic identifiers for confirmed failure behavior, or records a justified
-  `N/A`;
+  semantic identifiers for confirmed failure behavior, or records
+  `N/A — <confirmed reason>` when the sources confirm no failure behavior
+  applies; uncertain or unconfirmed failure handling stays a blocking gap with
+  an owner;
 - every remaining gap has an owner, and no open question duplicates one in a
   supplied authoritative source.
 
