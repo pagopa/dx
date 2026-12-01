@@ -100,9 +100,9 @@ bundled template as a read-only input.
    DR/SRS for the impacted slices, and record the propagation reference.
 3. **Map evidence to the template.** Cover context and outcome, solution
    boundaries and components, the domain model and glossary, technology profile,
-    deployment architecture, assumptions and trade-offs, non-functional
-    requirements, compliance, technical contracts, rollout and rollback,
-    validation, monitoring, and readiness. Address every template
+   deployment architecture, assumptions and trade-offs, non-functional
+   requirements, compliance, technical contracts, rollout and rollback,
+   validation, monitoring, and readiness. Address every template
    section: populate it, mark it `N/A — <confirmed reason>`, or record it as a
    gap.
 4. **Clarify selectively.** Ask targeted questions about every contradiction or

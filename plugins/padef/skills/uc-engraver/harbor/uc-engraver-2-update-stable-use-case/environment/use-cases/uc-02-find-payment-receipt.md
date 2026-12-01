@@ -65,6 +65,6 @@ parent_dr: ../design-review.md
 
 ## Open questions and propagation
 
-| ID           | Type             | Item                       | Impact / blocker | Owner | Resolution / link |
-| ------------ | ---------------- | -------------------------- | ---------------- | ----- | ----------------- |
-| `uc-open-01` | _open question_  | _Timeout behavior_         | _TBD_            | _TBD_ | _TBD_             |
+| ID           | Type            | Item               | Impact / blocker | Owner | Resolution / link |
+| ------------ | --------------- | ------------------ | ---------------- | ----- | ----------------- |
+| `uc-open-01` | _open question_ | _Timeout behavior_ | _TBD_            | _TBD_ | _TBD_             |
