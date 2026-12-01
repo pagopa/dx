@@ -192,6 +192,17 @@ async function refuseSymlink(path) {
   }
 }
 
+async function ensureSnapshotDirectory(directory) {
+  const existing = await lstatOrUndefined(directory);
+  if (existing && !existing.isDirectory()) {
+    throw new Error(`Snapshot path is not a directory: ${directory}`);
+  }
+  if (!existing) {
+    await mkdir(directory, { recursive: true, mode: 0o700 });
+  }
+  await refuseSymlink(directory);
+}
+
 export async function resolveCurrentSnapshotDirectory(directory) {
   const snapshotDirectory = await lstatOrUndefined(directory);
   if (!snapshotDirectory) {
@@ -286,14 +297,7 @@ export async function saveSnapshot(
     await refuseSymlink(segment);
   }
   await mkdir(snapshots, { recursive: true, mode: 0o700 });
-  const existingDirectory = await lstatOrUndefined(directory);
-  if (existingDirectory && !existingDirectory.isDirectory()) {
-    throw new Error(`Snapshot path is not a directory: ${directory}`);
-  }
-  if (!existingDirectory) {
-    await mkdir(directory, { recursive: true, mode: 0o700 });
-  }
-  await refuseSymlink(directory);
+  await ensureSnapshotDirectory(directory);
 
   const currentDirectory = await resolveCurrentSnapshotDirectory(directory);
   if (currentDirectory && !replace) {
@@ -390,9 +394,10 @@ const USAGE = [
 export const readResponse = async (path) =>
   JSON.parse(await readFile(path, "utf8"));
 
-async function run(args) {
+async function run(argv) {
   let expect;
   let replace = false;
+  let args = argv;
   for (;;) {
     if (args[0] === "--expect") {
       expect = args[1]?.toUpperCase();

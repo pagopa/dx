@@ -96,10 +96,11 @@ const isStatusCode = (error: unknown, statusCode: number): boolean =>
   error.statusCode === statusCode;
 
 const bootstrapCiIdentityRoleDefinitionIds = [
-  // Plan needs read access for refresh and blob access for Terraform backend locks/state.
   builtInRoleDefinitionIds.reader,
   builtInRoleDefinitionIds.storageBlobDataContributor,
 ] as const;
+
+const containerAppsListSecretsRoleName = "PagoPA Container Apps List Secrets";
 
 type BootstrapperIdentity = {
   clientId: string;
@@ -473,6 +474,17 @@ export class AzureCloudAccountService implements CloudAccountService {
       "The default location of the cloud account is not a valid Azure location",
     );
     const logger = getLogger(["gen", "env"]);
+    const authorizationManagementClient = new AuthorizationManagementClient(
+      this.#credential,
+      cloudAccount.id,
+    );
+    const subscriptionScope = `/subscriptions/${cloudAccount.id}`;
+    const containerAppsListSecretsRoleId =
+      await this.#getCustomRoleDefinitionId(
+        authorizationManagementClient,
+        subscriptionScope,
+        containerAppsListSecretsRoleName,
+      );
 
     // Register required resource providers before creating any resources
     await this.#registerProviders(cloudAccount.id);
@@ -534,17 +546,12 @@ export class AzureCloudAccountService implements CloudAccountService {
         }),
       ]);
 
-      const authorizationManagementClient = new AuthorizationManagementClient(
-        this.#credential,
-        cloudAccount.id,
-      );
       const subscriptionClient = new SubscriptionClient(this.#credential);
       const subscription = await subscriptionClient.subscriptions.get(
         cloudAccount.id,
       );
       assert.ok(subscription.tenantId, "Subscription tenant ID is undefined");
       const tenantId = subscription.tenantId;
-      const subscriptionScope = `/subscriptions/${cloudAccount.id}`;
 
       await Promise.all([
         this.#assignBootstrapperRoles({
@@ -558,7 +565,10 @@ export class AzureCloudAccountService implements CloudAccountService {
           authorizationManagementClient,
           cloudAccountId: cloudAccount.id,
           identity: ciIdentity,
-          roleDefinitionIds: bootstrapCiIdentityRoleDefinitionIds,
+          roleDefinitionIds: [
+            ...bootstrapCiIdentityRoleDefinitionIds,
+            containerAppsListSecretsRoleId,
+          ],
           scope: subscriptionScope,
         }),
       ]);
@@ -848,15 +858,17 @@ export class AzureCloudAccountService implements CloudAccountService {
           this.#createRoleAssignmentName(
             scope,
             identity.principalId,
-            roleDefinitionId,
+            roleDefinitionId.split("/").at(-1) ?? roleDefinitionId,
           ),
           {
             principalId: identity.principalId,
             principalType: "ServicePrincipal",
-            roleDefinitionId: this.#createRoleDefinitionResourceId(
-              cloudAccountId,
-              roleDefinitionId,
-            ),
+            roleDefinitionId: roleDefinitionId.startsWith("/")
+              ? roleDefinitionId
+              : this.#createRoleDefinitionResourceId(
+                  cloudAccountId,
+                  roleDefinitionId,
+                ),
           },
         ),
       ),
@@ -1330,6 +1342,39 @@ export class AzureCloudAccountService implements CloudAccountService {
       principalIds: new Set([userObjectId, ...groupIds]),
       userId: userObjectId,
     };
+  }
+
+  async #getCustomRoleDefinitionId(
+    authorizationManagementClient: AuthorizationManagementClient,
+    scope: string,
+    roleName: string,
+  ): Promise<string> {
+    const matches = [];
+    for await (const role of authorizationManagementClient.roleDefinitions.list(
+      scope,
+      { filter: `roleName eq '${roleName}'` },
+    )) {
+      if (role.roleName === roleName && role.roleType === "CustomRole") {
+        matches.push(role);
+      }
+    }
+
+    if (matches.length !== 1) {
+      throw new Error(
+        `Expected exactly one custom role "${roleName}" available at "${scope}"; found ${matches.length}.`,
+      );
+    }
+
+    const id = matches[0].id;
+    if (
+      !id ||
+      !/\/providers\/Microsoft\.Authorization\/roleDefinitions\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(
+        id,
+      )
+    ) {
+      throw new Error(`Custom role "${roleName}" has an invalid resource ID.`);
+    }
+    return id;
   }
 
   #getStateContainerScope(backend: TerraformBackend): string {

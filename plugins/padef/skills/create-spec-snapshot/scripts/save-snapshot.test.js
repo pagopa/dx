@@ -15,7 +15,7 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import test from "node:test";
+import { test } from "vitest";
 
 import {
   filterIssue,
@@ -417,7 +417,7 @@ test("checksums every file read-only and drops unlinked pages on refresh", async
     }
     assert.equal(sums, expectedSums.join(""));
     for (const name of files) {
-      assert.equal((await stat(join(directory, name))).mode & 0o777, 0o444);
+      assert.equal((await stat(join(directory, name))).mode % 0o1000, 0o444);
     }
   });
 });
