@@ -77,10 +77,10 @@ directory. Keep the bundled template file unchanged.
   labels that look like jargon.
 - Keep these tokens exactly as written in any language, because downstream
   artifacts resolve them: canonical lifecycle status tokens, stable section
-  comments (`<!-- id: ... -->`), field IDs (`metadata.*`, `artifacts.*`),
-  reference-ID prefixes (`JTBD-`, `BG-`, `KPI-`, `GR-`, `RF-`, `OQ-`), and
-  these proper nouns and acronyms: `Figma`, `Jira`, `Confluence`, `API`, `RFC`,
-  `ADR`, `KPI`, `JTBD`, `Service Blueprint`.
+  comments (`<!-- id: ... -->`), field IDs (`metadata.*`, `artifacts.*`), the
+  reference-ID prefixes defined below, and these proper nouns and acronyms:
+  `Figma`, `Jira`, `Confluence`, `API`, `RFC`, `ADR`, `KPI`, `JTBD`,
+  `Service Blueprint`.
 - Give a reference ID to each row another document may cite: user goals
   (`JTBD-01`), business goals (`BG-01`), outcome KPIs (`KPI-01`), quality
   guardrails (`GR-01`), feasibility red flags (`RF-01`), and open questions
