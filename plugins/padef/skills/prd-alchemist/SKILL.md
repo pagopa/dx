@@ -64,8 +64,14 @@ directory. Keep the bundled template unchanged.
 
 - Use the same language as the user's prompts.
 - Include the visible Metadata section. Preserve canonical lifecycle status
-  tokens, stable section comments (`<!-- id: ... -->`), and field IDs
-  (`metadata.*`, `objectives.*`, etc.) exactly as written.
+  tokens, stable section comments (`<!-- id: ... -->`), field IDs
+  (`metadata.*`, `artifacts.*`), and reference-ID prefixes (`JTBD-`, `BG-`,
+  `KPI-`, `GR-`, `RF-`, `OQ-`) exactly as written.
+- Give a reference ID to each row another document may cite: user goals
+  (`JTBD-01`), business goals (`BG-01`), outcome KPIs (`KPI-01`), quality
+  guardrails (`GR-01`), feasibility red flags (`RF-01`), and open questions
+  (`OQ-01`). Number each namespace from `01` in table order; downstream
+  artifacts cite these IDs, and every other table identifies its rows by name.
 - Treat heading suffixes as author-only labels; remove them from final headings.
   Include every `(Always)` section. Include `(If Applicable)` sections when
   relevant and `(Optional)` sections when useful. A requested gate overrides
