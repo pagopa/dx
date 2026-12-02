@@ -7,8 +7,6 @@ priority: <Must / Should>
 <!--
   This is a standalone Use Case document; no parent document metadata is required.
   Preserve the stable Use Case ID and every existing AC-XX ID when updating.
-  A legacy non-AC-XX ID is a migration gap: replace it only with a confirmed,
-  collision-free old-to-new mapping and record the mapping for downstream links.
   Replace placeholders with confirmed information, explicit assumptions,
   open questions, proposed values, or justified N/A values.
   Keep the canonical body fields in this order so the Markdown maps directly
