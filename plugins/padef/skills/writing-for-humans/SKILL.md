@@ -13,15 +13,22 @@ descriptions, and code comments.
 
 Write in the language the user writes in. Use idiomatic phrasing instead of
 transposing English sentence structure into another language: translate the
-thought, not the syntax. When a technical term has no settled equivalent, keep
-the original term and explain it once.
+thought, not the syntax, and remove the bureaucratic calques that survive
+translation.
+
+Keep established technical terms in their native form — PR, merge, CI, breaking
+change — rather than replacing them with literal translations. When a term has
+no settled equivalent, keep the original and explain it once.
 
 ## Stay concrete
 
-Prefer active verbs and name the subject that acts. Replace praise and
-corporate filler with facts a reader can check: what the thing does, for whom,
-under which conditions, and with which limits. Keep the reason behind a
-decision and the trade-off it accepts; remove the advertising around it.
+Prefer active verbs and name the subject that acts. Unpack a stack of nouns
+into a clause with a subject and a verb, so the sentence says who does what.
+Replace praise and corporate filler with facts a reader can check: what the
+thing does, for whom, under which conditions, and with which limits. A hedging
+qualifier — appropriate, relevant, pertinent, adequate — names the criterion
+behind it or leaves the sentence. Keep the reason behind a decision and the
+trade-off it accepts; remove the advertising around it.
 
 ## Cut the AI habits
 
@@ -54,7 +61,9 @@ nuance that lets someone act on the text.
 2. Check the opening: the first sentence should carry the point, not announce
    that you are about to make it.
 3. Delete hype, repeated introductions, and closing summaries.
-4. Verify every claim against a source or a measurement; turn anything
+4. Find rules stated in more than one section: keep one statement or merge them
+   into a single one, and flag any duplicate you cannot resolve.
+5. Verify every claim against a source or a measurement; turn anything
    unverified into an explicit gap instead of a confident sentence.
-5. Read the result as the intended reader. If a phrase would make that reader
+6. Read the result as the intended reader. If a phrase would make that reader
    stop and wonder what it means, rewrite it.
