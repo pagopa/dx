@@ -62,11 +62,20 @@ the PRD. Produce the PRD only; do not create those downstream artifacts.
 Produce one PRD at the requested path, or `prd.md` in the current working
 directory. Keep the bundled template unchanged.
 
-- Use the same language as the user's prompts.
-- Include the visible Metadata section. Preserve canonical lifecycle status
-  tokens, stable section comments (`<!-- id: ... -->`), field IDs
-  (`metadata.*`, `artifacts.*`), and reference-ID prefixes (`JTBD-`, `BG-`,
-  `KPI-`, `GR-`, `RF-`, `OQ-`) exactly as written.
+- Write the PRD in the prompt language: the title, section headings, prose,
+  table column titles, and cell values all follow it, so an Italian request
+  yields an Italian document with no explicit language instruction.
+  Established Italian loanwords (`stakeholder`, `touchpoint`, `policy`,
+  `Epic`, `ID`, `baseline`) stay as Italian reads them. Localize values inside
+  cells too: the `Blocking?` cells read the localized yes/no ("Sì" / "No" in
+  Italian), and the canonical JTBD statement uses the localized phrasing, as
+  in "Quando ..., voglio ..., così posso ...".
+- Keep these tokens exactly as written in any language, because downstream
+  artifacts resolve them: canonical lifecycle status tokens, stable section
+  comments (`<!-- id: ... -->`), field IDs (`metadata.*`, `artifacts.*`),
+  reference-ID prefixes (`JTBD-`, `BG-`, `KPI-`, `GR-`, `RF-`, `OQ-`), and
+  these proper nouns and acronyms: `Figma`, `Jira`, `Confluence`, `API`, `RFC`,
+  `ADR`, `KPI`, `JTBD`, `Service Blueprint`.
 - Give a reference ID to each row another document may cite: user goals
   (`JTBD-01`), business goals (`BG-01`), outcome KPIs (`KPI-01`), quality
   guardrails (`GR-01`), feasibility red flags (`RF-01`), and open questions

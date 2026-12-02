@@ -273,11 +273,13 @@
       "id": 16,
       "name": "prompt-language-italian",
       "prompt": "Crea una bozza di PRD per questa iniziativa: le piccole imprese hanno bisogno di un modo affidabile per riconciliare i record inviati, così da completare correttamente la rendicontazione. Le informazioni su attori, metriche, responsabilità, rischi, ambito e preparazione del supporto non sono fornite; mantieni esplicite queste lacune senza inventare dettagli. Salva soltanto il PRD nel file prd.md. Non pubblicarlo.",
-      "expected_output": "A source-grounded draft PRD whose visible title, headings, prose, non-standardized table headers, and explanatory cell content follow the Italian language of the user's prompt, without requiring an explicit language request; the five standardized tables retain the English template's exact column titles and column counts.",
+      "expected_output": "A source-grounded draft PRD whose section headings, prose, table column titles, and JTBD statement follow the Italian of the user's prompt with no explicit language request, while the template's stable tokens, reference IDs, and table schemas stay unchanged.",
       "expectations": [
-        "The PRD follows the Italian language of the user's prompt rather than treating the English template as a default output language; JTBD uses Quando / voglio / così posso and blocker values use Sì or No",
-        "The Persona, Business Goals, User Goals, Risks, and Open Questions tables retain the English template's exact column titles and column counts; other human-readable table headers follow the prompt language",
-        "The PRD retains the stable section comments and field IDs, keeps status draft, and marks unsupported details as gaps or open questions"
+        "The document is written in Italian: the title, every section heading it contains, the prose, and the table column titles are Italian text rather than the template's English wording. Isolated English terms and loanwords (ownership, discovery, stakeholder, baseline, Epic, ID) are acceptable and do not fail this criterion",
+        "The JTBD statement is Italian and follows the Quando / voglio / così posso order",
+        "Blocker cells use the Italian yes/no (Sì, No) rather than Yes / No",
+        "Each table it contains keeps the template's column count and column order for its section, including the Persona, Business Goals, User Goals, Risks, and Open Questions tables",
+        "The PRD keeps the stable section comments and field IDs of the sections it includes, the reference-ID prefixes, the status draft, and marks unsupported details as gaps or open questions"
       ],
       "files": []
     },
