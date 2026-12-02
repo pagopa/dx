@@ -462,9 +462,11 @@ jobs:
           EXCLUDE: ${{ matrix.target.exclude }}
         run: pnpm nx affected -t fmt,lint,test,trivy -c ci --exclude="$EXCLUDE" --outputStyle=static
 
-      - name: Refresh bootstrapper dev lockfiles for the token test
-        if: ${{ matrix.target.github-environment == 'bootstrapper-dev-ci' }}
-        run: pnpm nx run bootstrapper-dev:init
+      - name: Refresh bootstrapper lockfiles for the token test
+        if: ${{ startsWith(matrix.target.github-environment, 'bootstrapper-') }}
+        env:
+          EXCLUDE: ${{ matrix.target.exclude }}
+        run: pnpm nx affected -t init --exclude="$EXCLUDE" --outputStyle=static
 
       # Only Terraform plans (including init and the GitHub provider) need a
       # GitHub token. The workflow token has read-only repository permissions.
