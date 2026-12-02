@@ -60,16 +60,21 @@ the PRD. Produce the PRD only; do not create those downstream artifacts.
 ## Output Contract
 
 Produce one PRD at the requested path, or `prd.md` in the current working
-directory. Keep the bundled template unchanged.
+directory. Keep the bundled template file unchanged.
 
-- Write the PRD in the prompt language: the title, section headings, prose,
-  table column titles, and cell values all follow it, so an Italian request
-  yields an Italian document with no explicit language instruction.
-  Established Italian loanwords (`stakeholder`, `touchpoint`, `policy`,
-  `Epic`, `ID`, `baseline`) stay as Italian reads them. Localize values inside
-  cells too: the `Blocking?` cells read the localized yes/no ("Sì" / "No" in
-  Italian), and the canonical JTBD statement uses the localized phrasing, as
-  in "Quando ..., voglio ..., così posso ...".
+- Write the visible content in the language the user is using. The template
+  fixes structure, not wording: its section headings, column titles, and inline
+  label prompts are all translation material, and each of them — like the
+  title, the prose, and the cell values — reads in the user's language, so a
+  request in any language yields a document in that language even though the
+  template is English. Determine the language from the conversation and the
+  request, not from this skill or the template. Established loanwords stay as
+  that language reads them, yes/no cells carry the localized pair, and the
+  canonical JTBD statement uses the localized phrasing of "When <situation>, I
+  want <motivation>, so I can <outcome>".
+- Before you finish, read every section heading and column title back: each one
+  reads in the user's language, whole and not half-translated, including the
+  labels that look like jargon.
 - Keep these tokens exactly as written in any language, because downstream
   artifacts resolve them: canonical lifecycle status tokens, stable section
   comments (`<!-- id: ... -->`), field IDs (`metadata.*`, `artifacts.*`),
@@ -92,8 +97,8 @@ directory. Keep the bundled template unchanged.
   distinct business outcome was supplied.
 - Remove an omitted section's anchor and contents together. Retain all anchors
   and field IDs in included sections.
-- Keep the template's table schemas unchanged. Put additional detail inside
-  existing cells.
+- Keep each table's column count and column order unchanged. Put additional
+  detail inside existing cells.
 
 ## PRD Writing Style
 
