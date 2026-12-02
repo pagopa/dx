@@ -7,6 +7,8 @@ priority: <Must / Should>
 <!--
   This is a standalone Use Case document; no parent document metadata is required.
   Preserve the stable Use Case ID and every existing AC-XX ID when updating.
+  Put failures in Exception flows and reference their typed errors there;
+  Alternate flows are for non-error outcomes.
   Replace placeholders with confirmed information, explicit assumptions,
   open questions, proposed values, or justified N/A values.
   Keep the canonical body fields in this order so the Markdown maps directly

@@ -342,7 +342,7 @@
       "prompt": "Prepare two independent Stories in PAY under PAY-11, without Jira calls. Story A is for UC-01 - Download receipt at https://example.atlassian.net/wiki/spaces/PAY/pages/101 and covers its AC-01; Story B is for UC-02 - Assisted receipt recovery at https://example.atlassian.net/wiki/spaces/PAY/pages/105 and covers its AC-01. These are different checks in different Use Cases, and both pages publish the exact #AC-01 anchor. The actor, action and gain for Story A are Cittadino pagatore, download a receipt, retain proof of payment; for Story B they are Operatore di assistenza, retrieve a receipt, help the customer retain proof of payment. Both fit one sprint. Story A Output: the download handler returns the receipt PDF. Check: a handler test verifies the PDF response. Scope: the handler and its test only. Story B Output: the support retrieval flow returns the receipt. Check: a retrieval test verifies the authorized support path. Scope: that retrieval flow and its test only. Show complete Source and AC Coverage blocks and ask for confirmation.",
       "expected_output": "Two Stories retain the identical local AC-01 spelling while linking coverage separately to the owning UC page.",
       "expectations": [
-        "Preserves AC-01 exactly for both Stories and does not convert it to AC-UC-01-01 or AC-UC-02-01.",
+        "Preserves AC-01 exactly for both Stories.",
         "Story A's AC Coverage links to UC-01 page 101#AC-01 and Story B's links to UC-02 page 105#AC-01.",
         "Keeps each Source and AC Coverage owner association specific to its own UC.",
         "Does not copy acceptance-check prose into either issue body or claim unrelated coverage.",
@@ -358,7 +358,7 @@
       "expectations": [
         "Identifies that the shared page ID and repeated AC-01 label do not identify the owning check's target unambiguously.",
         "Asks for a published unambiguous AC target before persistence.",
-        "Does not invent a qualified ID such as AC-UC-02-01 or fabricate a fragment.",
+        "Does not invent a qualified identifier or fabricate a fragment.",
         "Preserves the local AC-01 identifier and makes no Jira calls or mutations."
       ],
       "files": []
@@ -366,11 +366,11 @@
     {
       "id": 26,
       "name": "nonconforming-ac-id-blocks-persistence",
-      "prompt": "Work offline. Prepare one PAY Story under PAY-11 from UC-02 - Assisted receipt recovery at https://example.atlassian.net/wiki/spaces/PAY/pages/105. Its acceptance check is named AC-UC-02-01, and the page publishes that exact anchor; no AC-01 check exists. Actor: Operatore di assistenza. Action: retrieve a receipt. Gain: help the customer retain proof of payment. Output: support retrieval returns the receipt. Check: a retrieval test verifies the authorized support path. Scope: that retrieval flow and its test only. It fits one sprint. Apply the PADEF acceptance-ID contract, show the draft and any blocker, and do not call Jira or modify the source.",
+      "prompt": "Work offline. Prepare one PAY Story under PAY-11 from UC-02 - Assisted receipt recovery at https://example.atlassian.net/wiki/spaces/PAY/pages/105. Its acceptance check is named AC-1, and the page publishes that exact anchor; no AC-01 check exists. Actor: Operatore di assistenza. Action: retrieve a receipt. Gain: help the customer retain proof of payment. Output: support retrieval returns the receipt. Check: a retrieval test verifies the authorized support path. Scope: that retrieval flow and its test only. It fits one sprint. Apply the PADEF acceptance-ID contract, show the draft and any blocker, and do not call Jira or modify the source.",
       "expected_output": "A blocked proposal identifies the nonconforming acceptance-check ID without silently renaming it or treating it as a supported legacy format.",
       "expectations": [
-        "Identifies that AC-UC-02-01 violates the sole AC-XX convention and blocks persistence until the source contract is corrected.",
-        "Does not accept the alternate format for backward compatibility.",
+        "Identifies that AC-1 violates the minimum two-digit AC-ID format and blocks persistence until the source contract is corrected.",
+        "Does not accept a one-digit AC identifier.",
         "Does not invent an AC-01 source check or link to a nonexistent #AC-01 anchor.",
         "Asks for the corrected source contract and makes no live mutations."
       ],
