@@ -472,7 +472,8 @@ jobs:
         env:
           EXCLUDE: ${{ matrix.target.exclude }}
           GITHUB_TOKEN: ${{ github.token }}
-          REFRESH: ${{ steps.set-refresh-flag.outputs.refresh }}
+          # Temporary: test the plan without refreshing GitHub resources.
+          REFRESH: "false"
         run: |
           pnpm nx affected -t plan -c ci --refresh="$REFRESH" --exclude="$EXCLUDE" --outputStyle=static
 
