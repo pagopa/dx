@@ -71,9 +71,7 @@ async function run(): Promise<void> {
       envResult.data.GITHUB_WORKSPACE,
     );
     await exportEnv(eventsFile, start, correlationId);
-    console.log(
-      `Telemetry session started. Events file: ${eventsFile} correlationId=${correlationId}`,
-    );
+    console.log(`Telemetry session started. correlationId=${correlationId}`);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     console.error("setup-telemetry failed:", message);
