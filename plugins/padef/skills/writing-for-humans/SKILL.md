@@ -9,15 +9,6 @@ Apply this skill to every user-facing answer and written artifact: chat
 messages, READMEs, guides, Confluence pages, API documentation, changelogs, PR
 descriptions, and code comments.
 
-## When to use this skill
-
-Use it when you:
-
-- draft or rewrite prose that another person will read;
-- publish or update documentation;
-- review text for phrasing that sounds generated, translated, or promotional;
-- write a PR description, changelog entry, or commit message.
-
 ## Match the reader's language
 
 Write in the language the user writes in. Use idiomatic phrasing instead of
