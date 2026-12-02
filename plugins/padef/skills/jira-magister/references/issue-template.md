@@ -141,12 +141,16 @@ ADR/RFC/CR IDs. Preserve the source's actual spelling; these examples do not
 define or migrate an ID naming convention.
 
 The UC identity is in its document label (and a nested section reference for
-an embedded UC). Put acceptance-check IDs in
-`## AC Coverage`, not among the nested Source IDs. Link each AC to its owning
-UC, including when several UCs use the same local `AC-01`. Coverage contains
-IDs only, not copied AC prose. Omit the section when no AC is covered; do not
-invent coverage. Do not copy canonical acceptance-check prose elsewhere in the
-issue body either.
+an embedded UC). Acceptance-check IDs must match `AC-[0-9]{2,}`, local to their
+owning UC. Link the exact ID (for example, `AC-01`); do not add a UC prefix to
+make it globally unique. Report nonconforming source IDs as a source-contract
+gap before persistence rather than silently renaming them. Put
+acceptance-check IDs in `## AC Coverage`, not among the nested Source IDs, and
+link each one to its owning UC. The same label may appear more than once when
+different UCs use the same local ID; each link must target its own UC.
+Coverage contains IDs only, not copied AC prose. Omit the section when no AC is
+covered; do not invent coverage. Do not copy canonical acceptance-check prose
+elsewhere in the issue body either.
 
 ## Select documents: one hop, no recursive collection
 
@@ -189,8 +193,14 @@ documents. Keep those delivery relationships in dependency links instead.
   ``- `contracts.item-001` - Upload API``.
 - Other documents: keep the supplied canonical locator and verified anchors;
   do not invent fragments. Preserve Figma node targeting.
-- For a repo-file AC, use `[AC-01](full-blob-URL)` without a fragment. The UC
-  document identifies the owner even when the file has no navigable anchor.
+- When a source document contains multiple UCs that reuse a local AC ID, link
+  each with a supplied, verified owner-specific target, keeping the label
+  `AC-01`. If no unambiguous owner and target exist, block persistence as a
+  source-contract gap. This applies to Confluence pages and repository files.
+- For an AC in a standalone UC repository file, use
+  `[AC-01](full-blob-URL)` without a fragment. For a multi-UC repository file,
+  use a supplied, verified owner-specific fragment when needed to identify the
+  target; if none exists, block persistence.
 - Use lists, not tables, for Source and AC Coverage.
 
 Choose the nested-ID rendering from the **parent document's locator** first.
