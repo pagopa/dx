@@ -5,10 +5,6 @@ description: Write and revise prose so it reads as if a person wrote it, in the 
 
 # Writing for Humans
 
-Apply this skill to every user-facing answer and written artifact: chat
-messages, READMEs, guides, Confluence pages, API documentation, changelogs, PR
-descriptions, and code comments.
-
 ## Match the reader's language
 
 Write in the language the user writes in. Use idiomatic phrasing instead of
@@ -61,8 +57,8 @@ nuance that lets someone act on the text.
 2. Check the opening: the first sentence should carry the point, not announce
    that you are about to make it.
 3. Delete hype, repeated introductions, and closing summaries.
-4. Find rules stated in more than one section: keep one statement or merge them
-   into a single one, and flag any duplicate you cannot resolve.
+4. Find points or rules stated in more than one section: keep one statement or
+   merge them into a single one, and flag any contradiction you cannot resolve.
 5. Verify every claim against a source or a measurement; turn anything
    unverified into an explicit gap instead of a confident sentence.
 6. Read the result as the intended reader. If a phrase would make that reader
