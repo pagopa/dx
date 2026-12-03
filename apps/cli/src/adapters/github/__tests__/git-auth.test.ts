@@ -51,13 +51,13 @@ describe("Git network operations", () => {
 
   it("uses the preferred SSH remote", () => {
     const repository = new Repository("dx", "pagopa");
-    expect(repository.getRemoteUrl("ssh")).toBe(
-      "git@github.com:pagopa/dx.git",
-    );
+    expect(repository.getRemoteUrl("ssh")).toBe("git@github.com:pagopa/dx.git");
   });
 
   it("adds gh credential helpers only to HTTPS git arguments", () => {
-    expect(getGitNetworkArguments("https", ["fetch", "origin", "main"])).toEqual([
+    expect(
+      getGitNetworkArguments("https", ["fetch", "origin", "main"]),
+    ).toEqual([
       "-c",
       "credential.helper=",
       "-c",
