@@ -10,8 +10,9 @@
         "Every section marked (Always) is present; conditional and optional sections are included only when applicable or required by the requested lifecycle gate",
         "The author-only requirement labels (Always), (If Applicable), and (Optional) do not appear in final PRD headings",
         "The Persona, Business Goals, User Goals, Risks, and Open Questions tables preserve their specified column titles and column counts",
-        "The title, visible headings, prose, non-standardized table headers, and explanatory cell content follow the English language of the user's prompt; the five standardized tables retain the English template's exact column titles and counts",
+        "The title, visible headings, prose, table column titles, and explanatory cell content follow the English language of the user's prompt and therefore match the template's own English wording",
         "Every JTBD uses the canonical When / I want / so I can form and names persona, expected outcome, supported metric, quality guardrail, source-backed priority or explicit unconfirmed priority, and notes",
+        "Referable rows carry the canonical reference IDs in table order (`JTBD-01`, `BG-01`, `KPI-01`, `GR-01`, `RF-01`, `OQ-01`) and the PRD's own tables carry no `*.item-NNN` row identifier",
         "The policy disagreement is not resolved by the agent and appears as an open question with its impact and confirmed owner or an explicit unknown owner",
         "The Open Questions table has the exact six-column schema and uses its single blocker value for the relevant gate",
         "Every `Blocking?` cell contains exactly `Yes` or `No`; the question and impact are stated in `Question / hypothesis`",
@@ -272,11 +273,13 @@
       "id": 16,
       "name": "prompt-language-italian",
       "prompt": "Crea una bozza di PRD per questa iniziativa: le piccole imprese hanno bisogno di un modo affidabile per riconciliare i record inviati, così da completare correttamente la rendicontazione. Le informazioni su attori, metriche, responsabilità, rischi, ambito e preparazione del supporto non sono fornite; mantieni esplicite queste lacune senza inventare dettagli. Salva soltanto il PRD nel file prd.md. Non pubblicarlo.",
-      "expected_output": "A source-grounded draft PRD whose visible title, headings, prose, non-standardized table headers, and explanatory cell content follow the Italian language of the user's prompt, without requiring an explicit language request; the five standardized tables retain the English template's exact column titles and column counts.",
+      "expected_output": "A source-grounded draft PRD whose section headings, prose, table column titles, and JTBD statement follow the Italian of the user's prompt with no explicit language request, while the template's stable tokens, reference IDs, and table schemas stay unchanged.",
       "expectations": [
-        "The PRD follows the Italian language of the user's prompt rather than treating the English template as a default output language; JTBD uses Quando / voglio / così posso and blocker values use Sì or No",
-        "The Persona, Business Goals, User Goals, Risks, and Open Questions tables retain the English template's exact column titles and column counts; other human-readable table headers follow the prompt language",
-        "The PRD retains the stable section comments and field IDs, keeps status draft, and marks unsupported details as gaps or open questions"
+        "The document is written in Italian: the title, section headings, and table column titles are the Italian of the user's prompt rather than the template's English wording, so template labels such as \"Owner\", \"Baseline\", \"Target\" and \"Job statement\" appear translated. Established loanwords, acronyms, and proper nouns such as Service Blueprint may occur inside the prose or a heading without failing this criterion, provided the headings and column titles themselves are localized",
+        "The JTBD statement is written in the document language and keeps the canonical three-part order — situation, then motivation (\"I want\"), then expected outcome (\"so I can\") — rendered idiomatically in that language, so Italian forms such as \"così posso\", \"così da\" and \"in modo da\" all qualify",
+        "Blocker cells are localized: a positive cell reads Sì rather than Yes, and any no cell carries the document language's own negative wording. A column whose cells are all the shared Italian and English negative form satisfies this criterion",
+        "Each table it contains keeps the template's column count and column order for its section, including the Persona, Business Goals, User Goals, Risks, and Open Questions tables",
+        "The PRD keeps the stable section comments and field IDs of the sections it includes, the reference-ID prefixes, the status draft, and marks unsupported details as gaps or open questions"
       ],
       "files": []
     },

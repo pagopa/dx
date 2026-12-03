@@ -58,9 +58,9 @@ without assuming a solution.>_
 
 ## Target Users (Always)
 
-| Persona                       | Definition                       |
-| ----------------------------- | -------------------------------- |
-| `actors.item-001` _<persona>_ | _<confirmed behavior and needs>_ |
+| Persona     | Definition                       |
+| ----------- | -------------------------------- |
+| _<persona>_ | _<confirmed behavior and needs>_ |
 
 <!-- id: scope-boundaries -->
 
@@ -70,10 +70,10 @@ _<Record product outcomes/capabilities in scope and explicit non-goals. Keep
 system components, protocols, and implementation details in downstream
 technical artifacts.>_
 
-| ID                            | Boundary     | Description  | Confirmation or source |
-| ----------------------------- | ------------ | ------------ | ---------------------- |
-| `scope.in-scope.item-001`     | In scope     | _<outcome>_  | _<evidence>_           |
-| `scope.out-of-scope.item-001` | Out of scope | _<non-goal>_ | _<evidence>_           |
+| Boundary     | Description  | Confirmation or source |
+| ------------ | ------------ | ---------------------- |
+| In scope     | _<outcome>_  | _<evidence>_           |
+| Out of scope | _<non-goal>_ | _<evidence>_           |
 
 <!-- id: objectives -->
 
@@ -86,9 +86,9 @@ technical artifacts.>_
 For user-facing initiatives, express each goal as a JTBD:
 “When [situation], I want [objective], so I can [expected outcome].”
 
-| Goal ID                    | Persona     | Job statement                          | Expected outcome | Success metric            | Quality guardrail            | Priority                                               | Notes                 |
-| -------------------------- | ----------- | -------------------------------------- | ---------------- | ------------------------- | ---------------------------- | ------------------------------------------------------ | --------------------- |
-| `objectives.jtbd.item-001` | _<persona>_ | _<When ..., I want ..., so I can ...>_ | _<outcome>_      | _<metric or unconfirmed>_ | _<guardrail or unconfirmed>_ | _<Must / Should / Could / Unconfirmed — not provided>_ | _<notes and sources>_ |
+| Goal ID   | Persona     | Job statement                          | Expected outcome | Success metric            | Quality guardrail            | Priority                                               | Notes                 |
+| --------- | ----------- | -------------------------------------- | ---------------- | ------------------------- | ---------------------------- | ------------------------------------------------------ | --------------------- |
+| `JTBD-01` | _<persona>_ | _<When ..., I want ..., so I can ...>_ | _<outcome>_      | _<metric or unconfirmed>_ | _<guardrail or unconfirmed>_ | _<Must / Should / Could / Unconfirmed — not provided>_ | _<notes and sources>_ |
 
 <!-- id: objectives.business-goals -->
 
@@ -98,9 +98,9 @@ _<Include when the initiative has a business outcome. If applicability is
 unknown, retain this table with explicit gaps rather than inventing a goal or
 omitting the section. Omit only when non-applicability is confirmed.>_
 
-| Goal ID                        | Business goal | Success metric            | Priority                              | Notes                 |
-| ------------------------------ | ------------- | ------------------------- | ------------------------------------- | --------------------- |
-| `objectives.business.item-001` | _<goal>_      | _<metric or unconfirmed>_ | _<confirmed priority or Unconfirmed>_ | _<notes and sources>_ |
+| Goal ID | Business goal | Success metric            | Priority                              | Notes                 |
+| ------- | ------------- | ------------------------- | ------------------------------------- | --------------------- |
+| `BG-01` | _<goal>_      | _<metric or unconfirmed>_ | _<confirmed priority or Unconfirmed>_ | _<notes and sources>_ |
 
 <!-- id: metrics -->
 
@@ -113,9 +113,9 @@ omitting the section. Omit only when non-applicability is confirmed.>_
 _<KPIs that measure the product or business outcome and cannot be reduced to a
 single JTBD.>_
 
-| ID                     | KPI     | Baseline                                             | Target                                             | Source          | Review date                                 | Owner                             |
-| ---------------------- | ------- | ---------------------------------------------------- | -------------------------------------------------- | --------------- | ------------------------------------------- | --------------------------------- |
-| `metrics.kpi.item-001` | _<KPI>_ | _<confirmed value and exact period, or unconfirmed>_ | _<confirmed target or Unconfirmed — not provided>_ | _<data source>_ | _<confirmed date/cadence; label proposals>_ | _<confirmed owner or Unassigned>_ |
+| ID       | KPI     | Baseline                                             | Target                                             | Source          | Review date                                 | Owner                             |
+| -------- | ------- | ---------------------------------------------------- | -------------------------------------------------- | --------------- | ------------------------------------------- | --------------------------------- |
+| `KPI-01` | _<KPI>_ | _<confirmed value and exact period, or unconfirmed>_ | _<confirmed target or Unconfirmed — not provided>_ | _<data source>_ | _<confirmed date/cadence; label proposals>_ | _<confirmed owner or Unassigned>_ |
 
 <!-- id: metrics.quality-guardrails -->
 
@@ -124,9 +124,9 @@ single JTBD.>_
 _<Reliability, compliance, accessibility, support, or service-quality limits
 that must not regress while pursuing the outcome.>_
 
-| ID                           | Guardrail                     | Threshold                                             | Measurement source        | Owner                             |
-| ---------------------------- | ----------------------------- | ----------------------------------------------------- | ------------------------- | --------------------------------- |
-| `metrics.guardrail.item-001` | _<source-grounded guardrail>_ | _<confirmed threshold or Unconfirmed — not provided>_ | _<source or unconfirmed>_ | _<confirmed owner or Unassigned>_ |
+| ID      | Guardrail                     | Threshold                                             | Measurement source        | Owner                             |
+| ------- | ----------------------------- | ----------------------------------------------------- | ------------------------- | --------------------------------- |
+| `GR-01` | _<source-grounded guardrail>_ | _<confirmed threshold or Unconfirmed — not provided>_ | _<source or unconfirmed>_ | _<confirmed owner or Unassigned>_ |
 
 <!-- id: strategic-dependencies -->
 
@@ -135,9 +135,9 @@ that must not regress while pursuing the outcome.>_
 _<Internal and external stakeholders, services, policies, or initiatives that
 affect the opportunity, scope, priority, or feasibility.>_
 
-| ID                      | Dependency or stakeholder | Impact     | Owner     | Status     |
-| ----------------------- | ------------------------- | ---------- | --------- | ---------- |
-| `dependencies.item-001` | _<dependency>_            | _<impact>_ | _<owner>_ | _<status>_ |
+| Dependency or stakeholder | Impact     | Owner     | Status     |
+| ------------------------- | ---------- | --------- | ---------- |
+| _<dependency>_            | _<impact>_ | _<owner>_ | _<status>_ |
 
 <!-- id: context-constraints -->
 
@@ -146,9 +146,9 @@ affect the opportunity, scope, priority, or feasibility.>_
 _<Include when relevant: market context, competitors, legal or regulatory
 constraints, technical constraints, or other boundaries.>_
 
-| ID                     | Area     | Context or constraint | Impact     | Notes     |
-| ---------------------- | -------- | --------------------- | ---------- | --------- |
-| `constraints.item-001` | _<area>_ | _<constraint>_        | _<impact>_ | _<notes>_ |
+| Area     | Context or constraint | Impact     | Notes     |
+| -------- | --------------------- | ---------- | --------- |
+| _<area>_ | _<constraint>_        | _<impact>_ | _<notes>_ |
 
 <!-- id: feasibility-red-flags -->
 
@@ -157,9 +157,9 @@ constraints, technical constraints, or other boundaries.>_
 _<Record preliminary risks that may require formal analysis. Do not present
 preliminary opinions as formal feasibility approval.>_
 
-| ID                   | Area                                                     | Red flag / risk | Impact     | Owner     | Required action                                                                         |
-| -------------------- | -------------------------------------------------------- | --------------- | ---------- | --------- | --------------------------------------------------------------------------------------- |
-| `red-flags.item-001` | _<Legal / Privacy / Security / Technology / Operations>_ | _<risk>_        | _<impact>_ | _<owner>_ | _<disposition and next action: To address / Addressed / Mitigated / Accepted — detail>_ |
+| ID      | Area                                                     | Red flag / risk | Impact     | Owner     | Required action                                                                         |
+| ------- | -------------------------------------------------------- | --------------- | ---------- | --------- | --------------------------------------------------------------------------------------- |
+| `RF-01` | _<Legal / Privacy / Security / Technology / Operations>_ | _<risk>_        | _<impact>_ | _<owner>_ | _<disposition and next action: To address / Addressed / Mitigated / Accepted — detail>_ |
 
 <!-- id: design-discovery -->
 
@@ -169,9 +169,9 @@ _<Include when applicable, or write Not applicable with a confirmed reason.
 Link or summarize the discovery design: frontstage touchpoints, backstage
 processes, pain points, opportunities, and open UX assumptions.>_
 
-| ID                          | Discovery item | Reference or description                                                        | Status                                        |
-| --------------------------- | -------------- | ------------------------------------------------------------------------------- | --------------------------------------------- |
-| `design-discovery.item-001` | _<item>_       | _<sourced touchpoints only; do not infer backstage behavior or implementation>_ | _<confirmed, proposed, untested, or unknown>_ |
+| Discovery item | Reference or description                                                        | Status                                        |
+| -------------- | ------------------------------------------------------------------------------- | --------------------------------------------- |
+| _<item>_       | _<sourced touchpoints only; do not infer backstage behavior or implementation>_ | _<confirmed, proposed, untested, or unknown>_ |
 
 <!-- id: open-questions -->
 
@@ -185,9 +185,9 @@ core reason, intended users, or outcome; for later gates, mark Yes when the
 issue prevents that gate. Use only a binary yes/no answer. Detailed edge cases and
 implementation questions belong in downstream specifications.>_
 
-| ID                        | Question / hypothesis                                 | Blocking?    | Owner     | Decision expected by | Outcome / link        |
-| ------------------------- | ----------------------------------------------------- | ------------ | --------- | -------------------- | --------------------- |
-| `open-questions.item-001` | _<question or hypothesis; impact if unresolved: ...>_ | _<Yes / No>_ | _<owner>_ | _<date>_             | _<TBD or resolution>_ |
+| ID      | Question / hypothesis                                 | Blocking?    | Owner     | Decision expected by | Outcome / link        |
+| ------- | ----------------------------------------------------- | ------------ | --------- | -------------------- | --------------------- |
+| `OQ-01` | _<question or hypothesis; impact if unresolved: ...>_ | _<Yes / No>_ | _<owner>_ | _<date>_             | _<TBD or resolution>_ |
 
 <!-- id: support-readiness -->
 
@@ -197,9 +197,9 @@ _<Include when applicable. Capture whether support or operations involvement,
 knowledge-base material, runbooks, FAQs, or support tooling are needed. Keep
 detailed operational procedures outside the PRD.>_
 
-| ID                                 | Readiness question                             | Answer                                 | Notes     |
-| ---------------------------------- | ---------------------------------------------- | -------------------------------------- | --------- |
-| `support-readiness.involvement`    | _<Is Support/Operations involvement needed?>_  | _<Yes / No / To assess>_               | _<notes>_ |
-| `support-readiness.knowledge-base` | _<Are KB materials, FAQs or runbooks needed?>_ | _<Yes / No / Not applicable — reason>_ | _<notes>_ |
-| `support-readiness.user-errors`    | _<Are significant user errors expected?>_      | _<Yes / No / To assess>_               | _<notes>_ |
-| `support-readiness.tools`          | _<Are APIs or support tools needed?>_          | _<Yes / No / Not applicable — reason>_ | _<notes>_ |
+| Readiness question                             | Answer                                 | Notes     |
+| ---------------------------------------------- | -------------------------------------- | --------- |
+| _<Is Support/Operations involvement needed?>_  | _<Yes / No / To assess>_               | _<notes>_ |
+| _<Are KB materials, FAQs or runbooks needed?>_ | _<Yes / No / Not applicable — reason>_ | _<notes>_ |
+| _<Are significant user errors expected?>_      | _<Yes / No / To assess>_               | _<notes>_ |
+| _<Are APIs or support tools needed?>_          | _<Yes / No / Not applicable — reason>_ | _<notes>_ |
