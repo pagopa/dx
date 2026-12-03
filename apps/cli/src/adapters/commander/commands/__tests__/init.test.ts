@@ -41,13 +41,22 @@ const mocks = vi.hoisted(() => {
     execa$: vi.fn<() => ExecaTemplate>(
       () => () => Promise.resolve({ stdout: "" }),
     ),
+    getGitRemoteUrl: vi.fn(
+      (owner: string, repositoryName: string, protocol: "https" | "ssh") =>
+        protocol === "ssh"
+          ? `git@github.com:${owner}/${repositoryName}.git`
+          : `https://github.com/${owner}/${repositoryName}.git`,
+    ),
     getPlopInstance: vi.fn(),
+    preflightGitHubAuthentication: vi.fn(),
     presenter,
     reportError,
     reportResult,
+    resolveGitProtocol: vi.fn(async () => "https" as const),
     resolveOutputMode: vi.fn(
       (_env: unknown, output: "json" | "text" | undefined) => output ?? "text",
     ),
+    runGitNetworkCommand: vi.fn(async () => ({ stderr: "", stdout: "" })),
     runMonorepoActions: vi.fn(),
     tf$: vi.fn((...args: unknown[]): unknown => {
       void args;
@@ -76,6 +85,12 @@ vi.mock("../../../plop/index.js", () => ({
 vi.mock("../../../execa/terraform.js", () => ({ tf$: mocks.tf$ }));
 vi.mock("../../../github/packages.js", () => ({
   assertGitHubPackagesAccess: mocks.assertGitHubPackagesAccess,
+}));
+vi.mock("../../../github/git-auth.js", () => ({
+  getGitRemoteUrl: mocks.getGitRemoteUrl,
+  preflightGitHubAuthentication: mocks.preflightGitHubAuthentication,
+  resolveGitProtocol: mocks.resolveGitProtocol,
+  runGitNetworkCommand: mocks.runGitNetworkCommand,
 }));
 vi.mock("../../presenters/index.js", () => ({
   createCommandPresenter: mocks.createCommandPresenter,
@@ -321,6 +336,7 @@ const registerInitCommandHooks = () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(inquirer.prompt).mockResolvedValue({ confirm: false });
+    mocks.preflightGitHubAuthentication.mockResolvedValue(undefined);
     mocks.getPlopInstance.mockResolvedValue({});
     mocks.collectMonorepoPayload.mockResolvedValue({ generator: {}, payload });
     mocks.runMonorepoActions.mockResolvedValue(payload);
@@ -485,6 +501,33 @@ describe("init ownership guidance", () => {
 describe("makeInitCommand execution", () => {
   const payload = makePayload();
   registerInitCommandHooks();
+  it("stops before Terraform apply when GitHub authentication preflight fails", async () => {
+    vi.mocked(inquirer.prompt).mockResolvedValue({ confirm: true });
+    mocks.preflightGitHubAuthentication.mockRejectedValue(
+      new Error("HTTPS authentication is missing the `workflow` scope."),
+    );
+    let terraformApplyCalled = false;
+    mocks.tf$.mockImplementation((...args: unknown[]) =>
+      Array.isArray(args[0])
+        ? Promise.resolve({ stdout: '{"user":{"name":"test@example.com"}}' })
+        : (strings: TemplateStringsArray) => {
+            if (strings.join("").includes("terraform apply")) {
+              terraformApplyCalled = true;
+            }
+            return Promise.resolve({ stdout: "" });
+          },
+    );
+
+    await runInitCommand("json", mockDeep<GitHubService>(), true);
+
+    expect(terraformApplyCalled).toBe(false);
+    expect(mocks.reportError).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: "HTTPS authentication is missing the `workflow` scope.",
+      }),
+    );
+  });
+
   it("uses the command presenter to report json progress and results", async () => {
     await runInitCommand("json");
 

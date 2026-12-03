@@ -19,6 +19,12 @@ import {
   Repository,
 } from "../../../domain/github.js";
 import { tf$ } from "../../execa/terraform.js";
+import {
+  getGitRemoteUrl,
+  preflightGitHubAuthentication,
+  resolveGitProtocol,
+  runGitNetworkCommand,
+} from "../../github/git-auth.js";
 import { assertGitHubPackagesAccess } from "../../github/packages.js";
 import {
   initTerraformProjects,
@@ -442,7 +448,8 @@ export const mapGitRemoteAddError = (cause: unknown): Error => {
 };
 
 const initializeGitRepositoryWithPresenter =
-  (presenter: CommandPresenter) => (repository: Repository) => {
+  (presenter: CommandPresenter, protocol: "https" | "ssh") =>
+  (repository: Repository) => {
     const branchName = "features/scaffold-workspace";
     const git$ = $({
       shell: true,
@@ -494,10 +501,10 @@ const initializeGitRepositoryWithPresenter =
     // message instead of being misreported as a push failure.
     const configureRemote = async () => {
       await git$`git init`;
-      await git$`git remote add origin ${repository.origin}`;
+      await git$`git remote add origin ${getGitRemoteUrl(repository.owner, repository.name, protocol)}`;
     };
     const pushToOrigin = async () => {
-      await git$`git fetch origin main`;
+      await runGitNetworkCommand(protocol, ["fetch", "origin", "main"]);
       await git$`git checkout -b ${branchName}`;
       // Terraform creates `main` with an initial README commit.
       // Reset to `origin/main` so this branch is based on the remote default branch,
@@ -505,7 +512,7 @@ const initializeGitRepositoryWithPresenter =
       await git$`git reset origin/main`;
       await git$`git add .`;
       await commitScaffold();
-      await git$`git push -u origin ${branchName}`;
+      await runGitNetworkCommand(protocol, ["push", "-u", "origin", branchName]);
     };
     return trackStep(
       presenter,
@@ -550,8 +557,34 @@ const createPullRequestWithPresenter =
 const handleNewGitHubRepositoryWithPresenter =
   (context: InitActionContext) =>
   (payload: MonorepoPayload): ResultAsync<RepositoryPullRequest, Error> =>
-    createRemoteRepositoryWithPresenter(context.presenter)(payload)
-      .andThen(initializeGitRepositoryWithPresenter(context.presenter))
+    ResultAsync.fromPromise(
+      resolveGitProtocol(),
+      (cause) =>
+        new Error("Failed to resolve the preferred Git protocol.", { cause }),
+    )
+      .andThen((protocol) =>
+        ResultAsync.fromPromise(
+          preflightGitHubAuthentication(
+            payload.repoOwner,
+            payload.repoName,
+            protocol,
+          ),
+          (cause) =>
+            cause instanceof Error
+              ? cause
+              : new Error("GitHub authentication preflight failed.", { cause }),
+        ).map(() => protocol),
+      )
+      .andThen((protocol) =>
+        createRemoteRepositoryWithPresenter(context.presenter)(payload).map(
+          (repository) => ({ protocol, repository }),
+        ),
+      )
+      .andThen(({ protocol, repository }) =>
+        initializeGitRepositoryWithPresenter(context.presenter, protocol)(
+          repository,
+        ),
+      )
       .andThen((localWorkspace) =>
         createPullRequestWithPresenter(context)(localWorkspace).map((pr) => ({
           pr,
