@@ -9,9 +9,9 @@ vi.mock("execa", () => ({
   $: vi.fn(),
 }));
 
+import { Repository } from "../../../domain/github.js";
 import {
   getGitNetworkArguments,
-  getGitRemoteUrl,
   preflightGitHubAuthentication,
   resolveGitProtocol,
   runGitNetworkCommand,
@@ -43,13 +43,15 @@ describe("resolveGitProtocol", () => {
 
 describe("Git network operations", () => {
   it("uses the preferred HTTPS remote", () => {
-    expect(getGitRemoteUrl("pagopa", "dx", "https")).toBe(
+    const repository = new Repository("dx", "pagopa");
+    expect(repository.getRemoteUrl("https")).toBe(
       "https://github.com/pagopa/dx.git",
     );
   });
 
   it("uses the preferred SSH remote", () => {
-    expect(getGitRemoteUrl("pagopa", "dx", "ssh")).toBe(
+    const repository = new Repository("dx", "pagopa");
+    expect(repository.getRemoteUrl("ssh")).toBe(
       "git@github.com:pagopa/dx.git",
     );
   });
@@ -137,6 +139,19 @@ describe("Git network operations", () => {
     await expect(
       preflightGitHubAuthentication("pagopa", "dx", "ssh", runner),
     ).rejects.toThrow("SSH authentication preflight failed");
+  });
+
+  it("rejects GitHub CLI 2.81.0 for the HTTPS workflow scope preflight", async () => {
+    const runner = vi.fn().mockResolvedValue({
+      exitCode: 0,
+      failed: false,
+      stderr: "",
+      stdout: "gh version 2.81.0\n",
+    });
+
+    await expect(
+      preflightGitHubAuthentication("pagopa", "dx", "https", runner),
+    ).rejects.toThrow("greater than 2.81.0");
   });
 
   it("throws when a network git command fails", async () => {

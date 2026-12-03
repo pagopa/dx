@@ -20,7 +20,6 @@ import {
 } from "../../../domain/github.js";
 import { tf$ } from "../../execa/terraform.js";
 import {
-  getGitRemoteUrl,
   preflightGitHubAuthentication,
   resolveGitProtocol,
   runGitNetworkCommand,
@@ -501,7 +500,7 @@ const initializeGitRepositoryWithPresenter =
     // message instead of being misreported as a push failure.
     const configureRemote = async () => {
       await git$`git init`;
-      await git$`git remote add origin ${getGitRemoteUrl(repository.owner, repository.name, protocol)}`;
+      await git$`git remote add origin ${repository.getRemoteUrl(protocol)}`;
     };
     const pushToOrigin = async () => {
       await runGitNetworkCommand(protocol, ["fetch", "origin", "main"]);

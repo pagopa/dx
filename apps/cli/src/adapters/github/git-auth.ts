@@ -4,9 +4,13 @@
  */
 
 import { execa } from "execa";
+import semverCoerce from "semver/functions/coerce.js";
+import semverGte from "semver/functions/gte.js";
 import { z } from "zod";
 
-export type GitProtocol = "https" | "ssh";
+import type { GitProtocol } from "../../domain/github.js";
+
+import { Repository } from "../../domain/github.js";
 
 type CommandResult = {
   exitCode?: number;
@@ -56,15 +60,6 @@ export const resolveGitProtocol = async (
   return result.stdout.trim() === "ssh" ? "ssh" : "https";
 };
 
-export const getGitRemoteUrl = (
-  owner: string,
-  repositoryName: string,
-  protocol: GitProtocol,
-): string =>
-  protocol === "ssh"
-    ? `git@github.com:${owner}/${repositoryName}.git`
-    : `https://github.com/${owner}/${repositoryName}.git`;
-
 export const getGitNetworkArguments = (
   protocol: GitProtocol,
   arguments_: readonly string[],
@@ -96,28 +91,15 @@ export const runGitNetworkCommand = async (
   return result;
 };
 
-const parseGhVersion = (stdout: string): string | undefined => {
-  const match = stdout.match(/gh version ([0-9]+\.[0-9]+\.[0-9]+)/);
-  return match?.[1];
-};
-
-const isVersionGreaterThan281 = (version: string): boolean => {
-  const [major, minor, patch] = version.split(".").map(Number);
-  return (
-    major > 2 ||
-    (major === 2 && minor > 81) ||
-    (major === 2 && minor === 81 && patch > 0)
-  );
-};
-
 export const preflightGitHubAuthentication = async (
   owner: string,
   repositoryName: string,
   protocol: GitProtocol,
   runner: CommandRunner = defaultCommandRunner,
 ): Promise<void> => {
+  const repository = new Repository(repositoryName, owner);
   if (protocol === "ssh") {
-    const remote = getGitRemoteUrl(owner, repositoryName, protocol);
+    const remote = repository.getRemoteUrl(protocol);
     const result = await runner(
       "git",
       [
@@ -141,12 +123,14 @@ export const preflightGitHubAuthentication = async (
   }
 
   const versionResult = await runner("gh", ["--version"], { reject: false });
-  const version = parseGhVersion(versionResult.stdout);
+  const version = semverCoerce(versionResult.stdout);
+  // gh 2.81.0 and earlier cannot reliably provide the JSON auth host data
+  // containing OAuth scopes; require the first version with scope support.
   if (
     versionResult.failed ||
     versionResult.exitCode !== 0 ||
-    version === undefined ||
-    !isVersionGreaterThan281(version)
+    version === null ||
+    !semverGte(version, "2.81.1")
   ) {
     throw new Error(
       "HTTPS preflight requires GitHub CLI greater than 2.81.0. Upgrade `gh` and try again.",
