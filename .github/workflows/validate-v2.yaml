@@ -19,13 +19,13 @@ on:
         description: Optional AWS OIDC role for authenticated pulls from ECR Public.
         required: false
       GH_APP_CLIENT_ID:
-        description: GitHub App client ID used by cloud login.
+        description: Deprecated and unused. Pull request plans use the workflow token.
         required: false
       GH_APP_INSTALLATION_ID:
-        description: GitHub App installation ID used by cloud login.
+        description: Deprecated and unused. Pull request plans use the workflow token.
         required: false
       GH_APP_KEY:
-        description: GitHub App private key used by cloud login.
+        description: Deprecated and unused. Pull request plans use the workflow token.
         required: false
       ROLE_ARN:
         description: AWS role assumed by Terraform plans.
@@ -41,6 +41,7 @@ jobs:
   gate:
     name: Fork PR Gate
     runs-on: ubuntu-26.04
+    permissions: {}
     outputs:
       run: ${{ steps.evaluate.outputs.run }}
     steps:
@@ -51,7 +52,8 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
-          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$PR_HEAD_REPO" ] && [ "$PR_HEAD_REPO" != "$CURRENT_REPO" ]; then
+          if { [ "$EVENT_NAME" = "pull_request" ] || [ "$EVENT_NAME" = "pull_request_target" ]; } \
+            && [ -n "$PR_HEAD_REPO" ] && [ "$PR_HEAD_REPO" != "$CURRENT_REPO" ]; then
             echo "Blocking forked PR from $PR_HEAD_REPO"
             echo "run=false" >> "$GITHUB_OUTPUT"
           else
@@ -145,12 +147,13 @@ jobs:
                 env_name="$(jq --raw-output '."env-name"' <<< "$environment")"
                 github_environment="$(jq --raw-output '."github-environment"' <<< "$environment")"
 
-                # Bootstrapper environments plan only their bootstrapper project
-                # (plus `repository` in prod); infra environments plan the other
-                # Terraform apps tagged for the environment. The same exclusion is
-                # used here and by the plan job, so no job is started for nothing.
+                # Bootstrapper environments plan only their bootstrapper project;
+                # infra environments plan the other Terraform apps tagged for the
+                # environment. `repository` is never planned on pull requests: it
+                # reads organization data that the workflow token cannot access.
+                # The same exclusion is used here and by the plan job, so no job
+                # is started for nothing.
                 case "$github_environment" in
-                  bootstrapper-prod-ci) exclude="*,!bootstrapper-${env_name},!repository" ;;
                   bootstrapper-*) exclude="*,!bootstrapper-${env_name}" ;;
                   *) exclude="!tag:env:${env_name},bootstrapper-*,repository" ;;
                 esac
@@ -321,14 +324,9 @@ jobs:
       id-token: write
       packages: read
     env:
-      ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
-      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
-      ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
       ARM_USE_OIDC: true
       ARM_USE_AZUREAD: true
       ARM_STORAGE_USE_AZUREAD: true
-      ROLE_ARN: ${{ secrets.ROLE_ARN }}
-      AWS_REGION: ${{ secrets.AWS_REGION }}
       ECR_PUBLIC_ROLE_ARN: ${{ secrets.ECR_PUBLIC_ROLE_ARN }}
     steps:
       - name: Check out repository
@@ -419,12 +417,6 @@ jobs:
             echo "$(date)" > "$MARKER_FILE"
           fi
 
-      # Log in only after tools and dependencies are installed, so their
-      # lifecycle scripts don't run with an active cloud session.
-      - name: Cloud Login
-        id: cloud-login
-        uses: pagopa/dx/actions/csp-login@main
-
       # Keep the pull role and us-east-1 scoped to registry login, without
       # replacing the AWS credentials or region used by Terraform plans.
       - name: Assume ECR Public pull role
@@ -457,31 +449,48 @@ jobs:
           registry-type: public
           mask-password: "true"
 
-      - name: Run Terraform quality checks on affected environment projects
+      - name: Run Terraform static checks on affected environment projects
         env:
           EXCLUDE: ${{ matrix.target.exclude }}
-        run: pnpm nx affected -t fmt,lint,test,trivy -c ci --exclude="$EXCLUDE" --outputStyle=static
+        run: pnpm nx affected -t fmt,lint,trivy -c ci --exclude="$EXCLUDE" --outputStyle=static
 
-      - name: Refresh bootstrapper lockfiles for the token test
-        if: ${{ startsWith(matrix.target.github-environment, 'bootstrapper-') }}
+      # Tests and plans depend on init, which may authenticate to a remote
+      # backend. Install tools and run static checks before starting that session.
+      - name: Cloud Login
+        id: cloud-login
+        uses: pagopa/dx/actions/csp-login@main
+        with:
+          export-github-token: "false"
         env:
-          EXCLUDE: ${{ matrix.target.exclude }}
-        run: pnpm nx affected -t init --exclude="$EXCLUDE" --outputStyle=static
+          ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+          ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+          ROLE_ARN: ${{ secrets.ROLE_ARN }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
 
-      # Only Terraform plans (including init and the GitHub provider) need a
-      # GitHub token. The workflow token has read-only repository permissions.
+      - name: Run Terraform tests on affected environment projects
+        env:
+          ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+          ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+          AWS_REGION: ${{ secrets.AWS_REGION || env.AWS_REGION }}
+          EXCLUDE: ${{ matrix.target.exclude }}
+        run: pnpm nx affected -t test -c ci --exclude="$EXCLUDE" --outputStyle=static
+
+      # Pull request plans run PR-controlled code, so they only get the
+      # read-only workflow token. Bootstrapper plans skip the state refresh:
+      # reading existing GitHub secrets is not allowed with that token.
       - name: Run Terraform plan on affected environment projects
         env:
+          ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+          ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+          AWS_REGION: ${{ secrets.AWS_REGION || env.AWS_REGION }}
           EXCLUDE: ${{ matrix.target.exclude }}
           GITHUB_TOKEN: ${{ github.token }}
-          # Temporary: test the plan without refreshing GitHub resources.
-          REFRESH: "false"
+          REFRESH: ${{ startsWith(matrix.target.github-environment, 'bootstrapper-') && 'false' || steps.set-refresh-flag.outputs.refresh }}
         run: |
           pnpm nx affected -t plan -c ci --refresh="$REFRESH" --exclude="$EXCLUDE" --outputStyle=static
-
-      - name: Inspect regenerated bootstrapper dev lockfiles
-        if: ${{ always() }}
-        run: git diff -- infra/bootstrapper/dev/.terraform.lock.hcl infra/bootstrapper/dev/tfmodules.lock.json
 
       - name: Upload Terraform plan report
         if: ${{ always() && hashFiles('.dx-tasks/**/*.json') != '' }}

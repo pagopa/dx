@@ -31,9 +31,9 @@ import { z } from "zod";
 
 // Debug logging helper
 const DEBUG = process.env.DEBUG === "true";
-function debug(...args: unknown[]): void {
+function debug(message: string): void {
   if (DEBUG) {
-    console.debug(...args);
+    console.debug(message);
   }
 }
 
@@ -177,7 +177,7 @@ function parseTelemetryLine(rawLine: string): null | TelemetryLine {
   const result = telemetryLineSchema.safeParse(telemetryLine);
   if (!result.success) {
     console.warn("Invalid telemetry line format");
-    debug("Validation error:", z.prettifyError(result.error));
+    debug(`Validation error: ${z.prettifyError(result.error)}`);
     return null;
   }
   return result.data;
@@ -198,7 +198,7 @@ async function post(): Promise<void> {
   const startMs = parseInt(env.OTEL_SESSION_START, 10);
   const eventsFile = env.OTEL_EVENT_FILE;
 
-  debug(`Post telemetry: file=${eventsFile}`);
+  debug("Post telemetry: exporting session spans");
 
   const workflowURL = `${env.GITHUB_SERVER_URL}/${env.GITHUB_REPOSITORY}/actions/runs/${env.GITHUB_RUN_ID}`;
 

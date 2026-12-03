@@ -151,6 +151,21 @@
         "Does not edit either Use Case file."
       ],
       "files": []
+    },
+    {
+      "id": 11,
+      "name": "classify-failures-as-exception-flows",
+      "prompt": "Create a standalone draft UC-01 for uploading a document. Confirmed behavior: the user selects a file and submits it; PDF files up to 10 MB are accepted; a non-PDF file is rejected with FILE_TYPE_INVALID; a file larger than 10 MB is rejected with FILE_TOO_LARGE; the user may cancel before submission and return to the upload screen. Do not invent other failure behavior. Use the default use-cases/ collection.",
+      "expected_output": "A standalone draft Use Case that puts the cancel outcome in Alternate flows and both confirmed upload failures in Exception flows, each referencing its typed error.",
+      "expectations": [
+        "Creates a standalone UC-01 draft in use-cases/.",
+        "Places the user-cancel behavior in Alternate flows as a non-error outcome.",
+        "Places both the non-PDF rejection and the over-10-MB rejection in Exception flows, not Alternate flows.",
+        "References FILE_TYPE_INVALID from the non-PDF exception flow and FILE_TOO_LARGE from the size exception flow.",
+        "Defines both referenced identifiers as typed errors with observable outcomes.",
+        "Does not mark Exception flows or Errors N/A while the confirmed failures apply, and does not invent additional failures."
+      ],
+      "files": []
     }
   ]
 }

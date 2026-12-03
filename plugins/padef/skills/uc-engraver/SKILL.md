@@ -60,6 +60,9 @@ bundled template.
 - Preserve existing Use Case-local `AC-XX` IDs when their meaning remains
   unchanged. Add a new ID only for new acceptance meaning; do not renumber
   existing checks.
+- Use `AC-[0-9]{2,}` (ASCII digits, zero-padded to at least two digits) for
+  every acceptance check. IDs are local to the owning Use Case; do not include
+  the UC ID in the check ID.
 - Write visible content in English unless another language is requested.
   Stable IDs, status values, endpoint names, metric identifiers, and URLs are
   machine-facing and remain unchanged.
@@ -156,7 +159,9 @@ The Use Case document owns its behavior-level detail.
 5. **Validate each document.** Check that flows are coherent, acceptance checks
    are binary and traceable, tracking is explicit or justified `N/A`, a sequence
    diagram is supplied inline, by link, or as a justified `N/A`, links and IDs are consistent, errors
-   use semantic identifiers and each exception flow references one, open
+   use semantic identifiers, every in-scope failure sits in the exception flows
+   (not alternate flows, which are for non-error outcomes) and references its
+   typed error, open
    questions do not duplicate an existing source question, and no unsupported
    decision was invented.
 6. **Record questions and propagation.** Keep behavior-local questions in the

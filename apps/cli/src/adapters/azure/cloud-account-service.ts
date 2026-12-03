@@ -921,7 +921,6 @@ export class AzureCloudAccountService implements CloudAccountService {
         environmentName: ciEnvironmentName,
         identityClientId: ciIdentityClientId,
         identityName: ciIdentityName,
-        runnerAppCredentials,
       },
     ];
 

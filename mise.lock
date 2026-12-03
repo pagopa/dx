@@ -46,6 +46,7 @@ url_api = "https://api.github.com/repos/nektos/act/releases/assets/434891261"
 version = "2.37.13"
 backend = "aqua:aws/aws-cli"
 specifiers = ["2.37"]
+unsupported_platforms = ["windows-x64"]
 
 [tools.aws-cli."platforms.linux-arm64"]
 checksum = "sha256:f937a72a824c25f8cf38ff4249257c96840578c7eaea1d29117cdc249cbd3ebe"
@@ -75,7 +76,7 @@ url = "https://awscli.amazonaws.com/AWSCLIV2-2.37.13.pkg"
 version = "2.91.0"
 backend = "pypi:azure-cli"
 specifiers = ["2.91"]
-uv = { path = ".mise/locks/azure-cli/2.91.0~a837e014", digest = "sha256:05d9988aaa650666b9e5ddaa63f165264c2ca10a31db5d7e63d25f50eb4f7af9" }
+uv = { path = ".mise/locks/azure-cli/2.91.0~a837e014", digest = "sha256:303c3cc55502d9a38dcd80b68f22c3775cca4141a49b20e779512d5b09982caa" }
 
 [tools.azure-cli.options]
 dependency_prereleases = "allow"

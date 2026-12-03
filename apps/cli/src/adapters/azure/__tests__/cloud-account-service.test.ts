@@ -583,13 +583,6 @@ const expectBootstrapperEnvironmentSecrets = (
     ["bootstrapper-dev-ci", "ARM_CLIENT_ID", ciClientId],
     ["bootstrapper-dev-ci", "ARM_TENANT_ID", "tenant-1"],
     ["bootstrapper-dev-ci", "ARM_SUBSCRIPTION_ID", "sub-1"],
-    ...(includesRunnerSecrets
-      ? [
-          ["bootstrapper-dev-ci", "GH_APP_CLIENT_ID", "app-client-id"],
-          ["bootstrapper-dev-ci", "GH_APP_INSTALLATION_ID", "installation-id"],
-          ["bootstrapper-dev-ci", "GH_APP_KEY", "private-key"],
-        ]
-      : []),
   ];
 
   expect(createOrUpdateEnvironmentSecret).toHaveBeenCalledTimes(
