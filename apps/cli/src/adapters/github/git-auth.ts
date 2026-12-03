@@ -25,11 +25,8 @@ type CommandRunner = (
   options?: { reject: false },
 ) => Promise<CommandResult>;
 
-const defaultCommandRunner: CommandRunner = async (
-  file,
-  arguments_,
-  options,
-) => execa(file, arguments_, options);
+const defaultCommandRunner: CommandRunner = async (file, arguments_, options) =>
+  execa(file, arguments_, options);
 
 const ghAuthStatusSchema = z.object({
   hosts: z.object({
@@ -72,21 +69,28 @@ export const getGitNetworkArguments = (
         "credential.helper=!gh auth git-credential",
         ...arguments_,
       ]
-    : ["-c", 'core.sshCommand=ssh -o BatchMode=yes -o ConnectTimeout=10', ...arguments_];
+    : [
+        "-c",
+        "core.sshCommand=ssh -o BatchMode=yes -o ConnectTimeout=10",
+        ...arguments_,
+      ];
 
 export const runGitNetworkCommand = async (
   protocol: GitProtocol,
   arguments_: readonly string[],
   runner: CommandRunner = defaultCommandRunner,
 ): Promise<CommandResult> => {
-  const result = await runner("git", getGitNetworkArguments(protocol, arguments_), {
-    reject: false,
-  });
+  const result = await runner(
+    "git",
+    getGitNetworkArguments(protocol, arguments_),
+    {
+      reject: false,
+    },
+  );
   if (result.failed || result.exitCode !== 0) {
-    throw new Error(
-      `Git network command failed: git ${arguments_.join(" ")}`,
-      { cause: result },
-    );
+    throw new Error(`Git network command failed: git ${arguments_.join(" ")}`, {
+      cause: result,
+    });
   }
   return result;
 };

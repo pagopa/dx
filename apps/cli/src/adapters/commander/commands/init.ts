@@ -526,7 +526,12 @@ const initializeGitRepositoryWithPresenter =
       await git$`git reset origin/main`;
       await git$`git add .`;
       await commitScaffold();
-      await runGitNetworkCommand(protocol, ["push", "-u", "origin", branchName]);
+      await runGitNetworkCommand(protocol, [
+        "push",
+        "-u",
+        "origin",
+        branchName,
+      ]);
     };
     return trackStep(
       presenter,
@@ -595,9 +600,10 @@ const handleNewGitHubRepositoryWithPresenter =
         ),
       )
       .andThen(({ protocol, repository }) =>
-        initializeGitRepositoryWithPresenter(context.presenter, protocol)(
-          repository,
-        ),
+        initializeGitRepositoryWithPresenter(
+          context.presenter,
+          protocol,
+        )(repository),
       )
       .andThen((localWorkspace) =>
         createPullRequestWithPresenter(context)(localWorkspace).map((pr) => ({
