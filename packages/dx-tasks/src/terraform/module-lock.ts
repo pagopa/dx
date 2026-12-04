@@ -5,56 +5,18 @@
 import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { z } from "zod/v4";
+
+import {
+  parseArray,
+  parseRecord,
+  parseString,
+  ValidationError,
+} from "../validation.ts";
 
 const lockFileName = "tfmodules.lock.json";
 const registryPrefix = "registry.terraform.io/";
 
-const metadataModuleSchema = z.object({
-  Key: z.string(),
-  Source: z.string(),
-  Version: z.string().optional(),
-});
-
-const modulesMetadataSchema = z.object({
-  Modules: z.array(metadataModuleSchema),
-});
-
-const lockEntrySchema = z
-  .object({
-    hash: z.string(),
-    source: z.string(),
-  })
-  .strict();
-
-const moduleLockSchema = z.record(z.string(), lockEntrySchema);
 const moduleLockFileVersion = 2 as const;
-const moduleLockFileSchema = z
-  .object({
-    lockFileVersion: z.literal(moduleLockFileVersion),
-    modules: moduleLockSchema,
-  })
-  .strict();
-const legacyLockEntrySchema = z.union([
-  z.string(),
-  z
-    .object({
-      hash: z.string(),
-      source: z.string(),
-    })
-    .loose(),
-]);
-const legacyModuleLockSchema = z.record(z.string(), legacyLockEntrySchema);
-const readableModuleLockSchema = z.union([
-  moduleLockFileSchema.transform(({ modules }) => ({
-    formatVersion: moduleLockFileVersion,
-    modules,
-  })),
-  legacyModuleLockSchema.transform((modules) => ({
-    formatVersion: 1 as const,
-    modules,
-  })),
-]);
 
 export type ModuleLock = Record<string, ModuleLockEntry>;
 
@@ -71,11 +33,150 @@ export interface ModuleLockComparison {
   path: string;
 }
 
-type ModuleLockEntry = z.infer<typeof lockEntrySchema>;
-type ModuleLockValue = z.infer<typeof legacyLockEntrySchema>;
-type ReadableModuleLock = z.infer<typeof readableModuleLockSchema>;
+interface ModuleLockEntry {
+  hash: string;
+  source: string;
+}
+
+type ModuleLockValue = ModuleLockEntry | string;
+
+interface ModuleMetadata {
+  Key: string;
+  Source: string;
+  Version?: string;
+}
+interface ReadableModuleLock {
+  formatVersion: 1 | 2;
+  modules: Record<string, ModuleLockValue>;
+}
+
 const hash = (content: Buffer | string) =>
   createHash("sha256").update(content).digest("hex");
+
+const parseMetadataModule = (input: unknown, path: string): ModuleMetadata => {
+  const module = parseRecord(input, path);
+  const parsed: ModuleMetadata = {
+    Key: parseString(module.Key, `${path}.Key`),
+    Source: parseString(module.Source, `${path}.Source`),
+  };
+  if (module.Version !== undefined) {
+    parsed.Version = parseString(module.Version, `${path}.Version`);
+  }
+  return parsed;
+};
+
+const parseModulesMetadata = (input: unknown, path: string) => {
+  const metadata = parseRecord(input, path);
+  return {
+    Modules: parseArray(
+      metadata.Modules,
+      `${path}.Modules`,
+      parseMetadataModule,
+    ),
+  };
+};
+
+const parseLockEntry = (
+  input: unknown,
+  path: string,
+  strict: boolean,
+): ModuleLockEntry => {
+  const entry = parseRecord(input, path);
+
+  if (
+    strict &&
+    Object.keys(entry).some((key) => key !== "hash" && key !== "source")
+  ) {
+    throw new ValidationError(`Unexpected property in ${path}`);
+  }
+
+  return {
+    hash: parseString(entry.hash, `${path}.hash`),
+    source: parseString(entry.source, `${path}.source`),
+  };
+};
+
+const parseModuleLock = (
+  input: unknown,
+  path: string,
+  strictEntries: boolean,
+): Record<string, ModuleLockEntry> => {
+  const modules = parseRecord(input, path);
+  return Object.fromEntries(
+    Object.entries(modules).map(([key, entry]) => [
+      key,
+      parseLockEntry(entry, `${path}.${key}`, strictEntries),
+    ]),
+  );
+};
+
+const parseVersionedLock = (input: unknown): ReadableModuleLock => {
+  const lock = parseRecord(input, "lock");
+
+  if (
+    Object.keys(lock).some(
+      (key) => key !== "lockFileVersion" && key !== "modules",
+    )
+  ) {
+    throw new ValidationError("Unexpected property in lock");
+  }
+  if (lock.lockFileVersion !== moduleLockFileVersion) {
+    throw new ValidationError(
+      `Expected lock.lockFileVersion to be ${moduleLockFileVersion}`,
+    );
+  }
+
+  return {
+    formatVersion: moduleLockFileVersion,
+    modules: parseModuleLock(lock.modules, "lock.modules", true),
+  };
+};
+
+const parseLegacyLockValue = (
+  input: unknown,
+  path: string,
+): ModuleLockValue => {
+  if (typeof input === "string") {
+    return input;
+  }
+
+  return parseLockEntry(input, path, false);
+};
+
+const parseLegacyLock = (input: unknown): ReadableModuleLock => {
+  const lock = parseRecord(input, "lock");
+  const entries = Object.entries(lock).map(([key, value]) => [
+    key,
+    parseLegacyLockValue(value, `lock.${key}`),
+  ]);
+
+  return {
+    formatVersion: 1,
+    modules: Object.fromEntries(entries),
+  };
+};
+
+const parseReadableModuleLock = (input: unknown): ReadableModuleLock => {
+  try {
+    return parseVersionedLock(input);
+  } catch (versionedError) {
+    if (!(versionedError instanceof ValidationError)) {
+      throw versionedError;
+    }
+
+    try {
+      return parseLegacyLock(input);
+    } catch (legacyError) {
+      if (!(legacyError instanceof ValidationError)) {
+        throw legacyError;
+      }
+
+      throw new ValidationError(
+        `Invalid lock format (${versionedError instanceof Error ? versionedError.message : String(versionedError)}; ${legacyError instanceof Error ? legacyError.message : String(legacyError)})`,
+      );
+    }
+  }
+};
 
 const isFileNotFoundError = (error: unknown): boolean =>
   typeof error === "object" &&
@@ -86,19 +187,25 @@ const isFileNotFoundError = (error: unknown): boolean =>
 const parseAndValidateJson = <T>(
   content: string,
   filePath: string,
-  schema: z.ZodType<T>,
+  parse: (input: unknown) => T,
 ): T => {
+  let input: unknown;
   try {
-    return schema.parse(JSON.parse(content));
+    input = JSON.parse(content);
   } catch (error) {
     if (error instanceof SyntaxError) {
       throw new Error(`Invalid JSON in ${filePath}`, { cause: error });
     }
-    if (error instanceof z.ZodError) {
-      throw new Error(
-        `Invalid data in ${filePath}: ${z.prettifyError(error)}`,
-        { cause: error },
-      );
+    throw error;
+  }
+
+  try {
+    return parse(input);
+  } catch (error) {
+    if (error instanceof ValidationError) {
+      throw new Error(`Invalid data in ${filePath}: ${error.message}`, {
+        cause: error,
+      });
     }
     throw error;
   }
@@ -158,13 +265,11 @@ const getRegistryModules = async (projectRoot: string) => {
     "modules",
     "modules.json",
   );
-  let metadata: undefined | z.infer<typeof modulesMetadataSchema>;
+  let metadata: ReturnType<typeof parseModulesMetadata> | undefined;
   try {
     const content = await fs.readFile(metadataPath, "utf8");
-    metadata = parseAndValidateJson(
-      content,
-      metadataPath,
-      modulesMetadataSchema,
+    metadata = parseAndValidateJson(content, metadataPath, (input) =>
+      parseModulesMetadata(input, "metadata"),
     );
   } catch (error) {
     if (!isFileNotFoundError(error)) {
@@ -180,7 +285,7 @@ const getRegistryModules = async (projectRoot: string) => {
 
 const generateModuleLockEntry = async (
   modulesRoot: string,
-  module: z.infer<typeof metadataModuleSchema>,
+  module: ModuleMetadata,
 ): Promise<[string, ModuleLockEntry]> => {
   const modulePath = path.resolve(modulesRoot, module.Key);
   // Terraform metadata is external input, so prevent a module key from
@@ -229,7 +334,7 @@ const readCurrentModuleLock = async (
 ): Promise<ReadableModuleLock> => {
   try {
     const content = await fs.readFile(lockPath, "utf8");
-    return parseAndValidateJson(content, lockPath, readableModuleLockSchema);
+    return parseAndValidateJson(content, lockPath, parseReadableModuleLock);
   } catch (error) {
     if (isFileNotFoundError(error)) {
       return {

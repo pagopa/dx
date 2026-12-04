@@ -2,28 +2,38 @@
 
 import fs from "node:fs/promises";
 import path from "node:path";
-import * as z from "zod/mini";
 
-const nonEmptyStringSchema = z.string().check(z.minLength(1));
+import type { Schema } from "./validation.ts";
+
+import { parseString } from "./validation.ts";
 
 export type ReportFormat = "markdown";
 
-export interface ReportNamespace<
-  TSchema extends z.ZodMiniType = z.ZodMiniType,
-> {
+export interface ReportNamespace<TReport = unknown> {
   name: string;
-  renderers?: Partial<Record<ReportFormat, ReportRenderFn<TSchema>>>;
-  schema: TSchema;
+  renderers?: Partial<Record<ReportFormat, ReportRenderFn<TReport>>>;
+  schema: Pick<Schema<TReport>, "parse">;
 }
 
 export interface ReportRenderContext {
   sourceUrl?: string;
 }
 
-export type ReportRenderFn<TSchema extends z.ZodMiniType> = (
-  reports: readonly z.output<TSchema>[],
+export type ReportRenderFn<TReport> = (
+  reports: readonly TReport[],
   context?: ReportRenderContext,
 ) => string;
+
+interface RegisteredReportNamespace {
+  name: string;
+  parse: (input: unknown) => unknown;
+  renderers?: Partial<
+    Record<
+      ReportFormat,
+      (reports: readonly unknown[], context?: ReportRenderContext) => string
+    >
+  >;
+}
 
 const readReports = async (
   directoryPath: string,
@@ -64,23 +74,38 @@ const readReports = async (
 };
 
 export class ReportStore {
-  private readonly namespaces = new Map<string, ReportNamespace>();
+  private readonly namespaces = new Map<string, RegisteredReportNamespace>();
   private readonly rootDirectoryPath: string;
 
   constructor(baseDirectoryPath = process.cwd()) {
     this.rootDirectoryPath = path.join(baseDirectoryPath, ".dx-tasks");
   }
 
-  register<TSchema extends z.ZodMiniType>(
-    namespace: ReportNamespace<TSchema>,
-  ): this {
-    const name = nonEmptyStringSchema.parse(namespace.name);
+  register<TReport>(namespace: ReportNamespace<TReport>): this {
+    const name = parseString(namespace.name, "namespace.name", {
+      nonEmpty: true,
+    });
 
     if (this.namespaces.has(name)) {
       throw new Error(`Report namespace "${name}" is already registered`);
     }
 
-    this.namespaces.set(name, namespace as ReportNamespace);
+    const renderer = namespace.renderers?.markdown;
+    this.namespaces.set(name, {
+      name,
+      parse: (input) => namespace.schema.parse(input),
+      ...(renderer
+        ? {
+            renderers: {
+              markdown: (reports, context) =>
+                renderer(
+                  reports.map((report) => namespace.schema.parse(report)),
+                  context,
+                ),
+            },
+          }
+        : {}),
+    });
 
     return this;
   }
@@ -99,9 +124,7 @@ export class ReportStore {
       }
 
       const directoryPath = path.join(this.rootDirectoryPath, namespace.name);
-      const reports = (await readReports(directoryPath)).map((report) =>
-        namespace.schema.parse(report),
-      );
+      const reports = await readReports(directoryPath);
 
       if (reports.length === 0) {
         continue;
@@ -118,18 +141,20 @@ export class ReportStore {
     objectName: string,
     content: unknown,
   ): Promise<void> {
-    const name = nonEmptyStringSchema.parse(namespaceName);
+    const name = parseString(namespaceName, "namespaceName", {
+      nonEmpty: true,
+    });
     const namespace = this.namespaces.get(name);
 
     if (!namespace) {
       throw new Error(`Report namespace "${name}" is not registered`);
     }
 
-    const report = namespace.schema.parse(content);
+    const report = namespace.parse(content);
     const directoryPath = path.join(this.rootDirectoryPath, name);
     const filePath = path.join(
       directoryPath,
-      `${nonEmptyStringSchema.parse(objectName)}.json`,
+      `${parseString(objectName, "objectName", { nonEmpty: true })}.json`,
     );
 
     try {

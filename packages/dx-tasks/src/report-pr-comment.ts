@@ -1,7 +1,5 @@
 /** This module renders persisted dx-tasks reports and posts them as GitHub PR comments. */
 
-import * as z from "zod/mini";
-
 import type { TaskRunContext } from "./dispatcher.ts";
 import type {
   GitHubPrCommentClientFactory,
@@ -9,22 +7,14 @@ import type {
 } from "./github/pr-comment.ts";
 
 import { prComment } from "./github/pr-comment.ts";
-
-const nonEmptyStringSchema = z.string().check(z.minLength(1));
-
-const reportPrCommentPayloadShape = {
-  footer: z.optional(nonEmptyStringSchema),
-  format: z._default(z.literal("markdown"), "markdown"),
-  githubToken: z.optional(nonEmptyStringSchema),
-  issueNumber: z.number().check(z.int(), z.positive()),
-  owner: nonEmptyStringSchema,
-  repo: nonEmptyStringSchema,
-  searchPattern: z.optional(nonEmptyStringSchema),
-  sourceUrl: z.optional(nonEmptyStringSchema),
-  title: z.optional(nonEmptyStringSchema),
-};
-
-export const payloadSchema = z.object(reportPrCommentPayloadShape);
+import {
+  createSchema,
+  parseEnum,
+  parseOptionalString,
+  parsePositiveInteger,
+  parseRecord,
+  parseString,
+} from "./validation.ts";
 
 export interface ReportPrCommentPayload {
   footer?: string;
@@ -37,6 +27,54 @@ export interface ReportPrCommentPayload {
   sourceUrl?: string;
   title?: string;
 }
+
+export const payloadSchema = createSchema<ReportPrCommentPayload>((input) => {
+  const payload = parseRecord(input, "payload");
+  const parsed: ReportPrCommentPayload = {
+    format:
+      payload.format === undefined
+        ? "markdown"
+        : parseEnum(payload.format, "payload.format", ["markdown"] as const),
+    issueNumber: parsePositiveInteger(
+      payload.issueNumber,
+      "payload.issueNumber",
+    ),
+    owner: parseString(payload.owner, "payload.owner", { nonEmpty: true }),
+    repo: parseString(payload.repo, "payload.repo", { nonEmpty: true }),
+  };
+
+  const footer = parseOptionalString(payload.footer, "payload.footer", {
+    nonEmpty: true,
+  });
+  const githubToken = parseOptionalString(
+    payload.githubToken,
+    "payload.githubToken",
+    { nonEmpty: true },
+  );
+  const searchPattern = parseOptionalString(
+    payload.searchPattern,
+    "payload.searchPattern",
+    { nonEmpty: true },
+  );
+  const sourceUrl = parseOptionalString(
+    payload.sourceUrl,
+    "payload.sourceUrl",
+    {
+      nonEmpty: true,
+    },
+  );
+  const title = parseOptionalString(payload.title, "payload.title", {
+    nonEmpty: true,
+  });
+
+  if (footer !== undefined) parsed.footer = footer;
+  if (githubToken !== undefined) parsed.githubToken = githubToken;
+  if (searchPattern !== undefined) parsed.searchPattern = searchPattern;
+  if (sourceUrl !== undefined) parsed.sourceUrl = sourceUrl;
+  if (title !== undefined) parsed.title = title;
+
+  return parsed;
+});
 
 export async function reportPrComment(
   {

@@ -1,14 +1,19 @@
 /** This module renders persisted dx-tasks reports and prints them to stdout. */
 
-import * as z from "zod/mini";
-
 import type { TaskRunContext } from "./dispatcher.ts";
 
-const renderReportPayloadShape = {
-  format: z._default(z.literal("markdown"), "markdown"),
-};
+import { createSchema, parseEnum, parseRecord } from "./validation.ts";
 
-export const payloadSchema = z.object(renderReportPayloadShape);
+export const payloadSchema = createSchema<RenderReportPayload>((input) => {
+  const payload = parseRecord(input, "payload");
+
+  return {
+    format:
+      payload.format === undefined
+        ? "markdown"
+        : parseEnum(payload.format, "payload.format", ["markdown"] as const),
+  };
+});
 
 export interface RenderReportPayload {
   format?: "markdown";

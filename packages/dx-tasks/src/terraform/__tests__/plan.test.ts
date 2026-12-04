@@ -16,6 +16,7 @@ vi.mock("../../run-command.ts", () => ({
 }));
 
 import {
+  payloadSchema,
   terraformPlan,
   terraformPlanReportNamespace,
   terraformPlanReportSchema,
@@ -212,6 +213,22 @@ const readTerraformPlanReport = async (
       ),
     ),
   );
+
+describe("terraformPlan payload schema", () => {
+  it("applies defaults and strips unknown payload fields", () => {
+    expect(
+      payloadSchema.parse({
+        modulePath: "/tmp/module",
+        unknown: true,
+      }),
+    ).toStrictEqual({
+      modulePath: "/tmp/module",
+      refresh: true,
+      report: false,
+      verbose: false,
+    });
+  });
+});
 
 describe("terraformPlan", () => {
   let tempDirectoryPath = "";

@@ -1,26 +1,29 @@
 /** This module runs Terraform plans for dx-tasks without external process helpers. */
 
 import util from "node:util";
-import * as z from "zod/mini";
 
 import type { TaskRunContext } from "../dispatcher.ts";
 import type { ReportNamespace, ReportRenderContext } from "../report-store.ts";
 import type { ProcessResult } from "../run-command.ts";
 
 import { runCommand } from "../run-command.ts";
+import {
+  createSchema,
+  parseArray,
+  parseBoolean,
+  parseEnum,
+  parseOptionalString,
+  parseRecord,
+  parseString,
+} from "../validation.ts";
 import { maskOutput } from "./mask-output.ts";
 
 export const TERRAFORM_PLAN_NAMESPACE = "terraform-plan";
 
-const terraformPlanPayloadShape = {
-  modulePath: z.string().check(z.minLength(1)),
-  out: z.optional(z.string().check(z.minLength(1))),
-  refresh: z._default(z.boolean(), true),
-  report: z._default(z.boolean(), false),
-  verbose: z._default(z.boolean(), false),
-};
-
-export const payloadSchema = z.object(terraformPlanPayloadShape);
+export interface TerraformPlanNotice {
+  message: string;
+  severity: "error" | "warning";
+}
 
 export interface TerraformPlanPayload {
   modulePath: string;
@@ -30,26 +33,6 @@ export interface TerraformPlanPayload {
   verbose?: boolean;
 }
 
-const terraformPlanReportShape = {
-  modulePath: z.string().check(z.minLength(1)),
-  notices: z.array(
-    z.object({
-      message: z.string().check(z.minLength(1)),
-      severity: z.union([z.literal("warning"), z.literal("error")]),
-    }),
-  ),
-  planOutput: z.string(),
-  success: z._default(z.boolean(), true),
-  summaryLine: z.optional(z.string().check(z.minLength(1))),
-};
-
-export const terraformPlanReportSchema = z.object(terraformPlanReportShape);
-
-export interface TerraformPlanNotice {
-  message: string;
-  severity: "error" | "warning";
-}
-
 export interface TerraformPlanReport {
   modulePath: string;
   notices: readonly TerraformPlanNotice[];
@@ -57,6 +40,81 @@ export interface TerraformPlanReport {
   success: boolean;
   summaryLine?: string;
 }
+
+export const payloadSchema = createSchema<TerraformPlanPayload>((input) => {
+  const payload = parseRecord(input, "payload");
+  const result: TerraformPlanPayload = {
+    modulePath: parseString(payload.modulePath, "payload.modulePath", {
+      nonEmpty: true,
+    }),
+    refresh:
+      payload.refresh === undefined
+        ? true
+        : parseBoolean(payload.refresh, "payload.refresh"),
+    report:
+      payload.report === undefined
+        ? false
+        : parseBoolean(payload.report, "payload.report"),
+    verbose:
+      payload.verbose === undefined
+        ? false
+        : parseBoolean(payload.verbose, "payload.verbose"),
+  };
+  const out = parseOptionalString(payload.out, "payload.out", {
+    nonEmpty: true,
+  });
+
+  if (out !== undefined) {
+    result.out = out;
+  }
+
+  return result;
+});
+
+export const terraformPlanReportSchema = createSchema<TerraformPlanReport>(
+  (input) => {
+    const report = parseRecord(input, "report");
+    const notices = parseArray(
+      report.notices,
+      "report.notices",
+      (notice, path) => {
+        const noticeRecord = parseRecord(notice, path);
+
+        return {
+          message: parseString(noticeRecord.message, `${path}.message`, {
+            nonEmpty: true,
+          }),
+          severity: parseEnum(noticeRecord.severity, `${path}.severity`, [
+            "warning",
+            "error",
+          ]),
+        };
+      },
+    );
+    const parsed: TerraformPlanReport = {
+      modulePath: parseString(report.modulePath, "report.modulePath", {
+        nonEmpty: true,
+      }),
+      notices,
+      planOutput: parseString(report.planOutput, "report.planOutput"),
+      success:
+        report.success === undefined
+          ? true
+          : parseBoolean(report.success, "report.success"),
+    };
+    const summaryLine = parseOptionalString(
+      report.summaryLine,
+      "report.summaryLine",
+      { nonEmpty: true },
+    );
+
+    if (summaryLine !== undefined) {
+      parsed.summaryLine = summaryLine;
+    }
+
+    return parsed;
+  },
+);
 
 const noPlanOutputMessage = "No plan output available.";
 const terraformPlanReportSeparator = "\n\n";
@@ -99,15 +157,14 @@ const renderTerraformPlanReport = (
   return `${heading}${summarySection}\n\n${details}`;
 };
 
-export const terraformPlanReportNamespace: ReportNamespace<
-  typeof terraformPlanReportSchema
-> = {
-  name: TERRAFORM_PLAN_NAMESPACE,
-  renderers: {
-    markdown: renderTerraformPlanReports,
-  },
-  schema: terraformPlanReportSchema,
-};
+export const terraformPlanReportNamespace: ReportNamespace<TerraformPlanReport> =
+  {
+    name: TERRAFORM_PLAN_NAMESPACE,
+    renderers: {
+      markdown: renderTerraformPlanReports,
+    },
+    schema: terraformPlanReportSchema,
+  };
 
 const isRunningInCI = (): boolean => {
   const ci = process.env.CI;

@@ -1,24 +1,18 @@
 /** This module creates GitHub PR comments as a reusable dx-tasks task. */
 
 import { Octokit } from "octokit";
-import * as z from "zod/mini";
 
 import type { TaskRunContext } from "../dispatcher.ts";
 
-const nonEmptyStringSchema = z.string().check(z.minLength(1));
-
-const prCommentPayloadShape = {
-  commentBody: nonEmptyStringSchema,
-  footer: z.optional(nonEmptyStringSchema),
-  githubToken: z.optional(nonEmptyStringSchema),
-  issueNumber: z.number().check(z.int(), z.positive()),
-  owner: nonEmptyStringSchema,
-  repo: nonEmptyStringSchema,
-  searchPattern: z.optional(nonEmptyStringSchema),
-  title: z.optional(nonEmptyStringSchema),
-};
-
-export const payloadSchema = z.object(prCommentPayloadShape);
+import {
+  createSchema,
+  parseArray,
+  parseOptionalString,
+  parsePositiveInteger,
+  parseRecord,
+  parseString,
+  ValidationError,
+} from "../validation.ts";
 
 export interface PrCommentPayload {
   commentBody: string;
@@ -36,16 +30,43 @@ export interface PrCommentResult {
   commentUrl: string;
 }
 
-const githubCommentShape = {
-  body: z.optional(z.nullable(z.string())),
-  id: z.number().check(z.int(), z.positive()),
-};
+export const payloadSchema = createSchema<PrCommentPayload>((input) => {
+  const payload = parseRecord(input, "payload");
+  const parsed: PrCommentPayload = {
+    commentBody: parseString(payload.commentBody, "payload.commentBody", {
+      nonEmpty: true,
+    }),
+    issueNumber: parsePositiveInteger(
+      payload.issueNumber,
+      "payload.issueNumber",
+    ),
+    owner: parseString(payload.owner, "payload.owner", { nonEmpty: true }),
+    repo: parseString(payload.repo, "payload.repo", { nonEmpty: true }),
+  };
+  const footer = parseOptionalString(payload.footer, "payload.footer", {
+    nonEmpty: true,
+  });
+  const githubToken = parseOptionalString(
+    payload.githubToken,
+    "payload.githubToken",
+    { nonEmpty: true },
+  );
+  const searchPattern = parseOptionalString(
+    payload.searchPattern,
+    "payload.searchPattern",
+    { nonEmpty: true },
+  );
+  const title = parseOptionalString(payload.title, "payload.title", {
+    nonEmpty: true,
+  });
 
-const githubCreatedCommentSchema = z.object({
-  ...githubCommentShape,
-  html_url: z.string().check(z.minLength(1)),
+  if (footer !== undefined) parsed.footer = footer;
+  if (githubToken !== undefined) parsed.githubToken = githubToken;
+  if (searchPattern !== undefined) parsed.searchPattern = searchPattern;
+  if (title !== undefined) parsed.title = title;
+
+  return parsed;
 });
-const githubCommentsSchema = z.array(z.object(githubCommentShape));
 
 export interface GitHubComment {
   body?: null | string;
@@ -77,6 +98,34 @@ export type GitHubPrCommentClientFactory = (
   token: string,
 ) => GitHubPrCommentClient;
 
+const parseGitHubComment = (
+  input: unknown,
+  path = "GitHub comment",
+): GitHubComment => {
+  const comment = parseRecord(input, path);
+  const body = comment.body;
+
+  if (body !== undefined && body !== null && typeof body !== "string") {
+    throw new ValidationError(`Expected ${path}.body to be a string or null`);
+  }
+
+  return {
+    id: parsePositiveInteger(comment.id, `${path}.id`),
+    ...(body === undefined ? {} : { body }),
+  };
+};
+
+const parseCreatedGitHubComment = (input: unknown) => {
+  const comment = parseRecord(input, "GitHub comment");
+
+  return {
+    ...parseGitHubComment(comment),
+    html_url: parseString(comment.html_url, "GitHub comment.html_url", {
+      nonEmpty: true,
+    }),
+  };
+};
+
 class OctokitPrCommentClient implements GitHubPrCommentClient {
   private readonly octokit: Octokit;
 
@@ -94,7 +143,7 @@ class OctokitPrCommentClient implements GitHubPrCommentClient {
       owner,
       repo,
     });
-    const comment = githubCreatedCommentSchema.parse(data);
+    const comment = parseCreatedGitHubComment(data);
 
     return {
       commentId: comment.id,
@@ -129,7 +178,7 @@ class OctokitPrCommentClient implements GitHubPrCommentClient {
       },
     );
 
-    return githubCommentsSchema.parse(comments);
+    return parseArray(comments, "GitHub comments", parseGitHubComment);
   }
 }
 

@@ -2,11 +2,19 @@
 
 import fs from "node:fs/promises";
 import path from "node:path";
-import * as z from "zod/mini";
 
 import type { ProcessResult } from "../run-command.ts";
 
 import { runCommand } from "../run-command.ts";
+import {
+  createSchema,
+  parseArray,
+  parseBoolean,
+  parseRecord,
+  parseString,
+  parseStringArray,
+  ValidationError,
+} from "../validation.ts";
 import { compareModuleLock } from "./module-lock.ts";
 
 const incompatibleGetArgumentError =
@@ -43,33 +51,39 @@ const normalizeTerraformInitArguments = (args: readonly string[]): string[] => {
   return normalizedArguments;
 };
 
-const terraformInitArgumentsSchema = z._default(
-  z
-    .array(z.string())
-    .check(
-      z.refine(
-        (args) => !disablesModuleDownloads(args),
-        incompatibleGetArgumentError,
-      ),
-    ),
-  [],
-);
-
-const terraformInitPayloadShape = {
-  args: terraformInitArgumentsSchema,
-  frozenLockfile: z._default(z.boolean(), false),
-  modulePath: z.string().check(z.minLength(1)),
-  platforms: z._default(z.array(z.string()), []),
-};
-
-export const payloadSchema = z.object(terraformInitPayloadShape);
-
 export interface TerraformInitPayload {
   args?: string[];
   frozenLockfile?: boolean;
   modulePath: string;
   platforms?: string[];
 }
+
+export const payloadSchema = createSchema<TerraformInitPayload>((input) => {
+  const payload = parseRecord(input, "payload");
+  const args =
+    payload.args === undefined
+      ? []
+      : parseArray(payload.args, "payload.args", parseString);
+
+  if (disablesModuleDownloads(args)) {
+    throw new ValidationError(incompatibleGetArgumentError);
+  }
+
+  return {
+    args,
+    frozenLockfile:
+      payload.frozenLockfile === undefined
+        ? false
+        : parseBoolean(payload.frozenLockfile, "payload.frozenLockfile"),
+    modulePath: parseString(payload.modulePath, "payload.modulePath", {
+      nonEmpty: true,
+    }),
+    platforms:
+      payload.platforms === undefined
+        ? []
+        : parseStringArray(payload.platforms, "payload.platforms"),
+  };
+});
 
 const printTerraformOutput = (result: ProcessResult): void => {
   if (result.stdout.length > 0) {

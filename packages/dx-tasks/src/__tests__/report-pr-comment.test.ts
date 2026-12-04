@@ -2,7 +2,6 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import * as z from "zod/mini";
 
 import type {
   GitHubComment,
@@ -15,16 +14,32 @@ import { createTaskDispatcher } from "../dispatcher.ts";
 import { reportPrComment } from "../report-pr-comment.ts";
 import { ReportStore } from "../report-store.ts";
 import { reportPrCommentTask } from "../tasks.ts";
+import { createSchema, parseRecord, parseString } from "../validation.ts";
 
-const testReportSchema = z.object({
-  message: z.string(),
+interface TestReport {
+  message: string;
+}
+
+const testReportSchema = createSchema<TestReport>((input) => {
+  const report = parseRecord(input, "report");
+
+  return { message: parseString(report.message, "report.message") };
 });
 
-const testReportNamespace = {
+const testReportNamespace: {
+  name: string;
+  renderers: {
+    markdown: (
+      reports: readonly TestReport[],
+      context?: { sourceUrl?: string },
+    ) => string;
+  };
+  schema: typeof testReportSchema;
+} = {
   name: "test-report",
   renderers: {
     markdown: (
-      reports: readonly z.output<typeof testReportSchema>[],
+      reports: readonly TestReport[],
       { sourceUrl }: { sourceUrl?: string } = {},
     ) => {
       const reportBody = reports.map(({ message }) => message).join("\n\n");
