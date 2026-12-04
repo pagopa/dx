@@ -1,3 +1,13 @@
+## 0.1.12 (2026-12-04)
+
+### 🩹 Fixes
+
+- Update benchmark guidance for standalone skills ([#2610](https://github.com/pagopa/dx/pull/2610))
+
+### ❤️ Thank You
+
+- Danilo Spinelli @gunzip
+
 ## 0.1.11 (2026-12-01)
 
 ### 🩹 Fixes

@@ -1,3 +1,13 @@
+## 0.2.3 (2026-12-04)
+
+### 🩹 Fixes
+
+- Emit a warning when `csp-login` exports the GitHub App token to later steps via `GITHUB_ENV` (default `export-github-token: "true"`). Set `export-github-token: "false"` and use the `github-token` output instead. Behavior is otherwise unchanged. ([#2603](https://github.com/pagopa/dx/pull/2603))
+
+### ❤️ Thank You
+
+- Mario Mupo @mamu0
+
 ## 0.2.2 (2026-10-23)
 
 ### 🚀 Features

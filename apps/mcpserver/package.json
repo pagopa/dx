@@ -1,6 +1,6 @@
 {
   "name": "@pagopa/dx-mcpserver",
-  "version": "0.2.24",
+  "version": "0.2.25",
   "private": true,
   "description": "An MCP server that supports developers using DX tools.",
   "keywords": [

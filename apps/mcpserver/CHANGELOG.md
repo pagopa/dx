@@ -1,3 +1,9 @@
+## 0.2.25 (2026-12-04)
+
+### 🧱 Updated Dependencies
+
+- Updated @pagopa/azure-tracing to 0.5.14
+
 ## 0.2.24 (2026-12-01)
 
 ### 🩹 Fixes
