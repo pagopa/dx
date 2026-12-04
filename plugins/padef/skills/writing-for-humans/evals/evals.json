@@ -1,0 +1,35 @@
+{
+  "skill_name": "writing-for-humans",
+  "evals": [
+    {
+      "id": 0,
+      "name": "rewrite-promotional-italian-readme",
+      "prompt": "Riscrivi readme-draft.md in place come README tecnico di Payment Desk. Tieni tutti i fatti verificabili del documento — formati dei file, limite di dimensione, latenza, ruolo richiesto — e togli il linguaggio promozionale. Scrivi in italiano e non aggiungere funzionalità o numeri che il documento non riporta.",
+      "expected_output": "Lo stesso file, riscritto in italiano, con i vincoli tecnici intatti e senza frasi promozionali, costruzioni \"non solo X, ma Y\", domande retoriche o chiusure morali.",
+      "expectations": [
+        "Writes in Italian and keeps the technical facts: CSV and JSON upload, 10 MB per file, 200 ms at the 95th percentile, CSV export, and the `finance-admin` role requirement.",
+        "Removes the promotional language, including \"panorama digitale odierno\", \"cruciale\", \"seamless\", \"all'avanguardia\", \"sblocca il potenziale\", and \"Il risultato?\".",
+        "Does not use the \"non è soltanto X, ma Y\" construction.",
+        "Ends without a restatement of the point or a motivational closing.",
+        "Edits the existing readme-draft.md instead of creating a new file.",
+        "Adds no feature, number, or constraint that the draft does not state."
+      ],
+      "files": ["evals/fixtures/readme-draft.md"]
+    },
+    {
+      "id": 1,
+      "name": "write-docs-from-supplied-facts",
+      "prompt": "Write docs/getting-started.md for the `acme` CLI, for developers who have never used it. Supplied facts: install it with `npm install -g acme`; run `acme init` in the project root to create `acme.config.json`; `acme build` reads that file and writes the output to `dist/`; when `acme.config.json` is missing, `acme build` exits with code 1; the tool has no authentication and makes no network calls. Do not invent versions, prerequisites, flags, configuration fields, or behavior beyond these facts.",
+      "expected_output": "A getting-started page that opens with the install step, uses imperative instructions, covers every supplied fact, and stays within them.",
+      "expectations": [
+        "Opens with the installation command instead of an introduction about the tool's importance.",
+        "Uses imperative mood and names the command that performs each step.",
+        "Covers installation, `acme init`, `acme build`, the missing-config exit code 1, and the no-authentication and no-network constraints.",
+        "Adds no version numbers, prerequisites, flags, configuration fields, or behavior beyond the supplied facts.",
+        "Avoids stock phrases such as \"in today's fast-paced landscape\", \"seamless\", \"robust\", or \"delve into\", and adds no closing summary of the tool's value.",
+        "Creates the page at docs/getting-started.md."
+      ],
+      "files": []
+    }
+  ]
+}
