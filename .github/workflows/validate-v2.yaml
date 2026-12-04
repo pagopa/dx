@@ -19,13 +19,13 @@ on:
         description: Optional AWS OIDC role for authenticated pulls from ECR Public.
         required: false
       GH_APP_CLIENT_ID:
-        description: GitHub App client ID used by cloud login.
+        description: Deprecated and unused. Pull request plans use the workflow token.
         required: false
       GH_APP_INSTALLATION_ID:
-        description: GitHub App installation ID used by cloud login.
+        description: Deprecated and unused. Pull request plans use the workflow token.
         required: false
       GH_APP_KEY:
-        description: GitHub App private key used by cloud login.
+        description: Deprecated and unused. Pull request plans use the workflow token.
         required: false
       ROLE_ARN:
         description: AWS role assumed by Terraform plans.
@@ -147,12 +147,13 @@ jobs:
                 env_name="$(jq --raw-output '."env-name"' <<< "$environment")"
                 github_environment="$(jq --raw-output '."github-environment"' <<< "$environment")"
 
-                # Bootstrapper environments plan only their bootstrapper project
-                # (plus `repository` in prod); infra environments plan the other
-                # Terraform apps tagged for the environment. The same exclusion is
-                # used here and by the plan job, so no job is started for nothing.
+                # Bootstrapper environments plan only their bootstrapper project;
+                # infra environments plan the other Terraform apps tagged for the
+                # environment. `repository` is never planned on pull requests: it
+                # reads organization data that the workflow token cannot access.
+                # The same exclusion is used here and by the plan job, so no job
+                # is started for nothing.
                 case "$github_environment" in
-                  bootstrapper-prod-ci) exclude="*,!bootstrapper-${env_name},!repository" ;;
                   bootstrapper-*) exclude="*,!bootstrapper-${env_name}" ;;
                   *) exclude="!tag:env:${env_name},bootstrapper-*,repository" ;;
                 esac
@@ -466,9 +467,6 @@ jobs:
           ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
           ROLE_ARN: ${{ secrets.ROLE_ARN }}
           AWS_REGION: ${{ secrets.AWS_REGION }}
-          GH_APP_CLIENT_ID: ${{ secrets.GH_APP_CLIENT_ID }}
-          GH_APP_KEY: ${{ secrets.GH_APP_KEY }}
-          GH_APP_INSTALLATION_ID: ${{ secrets.GH_APP_INSTALLATION_ID }}
 
       - name: Run Terraform tests on affected environment projects
         env:
@@ -479,8 +477,9 @@ jobs:
           EXCLUDE: ${{ matrix.target.exclude }}
         run: pnpm nx affected -t test -c ci --exclude="$EXCLUDE" --outputStyle=static
 
-      # Only Terraform plans (including init and the GitHub provider) need the
-      # App token. Do not expose it to quality checks or artifact uploads.
+      # Pull request plans run PR-controlled code, so they only get the
+      # read-only workflow token. Bootstrapper plans skip the state refresh:
+      # reading existing GitHub secrets is not allowed with that token.
       - name: Run Terraform plan on affected environment projects
         env:
           ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
@@ -488,8 +487,8 @@ jobs:
           ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
           AWS_REGION: ${{ secrets.AWS_REGION || env.AWS_REGION }}
           EXCLUDE: ${{ matrix.target.exclude }}
-          GITHUB_TOKEN: ${{ steps.cloud-login.outputs.github-token }}
-          REFRESH: ${{ steps.set-refresh-flag.outputs.refresh }}
+          GITHUB_TOKEN: ${{ github.token }}
+          REFRESH: ${{ startsWith(matrix.target.github-environment, 'bootstrapper-') && 'false' || steps.set-refresh-flag.outputs.refresh }}
         run: |
           pnpm nx affected -t plan -c ci --refresh="$REFRESH" --exclude="$EXCLUDE" --outputStyle=static
 
