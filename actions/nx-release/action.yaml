@@ -217,7 +217,20 @@ runs:
         if [[ -n "${BUILD_PROJECTS:-}" ]]; then
           npx nx run-many --target=build --projects="$BUILD_PROJECTS"
         fi
-        npx nx release publish --projects="$PUBLISHER_PROJECTS"
+
+        # GitHub Packages answers 409 for versions that are already published,
+        # unlike npmjs where Nx skips them. Those failures are tolerated, any
+        # other one still fails the step. Tasks Nx did not run because a
+        # dependency failed are retried, since their dependency is now known
+        # to be published.
+        PUBLISH_LOG="$(mktemp)"
+        PENDING_PROJECTS="$PUBLISHER_PROJECTS"
+        while [[ -n "$PENDING_PROJECTS" ]]; do
+          if npx nx release publish --projects="$PENDING_PROJECTS" 2>&1 | tee "$PUBLISH_LOG"; then
+            break
+          fi
+          PENDING_PROJECTS=$(node "$ACTION_PATH/scripts/dist/classify-publish-failures.js" "$PUBLISH_LOG")
+        done
 
         echo "published=true" >> "$GITHUB_OUTPUT"
 
