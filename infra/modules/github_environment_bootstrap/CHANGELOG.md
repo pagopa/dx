@@ -1,3 +1,54 @@
+## 3.1.1 (2026-12-04)
+
+### 🩹 Fixes
+
+- Add automation CI GitHub environments ([#2612](https://github.com/pagopa/dx/pull/2612))
+
+  ## Migration guide
+
+  The module now creates `automation-<environment>-ci`. Repositories that already
+  declare these environments elsewhere in Terraform must hand them over to the
+  module, otherwise two resources would manage the same environment.
+
+  Skip this guide if no `automation-<environment>-ci` environment is declared
+  outside the module.
+
+  1. Upgrade the module and its lock:
+
+     ```bash
+     pnpm nx run repository:init --args=-upgrade
+     ```
+
+  2. In the same Terraform root, add one `moved` block per environment and delete
+     the old resource declaration:
+
+     ```hcl
+     moved {
+       from = <OLD_RESOURCE_ADDRESS>
+       to   = module.<MODULE_NAME>.github_repository_environment.automation_ci["<ENVIRONMENT>"]
+     }
+     ```
+
+     If another Terraform root manages the environment, run these in order, each
+     in the root indicated, and do not apply the old root before step 2:
+
+     ```bash
+     # 1. In the root that uses the module
+     terraform import 'module.<MODULE_NAME>.github_repository_environment.automation_ci["<ENVIRONMENT>"]' <REPOSITORY>:automation-<ENVIRONMENT>-ci
+
+     # 2. In the old root
+     terraform state rm <OLD_RESOURCE_ADDRESS>
+     ```
+
+     Then delete the old resource declaration from the old root.
+
+  3. Run `terraform plan`: it must not create, destroy or replace any
+     `automation-<environment>-ci` environment.
+
+### ❤️ Thank You
+
+- Mario Mupo @mamu0
+
 ## 3.1.0 (2026-11-25)
 
 ### 🚀 Features

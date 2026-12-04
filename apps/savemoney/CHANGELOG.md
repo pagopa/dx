@@ -1,3 +1,13 @@
+## 0.6.13 (2026-12-04)
+
+### 🩹 Fixes
+
+- Update @azure/identity to 4.14.1 ([#2616](https://github.com/pagopa/dx/pull/2616))
+
+### ❤️ Thank You
+
+- Danilo Spinelli @gunzip
+
 ## 0.6.12 (2026-11-17)
 
 ### 🚀 Features

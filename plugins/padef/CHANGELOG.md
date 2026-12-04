@@ -1,3 +1,19 @@
+## 0.6.5 (2026-12-04)
+
+### 🚀 Features
+
+- Require AC-XX as the sole acceptance-check identifier convention across UC Engraver and Jira Magister, scoped to the owning Use Case. Resolve external references using the owning document, Use Case, and exact local ID instead of adding a UC prefix. UC validation also requires every in-scope failure to appear in exception flows with its typed error reference. ([#2599](https://github.com/pagopa/dx/pull/2599))
+- Make Use Case authoring standalone ([#2610](https://github.com/pagopa/dx/pull/2610))
+
+### 🩹 Fixes
+
+- Use canonical reference IDs in the PRD template and let headings follow the user's language ([#2620](https://github.com/pagopa/dx/pull/2620))
+
+### ❤️ Thank You
+
+- Andrea Grillo
+- Danilo Spinelli @gunzip
+
 ## 0.6.4 (2026-12-01)
 
 ### 🚀 Features

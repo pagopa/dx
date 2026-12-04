@@ -1,3 +1,13 @@
+## 0.27.38 (2026-12-04)
+
+### 🩹 Fixes
+
+- Bump glob to 14.0.6 and @azure/identity to 4.14.1 ([#2616](https://github.com/pagopa/dx/pull/2616))
+
+### ❤️ Thank You
+
+- Danilo Spinelli @gunzip
+
 ## 0.27.37 (2026-12-01)
 
 ### 🩹 Fixes
