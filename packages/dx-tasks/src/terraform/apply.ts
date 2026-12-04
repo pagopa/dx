@@ -1,16 +1,36 @@
 /** Runs Terraform applies, masking saved-plan output while preserving interactive local applies. */
 
-import { z } from "zod/v4";
-
 import { runCommand } from "../run-command.ts";
+import {
+  createSchema,
+  parseOptionalString,
+  parseRecord,
+  parseString,
+} from "../validation.ts";
 import { maskOutput } from "./mask-output.ts";
 
-export const payloadSchema = z.object({
-  modulePath: z.string().min(1),
-  planFile: z.string().min(1).optional(),
+export const payloadSchema = createSchema<TerraformApplyPayload>((input) => {
+  const payload = parseRecord(input, "payload");
+  const result: TerraformApplyPayload = {
+    modulePath: parseString(payload.modulePath, "payload.modulePath", {
+      nonEmpty: true,
+    }),
+  };
+  const planFile = parseOptionalString(payload.planFile, "payload.planFile", {
+    nonEmpty: true,
+  });
+
+  if (planFile !== undefined) {
+    result.planFile = planFile;
+  }
+
+  return result;
 });
 
-export type TerraformApplyPayload = z.infer<typeof payloadSchema>;
+export interface TerraformApplyPayload {
+  modulePath: string;
+  planFile?: string;
+}
 
 export const terraformApply = async ({
   modulePath,

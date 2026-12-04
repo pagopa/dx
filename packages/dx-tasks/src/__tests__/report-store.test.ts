@@ -2,13 +2,32 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import * as z from "zod/mini";
 
 import { ReportStore } from "../report-store.ts";
+import { createSchema, parseRecord, parseString } from "../validation.ts";
 
-const terraformPlanSchema = z.object({
-  modulePath: z.string(),
-  planOutput: z.string(),
+interface TerraformPlanReport {
+  modulePath: string;
+  planOutput: string;
+}
+
+interface ValueReport {
+  value: string;
+}
+
+const terraformPlanSchema = createSchema<TerraformPlanReport>((input) => {
+  const report = parseRecord(input, "report");
+
+  return {
+    modulePath: parseString(report.modulePath, "report.modulePath"),
+    planOutput: parseString(report.planOutput, "report.planOutput"),
+  };
+});
+
+const valueSchema = createSchema<ValueReport>((input) => {
+  const report = parseRecord(input, "report");
+
+  return { value: parseString(report.value, "report.value") };
 });
 
 describe("ReportStore", () => {
@@ -160,7 +179,7 @@ describe("ReportStore.render", () => {
           markdown: (reports) =>
             reports.map(({ value }) => `# ${value}`).join("\n\n"),
         },
-        schema: z.object({ value: z.string() }),
+        schema: valueSchema,
       });
 
       await expect(store.render("markdown")).resolves.toBe(
@@ -177,7 +196,7 @@ describe("ReportStore.render", () => {
           markdown: (reports) =>
             reports.map(({ value }) => `# ${value}`).join("\n"),
         },
-        schema: z.object({ value: z.string() }),
+        schema: valueSchema,
       });
 
       await expect(store.render("markdown")).resolves.toBe("# first\n# second");
@@ -191,7 +210,7 @@ describe("ReportStore.render", () => {
           markdown: ([report], { sourceUrl } = {}) =>
             report && sourceUrl ? `${report.value}: ${sourceUrl}` : "",
         },
-        schema: z.object({ value: z.string() }),
+        schema: valueSchema,
       });
 
       await expect(
@@ -208,11 +227,11 @@ describe("ReportStore.render", () => {
           renderers: {
             markdown: ([report]) => (report ? `# ${report.value}` : ""),
           },
-          schema: z.object({ value: z.string() }),
+          schema: valueSchema,
         })
         .register({
           name: "unrendered",
-          schema: z.object({ value: z.string() }),
+          schema: valueSchema,
         });
 
       await expect(store.render("markdown")).resolves.toBe("# kept");
@@ -232,7 +251,7 @@ describe("ReportStore.render", () => {
         renderers: {
           markdown: ([report]) => (report ? `# ${report.value}` : ""),
         },
-        schema: z.object({ value: z.string() }),
+        schema: valueSchema,
       });
 
       await expect(store.render("markdown")).resolves.toBe("");
@@ -245,7 +264,7 @@ describe("ReportStore.render", () => {
         renderers: {
           markdown: ([report]) => (report ? `# ${report.value}` : ""),
         },
-        schema: z.object({ value: z.string() }),
+        schema: valueSchema,
       });
 
       await expect(store.render("markdown")).rejects.toThrow();

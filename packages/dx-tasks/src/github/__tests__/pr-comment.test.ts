@@ -101,6 +101,21 @@ describe("prComment payload schema", () => {
     });
   });
 
+  it("strips unknown fields and exposes a safe parse result", () => {
+    expect(
+      payloadSchema.safeParse({
+        ...payload,
+        ignored: true,
+      }),
+    ).toStrictEqual({
+      data: payload,
+      success: true,
+    });
+    expect(
+      payloadSchema.safeParse({ ...payload, issueNumber: 0 }).success,
+    ).toBe(false);
+  });
+
   it("rejects payloads with an empty title", () => {
     expect(() =>
       payloadSchema.parse({

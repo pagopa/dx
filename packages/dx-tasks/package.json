@@ -41,8 +41,7 @@
     "vitest": "catalog:"
   },
   "peerDependencies": {
-    "octokit": "catalog:",
-    "zod": "catalog:"
+    "octokit": "catalog:"
   },
   "engines": {
     "node": ">=22.0.0"
