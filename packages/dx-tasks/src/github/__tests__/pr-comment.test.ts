@@ -63,6 +63,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
 });
 
 describe("prComment payload schema", () => {
@@ -320,5 +321,105 @@ describe("prComment matching-comment deletion", () => {
     );
     // eslint-disable-next-line vitest/prefer-called-with -- call count is what matters here; arguments are exercised in other test cases.
     expect(client.createComment).toHaveBeenCalledOnce();
+  });
+});
+
+describe("prComment GitHub REST API client", () => {
+  it("uses the native fetch API and follows comment pagination", async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify([{ body: "<!-- marker --> old", id: 1 }]), {
+          headers: {
+            link: '<https://api.github.com/repos/pagopa/dx/issues/123/comments?per_page=100&page=2>; rel="next"',
+          },
+          status: 200,
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify([{ body: "unrelated", id: 2 }]), {
+          status: 200,
+        }),
+      )
+      .mockResolvedValueOnce(new Response(null, { status: 204 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            body: "New test comment",
+            html_url:
+              "https://github.com/pagopa/dx/issues/123#issuecomment-456",
+            id: 456,
+          }),
+          { status: 201 },
+        ),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await prComment({ ...payload, searchPattern: "marker" });
+
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      1,
+      "https://api.github.com/repos/pagopa/dx/issues/123/comments?per_page=100",
+      {
+        headers: {
+          Accept: "application/vnd.github+json",
+          Authorization: "Bearer test-token",
+          "User-Agent": "@pagopa/dx-tasks",
+          "X-GitHub-Api-Version": "2022-11-28",
+        },
+        method: "GET",
+      },
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "https://api.github.com/repos/pagopa/dx/issues/123/comments?per_page=100&page=2",
+      expect.any(Object),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      3,
+      "https://api.github.com/repos/pagopa/dx/issues/comments/1",
+      expect.objectContaining({ method: "DELETE" }),
+    );
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      4,
+      "https://api.github.com/repos/pagopa/dx/issues/123/comments",
+      expect.objectContaining({
+        body: JSON.stringify({ body: "New test comment" }),
+        method: "POST",
+      }),
+    );
+  });
+
+  it("surfaces GitHub API errors with their status", async () => {
+    const fetchMock = vi.fn<typeof fetch>(
+      async () =>
+        new Response("Resource not accessible", {
+          status: 403,
+          statusText: "Forbidden",
+        }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(prComment(payload)).rejects.toThrow(
+      "GitHub API request failed (403 Forbidden): Resource not accessible",
+    );
+  });
+
+  it("rejects malformed GitHub comment responses", async () => {
+    const fetchMock = vi.fn<typeof fetch>(
+      async () =>
+        new Response(
+          JSON.stringify({ body: "comment", html_url: "", id: 456 }),
+          {
+            status: 201,
+          },
+        ),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(prComment(payload)).rejects.toThrow(
+      "Expected GitHub API response.html_url to be a non-empty string",
+    );
   });
 });

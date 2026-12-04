@@ -1,6 +1,7 @@
 # @pagopa/dx-tasks
 
 Reusable task implementations and a small dispatcher for DX orchestration tools.
+The package runtime uses Node.js built-ins only and requires no runtime peer dependencies.
 
 ## Available tasks
 

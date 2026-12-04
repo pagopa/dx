@@ -1,7 +1,5 @@
 /** This module creates GitHub PR comments as a reusable dx-tasks task. */
 
-import { Octokit } from "octokit";
-
 import type { TaskRunContext } from "../dispatcher.ts";
 
 import {
@@ -98,6 +96,52 @@ export type GitHubPrCommentClientFactory = (
   token: string,
 ) => GitHubPrCommentClient;
 
+const githubApiBaseUrl = "https://api.github.com";
+const githubApiOrigin = new URL(githubApiBaseUrl).origin;
+const githubApiVersion = "2022-11-28";
+
+const getIssueCommentsUrl = ({
+  issueNumber,
+  owner,
+  repo,
+}: GitHubCommentTarget): string =>
+  `${githubApiBaseUrl}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/issues/${issueNumber}/comments`;
+
+const requestGitHubApi = async (
+  token: string,
+  url: string,
+  {
+    body,
+    method = "GET",
+  }: { body?: string; method?: "DELETE" | "GET" | "POST" } = {},
+): Promise<Response> => {
+  const headers: Record<string, string> = {
+    Accept: "application/vnd.github+json",
+    Authorization: `Bearer ${token}`,
+    "User-Agent": "@pagopa/dx-tasks",
+    "X-GitHub-Api-Version": githubApiVersion,
+  };
+
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  const response = await fetch(url, {
+    headers,
+    method,
+    ...(body === undefined ? {} : { body }),
+  });
+
+  if (!response.ok) {
+    const details = await response.text();
+    throw new Error(
+      `GitHub API request failed (${response.status} ${response.statusText})${details ? `: ${details}` : ""}`,
+    );
+  }
+
+  return response;
+};
+
 const parseGitHubComment = (
   input: unknown,
   path = "GitHub comment",
@@ -115,39 +159,59 @@ const parseGitHubComment = (
   };
 };
 
-const parseCreatedGitHubComment = (input: unknown) => {
-  const comment = parseRecord(input, "GitHub comment");
-
-  return {
-    ...parseGitHubComment(comment),
-    html_url: parseString(comment.html_url, "GitHub comment.html_url", {
-      nonEmpty: true,
-    }),
-  };
+const parseJsonResponse = async (response: Response): Promise<unknown> => {
+  try {
+    return await response.json();
+  } catch (cause) {
+    throw new Error("GitHub API returned invalid JSON", { cause });
+  }
 };
 
-class OctokitPrCommentClient implements GitHubPrCommentClient {
-  private readonly octokit: Octokit;
+const getNextPageUrl = (
+  linkHeader: null | string,
+  currentUrl: string,
+): null | string => {
+  const nextLinkHeader = (linkHeader ?? "")
+    .match(/<[^>]+>[^,]*/g)
+    ?.find((link) => /\brel="?next"?/.test(link));
+  const nextLink = /<([^>]+)>/.exec(nextLinkHeader ?? "")?.[1];
 
-  constructor(token: string) {
-    this.octokit = new Octokit({ auth: token });
+  if (nextLink === undefined) {
+    return null;
   }
 
+  const nextUrl = new URL(nextLink, currentUrl);
+  if (nextUrl.origin !== githubApiOrigin) {
+    throw new Error(`GitHub API returned an unexpected pagination URL`);
+  }
+
+  return nextUrl.toString();
+};
+
+class FetchGitHubPrCommentClient implements GitHubPrCommentClient {
+  constructor(private readonly token: string) {}
+
   async createComment(
-    { issueNumber, owner, repo }: GitHubCommentTarget,
+    target: GitHubCommentTarget,
     body: string,
   ): Promise<PrCommentResult> {
-    const { data } = await this.octokit.rest.issues.createComment({
-      body,
-      issue_number: issueNumber,
-      owner,
-      repo,
-    });
-    const comment = parseCreatedGitHubComment(data);
+    const response = await requestGitHubApi(
+      this.token,
+      getIssueCommentsUrl(target),
+      { body: JSON.stringify({ body }), method: "POST" },
+    );
+    const responseBody = await parseJsonResponse(response);
+    const responseRecord = parseRecord(responseBody, "GitHub API response");
+    const comment = parseGitHubComment(responseRecord, "GitHub API response");
+    const commentUrl = parseString(
+      responseRecord.html_url,
+      "GitHub API response.html_url",
+      { nonEmpty: true },
+    );
 
     return {
       commentId: comment.id,
-      commentUrl: comment.html_url,
+      commentUrl,
     };
   }
 
@@ -156,34 +220,42 @@ class OctokitPrCommentClient implements GitHubPrCommentClient {
     repo: string,
     commentId: number,
   ): Promise<void> {
-    await this.octokit.rest.issues.deleteComment({
-      comment_id: commentId,
-      owner,
-      repo,
-    });
+    const url = `${githubApiBaseUrl}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/issues/comments/${commentId}`;
+    await requestGitHubApi(this.token, url, { method: "DELETE" });
   }
 
-  async listComments({
-    issueNumber,
-    owner,
-    repo,
-  }: GitHubCommentTarget): Promise<readonly GitHubComment[]> {
-    const comments = await this.octokit.paginate(
-      this.octokit.rest.issues.listComments,
-      {
-        issue_number: issueNumber,
-        owner,
-        per_page: 100,
-        repo,
-      },
-    );
+  async listComments(
+    target: GitHubCommentTarget,
+  ): Promise<readonly GitHubComment[]> {
+    const firstPageUrl = new URL(getIssueCommentsUrl(target));
+    firstPageUrl.searchParams.set("per_page", "100");
+    const visitedUrls = new Set<string>();
+    const comments: GitHubComment[] = [];
+    let pageUrl: null | string = firstPageUrl.toString();
 
-    return parseArray(comments, "GitHub comments", parseGitHubComment);
+    while (pageUrl !== null) {
+      if (visitedUrls.has(pageUrl)) {
+        throw new Error("GitHub API returned a repeated pagination URL");
+      }
+      visitedUrls.add(pageUrl);
+
+      const response = await requestGitHubApi(this.token, pageUrl);
+      comments.push(
+        ...parseArray(
+          await parseJsonResponse(response),
+          "GitHub comments",
+          parseGitHubComment,
+        ),
+      );
+      pageUrl = getNextPageUrl(response.headers.get("link"), pageUrl);
+    }
+
+    return comments;
   }
 }
 
-const createOctokitPrCommentClient: GitHubPrCommentClientFactory = (token) =>
-  new OctokitPrCommentClient(token);
+const createFetchPrCommentClient: GitHubPrCommentClientFactory = (token) =>
+  new FetchGitHubPrCommentClient(token);
 
 const deleteMatchingComments = async (
   client: GitHubPrCommentClient,
@@ -238,7 +310,7 @@ export async function prComment(
     title,
   }: PrCommentPayload,
   context: TaskRunContext = {},
-  createClient: GitHubPrCommentClientFactory = createOctokitPrCommentClient,
+  createClient: GitHubPrCommentClientFactory = createFetchPrCommentClient,
 ): Promise<PrCommentResult> {
   void context;
 

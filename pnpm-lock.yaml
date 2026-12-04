@@ -1269,10 +1269,6 @@ importers:
         version: 5.9.3
 
   packages/dx-tasks:
-    dependencies:
-      octokit:
-        specifier: 'catalog:'
-        version: 5.0.5
     devDependencies:
       '@tsconfig/node24':
         specifier: 'catalog:'
