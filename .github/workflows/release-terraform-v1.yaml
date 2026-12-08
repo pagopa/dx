@@ -35,7 +35,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          filter: tree:0
+          # `blob:none` keeps every commit and tree, so Nx can diff against
+          # HEAD~1 without a lazy fetch. `tree:0` would need credentials.
+          filter: blob:none
           persist-credentials: false
 
       - name: Setup Node.js
@@ -162,7 +164,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          filter: tree:0
+          # `blob:none` keeps every commit and tree, so Nx can diff against
+          # HEAD~1 without a lazy fetch. `tree:0` would need credentials.
+          filter: blob:none
           persist-credentials: false
 
       - name: Setup repository tools
@@ -257,7 +261,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          filter: tree:0
+          # `blob:none` keeps every commit and tree, so Nx can diff against
+          # HEAD~1 without a lazy fetch. `tree:0` would need credentials.
+          filter: blob:none
           persist-credentials: false
 
       - name: Setup repository tools
