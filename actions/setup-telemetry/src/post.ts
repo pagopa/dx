@@ -29,6 +29,8 @@ import {
 import { existsSync, readFileSync } from "node:fs";
 import { z } from "zod";
 
+import { OperationIdGenerator } from "./operation-id-generator.js";
+
 // Debug logging helper
 const DEBUG = process.env.DEBUG === "true";
 function debug(message: string): void {
@@ -37,6 +39,16 @@ function debug(message: string): void {
   }
 }
 
+const pipelineResultSchema = z.enum([
+  "cancellation",
+  "error",
+  "failure",
+  "skip",
+  "success",
+  "timeout",
+]);
+const jobStatusSchema = z.enum(["cancelled", "failure", "success"]);
+
 // Zod schemas for environment variables
 const postEnvSchema = z.object({
   APPLICATIONINSIGHTS_CONNECTION_STRING: z.string().min(1),
@@ -44,20 +56,39 @@ const postEnvSchema = z.object({
   GITHUB_ACTION_PATH: z.string().default(""),
   GITHUB_ACTOR: z.string().default(""),
   GITHUB_EVENT_NAME: z.string().default(""),
+  GITHUB_JOB: z.string().default(""),
   GITHUB_REPOSITORY: z.string().default(""),
   GITHUB_RUN_ATTEMPT: z.string().default(""),
   GITHUB_RUN_ID: z.string().default(""),
   GITHUB_SERVER_URL: z.string().default(""),
   GITHUB_WORKFLOW: z.string().default("github-workflow"),
   GITHUB_WORKFLOW_REF: z.string().default(""),
+  INPUT_JOB_STATUS: jobStatusSchema.optional(),
   NODE_PACKAGE_MANAGER: z.string().default(""),
   OTEL_EVENT_FILE: z.string().optional(),
+  OTEL_OPERATION_ID: z.string().default(""),
   OTEL_SESSION_START: z.string().default("0"),
-  PIPELINE_RESULT: z
-    .enum(["cancellation", "error", "failure", "skip", "success", "timeout"])
-    .default("success"),
+  OTEL_SPAN_NAME: z.string().default(""),
+  PIPELINE_RESULT: pipelineResultSchema.optional(),
   TERRAFORM_VERSION: z.string().default(""),
 });
+
+function getPipelineResult(
+  jobStatus: undefined | z.infer<typeof jobStatusSchema>,
+  explicitResult: undefined | z.infer<typeof pipelineResultSchema>,
+): z.infer<typeof pipelineResultSchema> {
+  if (explicitResult) return explicitResult;
+
+  switch (jobStatus) {
+    case "cancelled":
+      return "cancellation";
+    case "failure":
+      return "failure";
+    case "success":
+    default:
+      return "success";
+  }
+}
 
 // Zod schemas for NDJSON telemetry lines using discriminated unions
 const spanStartLineSchema = z.object({
@@ -195,6 +226,10 @@ async function post(): Promise<void> {
   }
 
   const env = envResult.data;
+  const pipelineResult = getPipelineResult(
+    env.INPUT_JOB_STATUS,
+    env.PIPELINE_RESULT,
+  );
   const startMs = parseInt(env.OTEL_SESSION_START, 10);
   const eventsFile = env.OTEL_EVENT_FILE;
 
@@ -214,6 +249,7 @@ async function post(): Promise<void> {
     disableOfflineStorage: true,
   };
   const tracerProvider = new BasicTracerProvider({
+    idGenerator: new OperationIdGenerator(env.OTEL_OPERATION_ID),
     resource,
     spanProcessors: [
       new SimpleSpanProcessor(new AzureMonitorTraceExporter(exporterOptions)),
@@ -234,14 +270,15 @@ async function post(): Promise<void> {
   const logger = logs.getLoggerProvider().getLogger("workflow-logger", "1.0.0");
   const tracer = trace.getTracer("workflow-tracer");
 
-  const span = tracer.startSpan(env.GITHUB_WORKFLOW, {
+  const span = tracer.startSpan(env.OTEL_SPAN_NAME || env.GITHUB_WORKFLOW, {
     attributes: {
+      ...(env.GITHUB_JOB ? { "cicd.pipeline.task.name": env.GITHUB_JOB } : {}),
       "cicd.pipeline.action.name": env.GITHUB_WORKFLOW,
       "cicd.pipeline.attempt": env.GITHUB_RUN_ATTEMPT,
       "cicd.pipeline.author": env.GITHUB_ACTOR,
       "cicd.pipeline.path": env.GITHUB_ACTION_PATH,
       "cicd.pipeline.repository": env.GITHUB_REPOSITORY,
-      "cicd.pipeline.result": env.PIPELINE_RESULT,
+      "cicd.pipeline.result": pipelineResult,
       "cicd.pipeline.run.id": env.GITHUB_RUN_ID,
       "cicd.pipeline.run.url.full": workflowURL,
       "cicd.pipeline.trigger": env.GITHUB_EVENT_NAME,
@@ -256,6 +293,15 @@ async function post(): Promise<void> {
     kind: SpanKind.SERVER,
     startTime: new Date(startMs),
   });
+
+  if (
+    ["cancellation", "error", "failure", "timeout"].includes(pipelineResult)
+  ) {
+    span.setStatus({
+      code: SpanStatusCode.ERROR,
+      message: pipelineResult,
+    });
+  }
 
   if (eventsFile && existsSync(eventsFile)) {
     const lines = readFileSync(eventsFile, "utf-8")
