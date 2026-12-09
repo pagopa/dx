@@ -60,6 +60,7 @@ This action automates the Nx release flow in three phases:
    select every project that exposes that target
 2. Builds only selected publisher projects that expose `build`, then runs
    `npx nx release publish --projects=<selected publishers>` with provenance enabled
+   Existing GitHub Packages versions are tolerated; other publish failures block tag sync.
 3. Reads the `<!-- nx-release-tags -->` metadata from **all** past merged `Version Packages` PRs
 4. Creates any missing annotated git tags and pushes them
 5. Creates any missing GitHub Releases with extracted changelog notes

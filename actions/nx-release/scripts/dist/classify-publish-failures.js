@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs';
+import { readFile } from 'fs/promises';
 
 // scripts/classify-publish-failures.ts
 var SUFFIX = ":nx-release-publish";
@@ -10,7 +10,7 @@ function classifyPublishFailures(log, projects) {
     const header = /^(\S+) > nx run (\S+)/.exec(chunk);
     if (header) {
       groups.set(header[2], {
-        conflict: CONFLICT.test(chunk.split("endgroup")[0]),
+        conflict: header[2].endsWith(SUFFIX) && CONFLICT.test(chunk.split("endgroup")[0]),
         ok: header[1] === "\u2705"
       });
     }
@@ -23,26 +23,47 @@ function classifyPublishFailures(log, projects) {
       if (inNotRun) notRun.push(line.slice(2).replace(SUFFIX, ""));
     } else if (line !== "") inNotRun = false;
   }
-  const state = (p) => groups.get(p + SUFFIX);
+  const taskState = (project) => groups.get(project + SUFFIX);
   const retry = projects.filter((p) => notRun.includes(p));
-  const blocking = projects.filter(
-    (p) => !retry.includes(p) && !state(p)?.ok && !state(p)?.conflict
-  );
-  const conflicts = projects.filter((p) => state(p)?.conflict && !state(p)?.ok);
+  const blocking = [
+    .../* @__PURE__ */ new Set([
+      ...[...groups].filter(([, result]) => !result.ok && !result.conflict).map(([task]) => task),
+      ...notRun.filter((p) => !projects.includes(p)),
+      ...projects.filter(
+        (p) => !retry.includes(p) && !taskState(p)?.ok && !taskState(p)?.conflict
+      ).map((p) => p + SUFFIX)
+    ])
+  ];
+  const conflicts = [...groups].filter(([, result]) => result.conflict && !result.ok).map(([task]) => task);
   return { blocking, conflicts, retry };
 }
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { blocking, conflicts, retry } = classifyPublishFailures(
-    readFileSync(process.argv[2], "utf8"),
-    process.argv[3].split(",")
-  );
-  if (blocking.length > 0 || conflicts.length === 0) {
-    console.error(
-      `::error::Publish failed: ${blocking.join(", ") || "no already-published conflict found"}`
+  const main = async () => {
+    const [logPath, projectList] = process.argv.slice(2);
+    if (!logPath || !projectList) {
+      console.error(
+        "Usage: classify-publish-failures <log-file> <projects-csv>"
+      );
+      process.exitCode = 2;
+      return;
+    }
+    const { blocking, conflicts, retry } = classifyPublishFailures(
+      await readFile(logPath, "utf8"),
+      projectList.split(",")
     );
-    process.exit(1);
-  }
-  console.log(retry.join(","));
+    if (blocking.length > 0 || conflicts.length === 0) {
+      console.error(
+        `::error::Publish failed: ${blocking.join(", ") || "no already-published conflict found"}`
+      );
+      process.exitCode = 1;
+      return;
+    }
+    console.log(retry.join(","));
+  };
+  void main().catch((error) => {
+    console.error("Failed to classify Nx publish output:", error);
+    process.exitCode = 1;
+  });
 }
 
 export { classifyPublishFailures };
