@@ -1,6 +1,8 @@
 {
   "extends": "@tsconfig/node24/tsconfig.json",
   "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
     "outDir": "./scripts/dist",
     "rootDir": "./scripts",
     "sourceMap": false,
@@ -9,6 +11,6 @@
     "module": "ESNext",
     "types": ["node"]
   },
-  "include": ["scripts/**/*.ts"],
+  "include": ["scripts/**/*.ts", "scripts/classify-publish-failures.js"],
   "exclude": ["tsup.config.ts", "scripts/dist"]
 }

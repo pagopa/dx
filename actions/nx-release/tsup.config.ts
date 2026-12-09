@@ -5,7 +5,6 @@ export default defineConfig({
   clean: true,
   dts: false,
   entry: [
-    "scripts/classify-publish-failures.ts",
     "scripts/extract-projects-to-build.ts",
     "scripts/extract-tags.ts",
     "scripts/manage-version-pr.ts",

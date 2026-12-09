@@ -64,41 +64,35 @@ export function extractTagEntriesFromPRBody(prBody: string): TagEntry[] {
   }
 }
 
-/** Returns Nx project names, optionally restricted to projects exposing a target. */
+/**
+ * Returns Nx project names, optionally restricted to projects exposing a target.
+ * Query failures return [] unless `failOnError` is set.
+ */
 export async function getNxProjectNames(
   targetName?: string,
-  projectPatterns?: string,
+  failOnError = false,
 ): Promise<string[]> {
   try {
     const targetArgs = targetName ? ["--withTarget", targetName] : [];
-    const projectArgs = projectPatterns ? ["--projects", projectPatterns] : [];
     const { stdout } = await execFileAsync("npx", [
       "nx",
       "show",
       "projects",
       "--json",
       ...targetArgs,
-      ...projectArgs,
     ]);
     // nx may print non-JSON text before the array (e.g. "[Maven Analyzer] ...").
     // Look for '["' (array of strings) or '[]' (empty array) to skip any prefix.
     let jsonStart = stdout.indexOf('["');
     if (jsonStart === -1) jsonStart = stdout.indexOf("[]");
     if (jsonStart === -1) {
-      console.error(
-        "nx show projects: no JSON array found in stdout:",
-        stdout.slice(0, 300),
+      throw new Error(
+        `nx show projects: no JSON array found in stdout: ${stdout.slice(0, 300)}`,
       );
-      return [];
     }
-    const parsed: unknown = JSON.parse(stdout.slice(jsonStart));
-    const result = StringArraySchema.safeParse(parsed);
-    if (!result.success) {
-      console.error("nx show projects: validation failed:", result.error);
-      return [];
-    }
-    return result.data;
+    return StringArraySchema.parse(JSON.parse(stdout.slice(jsonStart)));
   } catch (err) {
+    if (failOnError) throw err;
     console.error("getNxProjectNames failed:", err);
     return [];
   }

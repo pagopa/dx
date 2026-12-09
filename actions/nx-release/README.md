@@ -57,7 +57,7 @@ This action automates the Nx release flow in three phases:
 
 1. Extracts versioned projects from the latest merged `Version Packages` PR and
    intersects them with projects that expose `nx-release-publish`; manual runs
-   select every project that exposes that target
+   select configured Nx release projects that expose that target
 2. Builds only selected publisher projects that expose `build`, then runs
    `npx nx release publish --projects=<selected publishers>` with provenance enabled
    Existing GitHub Packages versions are tolerated; other publish failures block tag sync.
@@ -66,8 +66,8 @@ This action automates the Nx release flow in three phases:
 5. Creates any missing GitHub Releases with extracted changelog notes
 
 > [!TIP]
-> `workflow_dispatch` can be used to recover from failed runs: it builds and publishes all projects with
-> an `nx-release-publish` target
+> `workflow_dispatch` can be used to recover from failed runs: it builds and publishes the
+> configured Nx release projects with an `nx-release-publish` target,
 > and the Sync step scans all past merged PRs to create any missing tags and releases.
 
 ## Inputs
@@ -194,7 +194,7 @@ Used automatically on `pull_request` workflows. The action:
 
 Triggered manually. The action:
 
-1. Builds and publishes every project that exposes `nx-release-publish`
+1. Builds and publishes configured Nx release projects that expose `nx-release-publish`
 2. Reads the `<!-- nx-release-tags -->` metadata from all past merged PRs,
    creates any missing annotated git tags, and pushes them
 3. Creates any missing GitHub Releases with extracted changelog notes
