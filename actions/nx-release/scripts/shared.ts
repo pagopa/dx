@@ -67,15 +67,18 @@ export function extractTagEntriesFromPRBody(prBody: string): TagEntry[] {
 /** Returns Nx project names, optionally restricted to projects exposing a target. */
 export async function getNxProjectNames(
   targetName?: string,
+  projectPatterns?: string,
 ): Promise<string[]> {
   try {
     const targetArgs = targetName ? ["--withTarget", targetName] : [];
+    const projectArgs = projectPatterns ? ["--projects", projectPatterns] : [];
     const { stdout } = await execFileAsync("npx", [
       "nx",
       "show",
       "projects",
       "--json",
       ...targetArgs,
+      ...projectArgs,
     ]);
     // nx may print non-JSON text before the array (e.g. "[Maven Analyzer] ...").
     // Look for '["' (array of strings) or '[]' (empty array) to skip any prefix.

@@ -19723,15 +19723,17 @@ external_exports.object({
 external_exports.looseObject({
   root: NonEmptyStringSchema.optional()
 });
-async function getNxProjectNames(targetName) {
+async function getNxProjectNames(targetName, projectPatterns) {
   try {
     const targetArgs = targetName ? ["--withTarget", targetName] : [];
+    const projectArgs = projectPatterns ? ["--projects", projectPatterns] : [];
     const { stdout } = await execFileAsync("npx", [
       "nx",
       "show",
       "projects",
       "--json",
-      ...targetArgs
+      ...targetArgs,
+      ...projectArgs
     ]);
     let jsonStart = stdout.indexOf('["');
     if (jsonStart === -1) jsonStart = stdout.indexOf("[]");
@@ -19759,6 +19761,7 @@ async function getNxProjectNames(targetName) {
 var TargetSchema = external_exports.string().min(1);
 var ProjectCsvSchema = external_exports.string().transform((value) => value.split(",").map((project) => project.trim())).pipe(external_exports.array(external_exports.string().min(1)).min(1));
 var SelectionInputSchema = external_exports.object({
+  projectPatterns: external_exports.string().min(1).optional(),
   projects: ProjectCsvSchema.optional(),
   target: TargetSchema
 });
@@ -19770,6 +19773,7 @@ function parseSelectionInput(environment) {
     );
   }
   return {
+    projectPatterns: parsed.data.projectPatterns,
     projects: parsed.data.projects,
     target: parsed.data.target
   };
@@ -19783,11 +19787,12 @@ function selectProjectsWithTarget(projectsWithTarget, requestedProjects) {
   ];
 }
 async function run() {
-  const { projects, target } = parseSelectionInput({
+  const { projectPatterns, projects, target } = parseSelectionInput({
+    projectPatterns: process.env.projectPatterns,
     projects: process.env.projects,
     target: process.env.target
   });
-  const projectsWithTarget = await getNxProjectNames(target);
+  const projectsWithTarget = await getNxProjectNames(target, projectPatterns);
   const selectedProjects = selectProjectsWithTarget(
     projectsWithTarget,
     projects

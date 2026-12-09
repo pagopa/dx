@@ -47,9 +47,11 @@ describe("selectProjectsWithTarget", () => {
   it("accepts any Nx target name", () => {
     expect(
       parseSelectionInput({
+        projectPatterns: "apps/*,packages/*",
         target: "custom-publisher",
       }),
     ).toEqual({
+      projectPatterns: "apps/*,packages/*",
       target: "custom-publisher",
     });
   });

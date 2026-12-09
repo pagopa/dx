@@ -23754,15 +23754,17 @@ function extractTagEntriesFromPRBody(prBody) {
     return [];
   }
 }
-async function getNxProjectNames(targetName) {
+async function getNxProjectNames(targetName, projectPatterns) {
   try {
     const targetArgs = targetName ? ["--withTarget", targetName] : [];
+    const projectArgs = projectPatterns ? ["--projects", projectPatterns] : [];
     const { stdout } = await execFileAsync("npx", [
       "nx",
       "show",
       "projects",
       "--json",
-      ...targetArgs
+      ...targetArgs,
+      ...projectArgs
     ]);
     let jsonStart = stdout.indexOf('["');
     if (jsonStart === -1) jsonStart = stdout.indexOf("[]");

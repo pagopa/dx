@@ -16,11 +16,13 @@ const ProjectCsvSchema = z
   .pipe(z.array(z.string().min(1)).min(1));
 
 const SelectionInputSchema = z.object({
+  projectPatterns: z.string().min(1).optional(),
   projects: ProjectCsvSchema.optional(),
   target: TargetSchema,
 });
 
 export interface SelectionInput {
+  readonly projectPatterns?: string;
   readonly projects?: string[];
   readonly target: TargetName;
 }
@@ -39,6 +41,7 @@ export function parseSelectionInput(environment: unknown): SelectionInput {
   }
 
   return {
+    projectPatterns: parsed.data.projectPatterns,
     projects: parsed.data.projects,
     target: parsed.data.target,
   };
@@ -60,11 +63,12 @@ export function selectProjectsWithTarget(
 
 /** Main entrypoint: queries Nx and emits the selected projects as CSV. */
 async function run(): Promise<void> {
-  const { projects, target } = parseSelectionInput({
+  const { projectPatterns, projects, target } = parseSelectionInput({
+    projectPatterns: process.env.projectPatterns,
     projects: process.env.projects,
     target: process.env.target,
   });
-  const projectsWithTarget = await getNxProjectNames(target);
+  const projectsWithTarget = await getNxProjectNames(target, projectPatterns);
   const selectedProjects = selectProjectsWithTarget(
     projectsWithTarget,
     projects,
