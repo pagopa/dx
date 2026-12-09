@@ -2,4 +2,4 @@
 padef: patch
 ---
 
-Make `Source` optional for Bugs in `jira-magister` and describe Bugs with defect sections (problem, examples, occurrences, reproduction, consequences, context) instead of Output, Checks, Scope and AC Coverage
+Describe Bugs in `jira-magister` with a `Problem` section and optional Consequences, Expected behavior, Reproduction and Occurrences subsections, and make `Source` optional for them
