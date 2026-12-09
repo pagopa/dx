@@ -20,31 +20,25 @@ const section = (lines: string[], heading: string): string[] =>
     return items.slice(0, end < 0 ? undefined : end).map((l) => l.slice(2));
   });
 
-// Output of each task, delimited by its log group: raw `::group::` commands
-// when captured from Nx, `##[group]` in logs downloaded from Actions
-const taskOutputs = (lines: string[]): Map<string, string> => {
-  const outputs = new Map<string, string>();
-  let current: string | undefined;
-  for (const line of lines) {
-    const header = /^(?:##\[group\]|::group::)\S+ > nx run (\S+)$/.exec(line);
-    if (header) outputs.set((current = header[1]), "");
-    else if (/^(?:##\[|::)endgroup/.test(line)) current = undefined;
-    else if (current) outputs.set(current, `${outputs.get(current)}${line}\n`);
-  }
-  return outputs;
-};
-
 export function classifyPublishFailures(log: string) {
   // eslint-disable-next-line no-control-regex
-  const lines = log.replace(/\u001B\[[0-9;]*m/g, "").split("\n");
-  const outputs = taskOutputs(lines);
+  const clean = log.replace(/\u001B\[[0-9;]*m/g, "");
+  const lines = clean.split("\n");
+  // Output of each task, delimited by its log group: raw `::group::` commands
+  // when captured from Nx, `##[group]` in logs downloaded from Actions
+  const outputs = new Map(
+    clean
+      .split(/^(?:##\[group\]|::group::)/m)
+      .map((chunk) => [
+        /> nx run (\S+)/.exec(chunk)?.[1],
+        chunk.split("endgroup")[0],
+      ]),
+  );
   const failed = section(lines, "Failed tasks:");
   // A task without a recognized output group is treated as a real failure
-  const blocking = failed.filter(
-    (task) => !CONFLICT.test(outputs.get(task) ?? ""),
-  );
-  const notRun = section(lines, "Tasks not run because").map((task) =>
-    task.replace(SUFFIX, ""),
+  const blocking = failed.filter((t) => !CONFLICT.test(outputs.get(t) ?? ""));
+  const notRun = section(lines, "Tasks not run because").map((t) =>
+    t.replace(SUFFIX, ""),
   );
   return { blocking, failed, notRun };
 }
