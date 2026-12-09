@@ -23,7 +23,7 @@ overrides:
   # `<1.10.0`. Do not pin anything else in the family.
   # Rationale: packages/azure-tracing/CONTRIBUTING.md#opentelemetry-overrides
   "@opentelemetry/api": 1.9.1
-  "docusaurus-plugin-llms>minimatch": 11.0.9
+  "docusaurus-plugin-llms>minimatch": 11.0.10
   "mysql2": 3.24.5
   "@docusaurus/core>tinypool": 2.2.0
   "nx>smol-toml": 1.9.0
@@ -38,9 +38,9 @@ overrides:
   # leaves its stale 1.16.0 in place.
   "follow-redirects": 1.16.3
   # Security advisories: GHSA-v36f-rjg3-3v46, GHSA-9g4r-f5gq-qjrr, GHSA-c4gv-fww2-jp3r,
-  # GHSA-7487-9gcw-9w8w, GHSA-v674-7268-hvqh
+  # GHSA-7487-9gcw-9w8w, GHSA-v674-7268-hvqh, GHSA-mxfr-rg9v-vp3c, GHSA-pgmr-8h6h-x8vv
   # Required: `sockjs` declares `^0.7.4`, so 0.8.x needs a pin.
-  "websocket-driver": 0.8.2
+  "websocket-driver": 0.8.3
 
 allowBuilds:
   "@swc/core": true
@@ -125,7 +125,8 @@ trustLockfile: true
 
 minimumReleaseAgeExclude:
   - esbuild@0.24.3 || 0.28.1
-  - minimatch@9.0.6 || 9.0.7 || 11.0.1
+  # Renovate security update: minimatch@11.0.10
+  - minimatch@9.0.6 || 9.0.7 || 11.0.1 || 11.0.10
   - yaml@2.8.3
   - postcss@8.5.10 || 8.5.12 || 8.5.18
   - uuid@11.1.1
