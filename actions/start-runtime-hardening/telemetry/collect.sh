@@ -2,8 +2,7 @@
 set -euo pipefail
 
 falco_log="$1"
-bullfrog_log="$2"
-timeline="${3:-/dev/null}"
+timeline="${2:-/dev/null}"
 run_url=""
 
 if [[ -n "${GITHUB_SERVER_URL:-}" && -n "${GITHUB_REPOSITORY:-}" && -n "${GITHUB_RUN_ID:-}" ]]; then
@@ -77,30 +76,6 @@ collect() {
           "security.event.time": .time
         })}),
       (range(0; .invalid) | invalid_record)
-    else
-      inputs | select(length > 0) |
-      (try fromjson catch null) as $entry |
-      if ($entry | type) != "object" then
-        invalid_record
-      elif $entry.decision != "allowed" and $entry.decision != "blocked" then
-        invalid_record
-      elif $entry.decision == "allowed" then
-        empty
-      else
-      {type: "event", name: "runtime-hardening.bullfrog",
-       body: "Bullfrog connection decision", exception: false,
-       attributes: (attributes(matching_steps($entry.timestamp)) + {
-         "security.source": "bullfrog",
-         "network.destination.domain": ($entry.domain | safe_string),
-         "bullfrog.decision": ($entry.decision | safe_string),
-         "bullfrog.reason": ($entry.reason | safe_string),
-         "network.protocol.name": ($entry.protocol | safe_string),
-         "network.destination.port": (if ($entry.dstPort | type) == "number"
-           then ($entry.dstPort | tostring) else ($entry.dstPort | safe_string) end),
-         "security.event.time": (if ($entry.timestamp | type) == "number"
-           then ($entry.timestamp | tostring) else ($entry.timestamp | safe_string) end)
-       })}
-      end
     end
   ' < "$file" >> "$OTEL_EVENT_FILE"
 }
@@ -113,12 +88,4 @@ elif [[ -e "$falco_log" ]]; then
   echo "::warning::Falco events are not readable."
 elif [[ ! -f "${RUNNER_TEMP:-}/dx-runtime-hardening-falco-started" ]]; then
   echo "::warning::Falco did not start; no Falco events were collected."
-fi
-
-if [[ -r "$bullfrog_log" ]]; then
-  if ! collect bullfrog "$bullfrog_log"; then
-    echo "::warning::Failed to collect Bullfrog connection results."
-  fi
-else
-  echo "::warning::Bullfrog connection results are unavailable or unreadable."
 fi
