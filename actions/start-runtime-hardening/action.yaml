@@ -1,14 +1,14 @@
 name: Start Runtime Hardening
-description: Start Falco monitoring and block outbound traffic with Bullfrog.
+description: Start Falco monitoring and block outbound traffic with CargoWall.
 
 inputs:
   allowed-domains:
-    description: Newline-separated domains allowed by Bullfrog, including those needed by the workload and Falco report.
+    description: Newline-separated domains allowed by CargoWall (subdomains included), including those needed by the workload and Falco report.
     required: false
     default: |
       github.com
       api.github.com
-      *.githubusercontent.com
+      githubusercontent.com
       npm.pkg.github.com
       registry.npmjs.org
       pypi.org
@@ -40,7 +40,7 @@ runs:
 
     - name: Register runtime hardening telemetry
       if: ${{ env.OTEL_EVENT_FILE != '' && (steps.telemetry.outcome == 'skipped' || steps.telemetry-file.outcome == 'success') }}
-      uses: pagopa/dx/actions/start-runtime-hardening/telemetry@runtime-hardening-actions
+      uses: pagopa/dx/actions/start-runtime-hardening/telemetry@workflow-hardening-pilot
       env:
         DX_RUNTIME_HARDENING_TOKEN: ${{ github.token }}
 
@@ -76,8 +76,11 @@ runs:
       run: bash "$ACTION_PATH/normalize-domains.sh"
 
     - name: Block unapproved outbound connections
-      uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+      uses: code-cargo/cargowall-action@6394eff6547b786645e8ebea1ab9123efa7b589e # v1.3.12
       with:
-        egress-policy: block
-        enable-sudo: true
-        allowed-domains: ${{ steps.domains.outputs.domains }}
+        mode: enforce
+        api-failure-mode: fail
+        offline: true
+        fail-on-unsupported: true
+        sudo-lockdown: false
+        allowed-hosts: ${{ steps.domains.outputs.domains }}
