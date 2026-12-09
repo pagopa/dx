@@ -721,7 +721,7 @@ export const makeInitCommand = (
       Object.assign(
         new Option(
           "--code-owner <@user|@org/team>",
-          "Code owner (repeatable); required for organizations",
+          "Code owner (repeatable); at least one is required",
         ),
         { attributeName: () => "codeOwners" },
       ).argParser((value: string, previous: string[] = []) => [
