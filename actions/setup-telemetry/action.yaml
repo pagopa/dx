@@ -8,6 +8,10 @@ inputs:
   span_name:
     description: "Name of the job span. Defaults to the workflow name."
     required: false
+  job_status:
+    description: "Current GitHub Actions job status, evaluated again for the post step."
+    required: false
+    default: ${{ job.status }}
   connection_string:
     description: "Azure Application Insights connection string"
     required: false
