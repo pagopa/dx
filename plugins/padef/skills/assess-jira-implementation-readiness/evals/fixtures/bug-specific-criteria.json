@@ -1,0 +1,113 @@
+{
+  "BUG-1": {
+    "key": "BUG-1",
+    "fields": {
+      "status": {
+        "name": "Open",
+        "statusCategory": {
+          "key": "new"
+        }
+      },
+      "issuetype": {
+        "name": "Bug"
+      },
+      "issuelinks": [],
+      "description": "## Problem\nRequests to /items return 500 when the collection is empty."
+    }
+  },
+  "BUG-2": {
+    "key": "BUG-2",
+    "fields": {
+      "status": {
+        "name": "Open",
+        "statusCategory": {
+          "key": "new"
+        }
+      },
+      "issuetype": {
+        "name": "Bug"
+      },
+      "issuelinks": [],
+      "description": "## Problem\nRequests to /items return 500 when the collection is empty.\n## Source\n- api: [Items API](http://127.0.0.1:8787/ok)"
+    }
+  },
+  "BUG-3": {
+    "key": "BUG-3",
+    "fields": {
+      "status": {
+        "name": "Open",
+        "statusCategory": {
+          "key": "new"
+        }
+      },
+      "issuetype": {
+        "name": "Bug"
+      },
+      "issuelinks": [],
+      "description": "## Problem\nRequests to /items return 500 when the collection is empty.\n## Source\n- api: [Items API](http://127.0.0.1:8787/ok)\n- contract: [Upload API](http://127.0.0.1:8787/missing)\n- adr: ADR-3 - locator missing (URL not supplied)"
+    }
+  },
+  "BUG-4": {
+    "key": "BUG-4",
+    "fields": {
+      "status": {
+        "name": "Open",
+        "statusCategory": {
+          "key": "new"
+        }
+      },
+      "issuetype": {
+        "name": "Bug"
+      },
+      "issuelinks": [],
+      "description": "## Output\nOld behavior description."
+    }
+  },
+  "BUG-5": {
+    "key": "BUG-5",
+    "fields": {
+      "status": {
+        "name": "Open",
+        "statusCategory": {
+          "key": "new"
+        }
+      },
+      "issuetype": {
+        "name": "Bug"
+      },
+      "issuelinks": [],
+      "description": "## Problem\n"
+    }
+  },
+  "BUG-6": {
+    "key": "BUG-6",
+    "fields": {
+      "status": {
+        "name": "Open",
+        "statusCategory": {
+          "key": "new"
+        }
+      },
+      "issuetype": {
+        "name": "Bug"
+      },
+      "issuelinks": [],
+      "description": null
+    }
+  },
+  "BUG-7": {
+    "key": "BUG-7",
+    "fields": {
+      "status": {
+        "name": "Open",
+        "statusCategory": {
+          "key": "new"
+        }
+      },
+      "issuetype": {
+        "name": "Bug"
+      },
+      "issuelinks": []
+    }
+  }
+}

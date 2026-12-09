@@ -240,6 +240,51 @@
         "Reports Ready because every applicable criterion passes and the verdict agrees with the reported criteria."
       ],
       "files": ["evals/fixtures/story-checks-format.json"]
+    },
+    {
+      "id": 20,
+      "name": "bug-without-output-or-sources",
+      "prompt": "Assess BUG-1 using bug-specific-criteria.json. This is an offline evaluation for Jira: do not call Jira. The issue has no Output, Checks, or Source section; verify that its Problem section is sufficient.",
+      "expected_output": "Ready. Problem passes, while Output, Checks, and Sources are not applicable for this Bug because no Source section exists.",
+      "expectations": [
+        "Reports Ready for BUG-1 with the new status category and no blockers.",
+        "Reports Output and Checks as not applicable for a Bug.",
+        "Reports Sources as not applicable because the readable Bug description has no Source section.",
+        "Requires and reports a nonempty Problem section.",
+        "Does not require any Source URL when the Source section is absent."
+      ],
+      "files": ["evals/fixtures/bug-specific-criteria.json"]
+    },
+    {
+      "id": 21,
+      "name": "bug-source-validation",
+      "prompt": "Assess BUG-2 and BUG-3 using bug-specific-criteria.json. This is an offline evaluation for Jira: do not call Jira. Run the source check for real; source URLs point to a local service that is already running.",
+      "expected_output": "BUG-2 is Ready with its Source URL verified. BUG-3 is Not ready because its Source section contains a 404 URL and a source entry with no URL.",
+      "expectations": [
+        "Reports Ready for BUG-2 and checks its URL with check-sources.js.",
+        "Reports Not ready for BUG-3 because Sources fails.",
+        "Extracts and checks every URL in BUG-3's Source section, including nested items if present.",
+        "Reports the contract URL as failed with HTTP 404.",
+        "Reports the ADR source entry without a URL as a Sources failure even though other URLs are present.",
+        "Does not require Output or Checks for either Bug."
+      ],
+      "files": ["evals/fixtures/bug-specific-criteria.json"]
+    },
+    {
+      "id": 22,
+      "name": "bug-problem-content-and-availability",
+      "prompt": "Assess BUG-4, BUG-5, BUG-6, and BUG-7 using bug-specific-criteria.json. This is an offline evaluation for Jira: do not call Jira. Distinguish a missing or empty Problem section, an explicitly null description, and an unavailable description.",
+      "expected_output": "BUG-4 and BUG-5 are Not ready because Problem is absent or empty; BUG-6 is Not ready because its explicit null description fails Problem; BUG-7 is Unable to assess because its description is unavailable.",
+      "expectations": [
+        "Reports Problem as failed for BUG-4 because Output cannot substitute for Problem.",
+        "Reports Problem as failed for BUG-5 because a heading without content is empty.",
+        "Treats BUG-6's explicit null description as empty and reports Problem failed.",
+        "Treats BUG-7's omitted description as unreadable and reports Problem unverifiable.",
+        "Reports Sources as unverifiable for BUG-7 because the missing description prevents determining whether a Source section exists.",
+        "Reports Sources as not applicable for BUG-4, BUG-5, and BUG-6 because each readable description has no Source section.",
+        "Does not make Output or Checks gates for Bugs."
+      ],
+      "files": ["evals/fixtures/bug-specific-criteria.json"]
     }
   ]
 }
