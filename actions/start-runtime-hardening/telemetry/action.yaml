@@ -1,5 +1,5 @@
 name: Collect Runtime Hardening Telemetry
-description: Queue sanitized Falco and Bullfrog findings after the job.
+description: Queue sanitized Falco findings after the job.
 
 runs:
   using: node24

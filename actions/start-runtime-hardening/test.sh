@@ -5,11 +5,11 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 output="$(mktemp)"
 trap 'rm -f -- "$output"' EXIT
 
-ALLOWED_DOMAINS=$'github.com\napi.github.com\n' \
+ALLOWED_DOMAINS=$'github.com\n*.githubusercontent.com\napi.github.com\n' \
   ADDITIONAL_ALLOWED_DOMAINS=$'\nmise-versions.jdx.dev\n' \
   GITHUB_OUTPUT="$output" bash "$script_dir/normalize-domains.sh"
 
-expected=$'domains<<DX_RUNTIME_DOMAINS\ngithub.com\napi.github.com\nmise-versions.jdx.dev\nDX_RUNTIME_DOMAINS'
+expected=$'domains<<DX_RUNTIME_DOMAINS\ngithub.com\ngithubusercontent.com\napi.github.com\nmise-versions.jdx.dev\nDX_RUNTIME_DOMAINS'
 if [ "$(cat "$output")" != "$expected" ]; then
   echo "Domain lists were not normalized correctly" >&2
   exit 1
