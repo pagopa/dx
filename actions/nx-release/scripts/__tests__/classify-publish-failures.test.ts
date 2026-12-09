@@ -56,4 +56,13 @@ describe("classifyPublishFailures", () => {
     );
     expect(report.blocking).toHaveLength(2);
   });
+
+  it("recognizes the raw group commands emitted by Nx", () => {
+    const raw = task("a", conflict)
+      .replace("##[group]", "::group::")
+      .replace("##[endgroup]", "::endgroup::");
+    expect(classifyPublishFailures(log(raw, summary(["a"]))).blocking).toEqual(
+      [],
+    );
+  });
 });

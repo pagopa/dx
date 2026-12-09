@@ -13,9 +13,9 @@ var taskOutputs = (lines) => {
   const outputs = /* @__PURE__ */ new Map();
   let current;
   for (const line of lines) {
-    const header = /^##\[group\]\S+ > nx run (\S+)$/.exec(line);
+    const header = /^(?:##\[group\]|::group::)\S+ > nx run (\S+)$/.exec(line);
     if (header) outputs.set(current = header[1], "");
-    else if (line.startsWith("##[endgroup]")) current = void 0;
+    else if (/^(?:##\[|::)endgroup/.test(line)) current = void 0;
     else if (current) outputs.set(current, `${outputs.get(current)}${line}
 `);
   }

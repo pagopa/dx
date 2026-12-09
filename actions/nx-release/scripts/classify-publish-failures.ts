@@ -20,14 +20,15 @@ const section = (lines: string[], heading: string): string[] =>
     return items.slice(0, end < 0 ? undefined : end).map((l) => l.slice(2));
   });
 
-// Output of each task, delimited by its CI log group
+// Output of each task, delimited by its log group: raw `::group::` commands
+// when captured from Nx, `##[group]` in logs downloaded from Actions
 const taskOutputs = (lines: string[]): Map<string, string> => {
   const outputs = new Map<string, string>();
   let current: string | undefined;
   for (const line of lines) {
-    const header = /^##\[group\]\S+ > nx run (\S+)$/.exec(line);
+    const header = /^(?:##\[group\]|::group::)\S+ > nx run (\S+)$/.exec(line);
     if (header) outputs.set((current = header[1]), "");
-    else if (line.startsWith("##[endgroup]")) current = undefined;
+    else if (/^(?:##\[|::)endgroup/.test(line)) current = undefined;
     else if (current) outputs.set(current, `${outputs.get(current)}${line}\n`);
   }
   return outputs;
