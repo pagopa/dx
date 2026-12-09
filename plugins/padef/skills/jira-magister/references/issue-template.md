@@ -42,7 +42,7 @@ For new Stories, Tasks and Sub-tasks, default to `Source`, optional
 `Slice Scope ID`, `Output`, `Checks`, `Scope`, optional `AC Coverage`, in that
 order. A Sub-task omits `Source` and refers to its parent for source context.
 Epics are non-dispatchable: use a concise outcome body without forcing
-`Output`, `Checks`, `Scope` or `AC Coverage`. Bugs use the
+`Output`, `Checks` or `Scope`. Bugs use the
 [Bug description](#bug-description) instead. These headings are a readable
 default, not a universal Jira schema. Respect an explicitly supplied approved
 project mapping if the same information is explicit, nonempty and verifiable.
@@ -97,6 +97,10 @@ Observed behavior, with the relevant background.
 ### Occurrences
 
 - `path/to/file`: where the defect appears.
+
+## AC Coverage
+
+- [AC-01](https://example.atlassian.net/wiki/spaces/DEMO/pages/101#AC-01)
 ```
 
 - `Source` is optional. Include it only when a relevant `uc` or, otherwise, a
@@ -106,8 +110,11 @@ Observed behavior, with the relevant background.
   folds in any background. Include `Consequences`, `Expected behavior`,
   `Reproduction` (an ordered step list) and `Occurrences` only when there is
   evidence; omit a subsection otherwise rather than filling it in.
-- These sections replace `Output`, `Checks`, `Scope` and `AC Coverage`; never
-  add those to a Bug.
+- These sections replace `Output`, `Checks` and `Scope`; never add those to a
+  Bug.
+- `AC Coverage` is optional and follows the shared rules (IDs only, each linked
+  to its owning UC). Include it only when the Bug cites a UC source and the
+  supplied acceptance checks are violated; do not invent coverage.
 - Preserve existing defect sections when updating a Bug; do not convert them to
   the execution contract.
 

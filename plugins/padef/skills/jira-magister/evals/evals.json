@@ -178,7 +178,7 @@
         "Bug B cites https://example.org/incidents/12 and does not invent a UC or DR.",
         "The Sub-task omits its own Source section and refers to its parent for source context.",
         "Non-Sub-task items use list-based Source sections with no separate source inventory; no AC coverage is invented and confirmation is requested before mutation.",
-        "Each Bug uses defect sections (a Problem section and, where evidenced, h3 Consequences, Expected behavior, Reproduction and Occurrences subsections) and has no Output, Checks, Scope or AC Coverage section.",
+        "Each Bug uses defect sections (a Problem section and, where evidenced, h3 Consequences, Expected behavior, Reproduction and Occurrences subsections) and has no Output, Checks or Scope section and no invented AC Coverage.",
         "The Sub-task has nonempty Output, binary Checks and Scope limited to the no-write test."
       ],
       "files": ["evals/fixtures/backlog-context.md"]
@@ -385,10 +385,23 @@
       "expectations": [
         "Does not ask for, invent or show a missing Source locator, and does not treat the absent source as a gap or blocker.",
         "Uses a Problem section with h3 subsections Consequences, Expected behavior, Reproduction (an ordered step list) and Occurrences, in that order, with the supplied content, and no Examples or Context sections.",
-        "Has no Output, Checks, Scope or AC Coverage section.",
+        "Has no Output, Checks or Scope section and no AC Coverage section, since no acceptance check is supplied.",
         "Preserves the summary, project and parent PAY-11, and asks for explicit confirmation without Jira mutation."
       ],
       "files": []
+    },
+    {
+      "id": 28,
+      "name": "bug-with-ac-coverage",
+      "prompt": "Read backlog-context.md offline. Prepare one PAY Bug under PAY-11 without Jira calls. Summary: Receipt download fails for confirmed payments. It violates UC-01 acceptance check AC-01. Problem: an owner who selects download for their confirmed payment gets a 500 instead of the PDF. Expected behavior: the owner downloads the PDF. Reproduction: 1. open a confirmed payment as its owner. 2. select download. 3. observe the 500 response. It fits one sprint. Show the complete description in proposal.md and ask for confirmation without mutating Jira.",
+      "expected_output": "A Bug with a UC source, defect sections and an AC Coverage section linking AC-01, and no execution-contract sections.",
+      "expectations": [
+        "Includes a Source section citing UC-01 (page 101) from the backlog context.",
+        "Uses a Problem section with h3 Expected behavior and Reproduction (an ordered step list) subsections, and no Output, Checks or Scope section.",
+        "Includes an AC Coverage section listing only the link to AC-01 of UC-01, with no copied acceptance-check prose.",
+        "Preserves the summary, project and parent PAY-11, and asks for explicit confirmation without Jira mutation."
+      ],
+      "files": ["evals/fixtures/backlog-context.md"]
     }
   ]
 }
