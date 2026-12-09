@@ -37,4 +37,23 @@ describe("classifyPublishFailures", () => {
     );
     expect(report.blocking).toEqual(["c:nx-release-publish"]);
   });
+
+  it("reads every summary, one per release group", () => {
+    const report = classifyPublishFailures(
+      log(
+        task("a", conflict),
+        summary(["a"]),
+        task("c", "denied"),
+        summary(["c"]),
+      ),
+    );
+    expect(report.blocking).toEqual(["c:nx-release-publish"]);
+  });
+
+  it("fails closed when log groups are missing", () => {
+    const report = classifyPublishFailures(
+      log(conflict, "denied", summary(["a", "c"])),
+    );
+    expect(report.blocking).toHaveLength(2);
+  });
 });

@@ -10,23 +10,37 @@ import { readFileSync } from "node:fs";
 const SUFFIX = ":nx-release-publish";
 const CONFLICT = /status 409 Conflict|Cannot publish over existing version/;
 
-// Tasks listed as `- <task>` right after a heading of the Nx summary
-const section = (lines: string[], heading: string): string[] => {
-  const start = lines.findIndex((line) => line.startsWith(heading));
-  if (start < 0) return [];
-  const items = lines.slice(start + 1).filter((line) => line !== "");
-  const end = items.findIndex((line) => !line.startsWith("- "));
-  return items.slice(0, end < 0 ? undefined : end).map((line) => line.slice(2));
+// Tasks listed as `- <task>` after every occurrence of a heading: Nx prints
+// one summary per release group and keeps going after a failed group.
+const section = (lines: string[], heading: string): string[] =>
+  lines.flatMap((line, i) => {
+    if (!line.startsWith(heading)) return [];
+    const items = lines.slice(i + 1).filter((l) => l !== "");
+    const end = items.findIndex((l) => !l.startsWith("- "));
+    return items.slice(0, end < 0 ? undefined : end).map((l) => l.slice(2));
+  });
+
+// Output of each task, delimited by its CI log group
+const taskOutputs = (lines: string[]): Map<string, string> => {
+  const outputs = new Map<string, string>();
+  let current: string | undefined;
+  for (const line of lines) {
+    const header = /^##\[group\]\S+ > nx run (\S+)$/.exec(line);
+    if (header) outputs.set((current = header[1]), "");
+    else if (line.startsWith("##[endgroup]")) current = undefined;
+    else if (current) outputs.set(current, `${outputs.get(current)}${line}\n`);
+  }
+  return outputs;
 };
 
 export function classifyPublishFailures(log: string) {
   // eslint-disable-next-line no-control-regex
   const lines = log.replace(/\u001B\[[0-9;]*m/g, "").split("\n");
-  const groups = lines.join("\n").split("##[group]");
+  const outputs = taskOutputs(lines);
   const failed = section(lines, "Failed tasks:");
+  // A task without a recognized output group is treated as a real failure
   const blocking = failed.filter(
-    (task) =>
-      !groups.some((g) => g.includes(`nx run ${task}`) && CONFLICT.test(g)),
+    (task) => !CONFLICT.test(outputs.get(task) ?? ""),
   );
   const notRun = section(lines, "Tasks not run because").map((task) =>
     task.replace(SUFFIX, ""),
