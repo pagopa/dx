@@ -1,3 +1,13 @@
+## 0.27.39 (2026-12-09)
+
+### 🩹 Fixes
+
+- Reject personal GitHub accounts in dx init ([#2595](https://github.com/pagopa/dx/pull/2595))
+
+### ❤️ Thank You
+
+- Marco Comi @kin0992
+
 ## 0.27.38 (2026-12-04)
 
 ### 🩹 Fixes
