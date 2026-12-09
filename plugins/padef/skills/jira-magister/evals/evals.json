@@ -171,14 +171,15 @@
     {
       "id": 11,
       "name": "bug-and-subtask-sources",
-      "prompt": "Read backlog-context.md offline. Draft three independent prepared items in PAY: Bug A under PAY-11, invalid signature incorrectly stores a receipt (expected no write), citing UC-01 AGREEMENT_SIGNATURE_INVALID and DR-01; Bug B under PAY-10, receipt download fails with 503 during INC-12 (expected 200), incident-only with no UC or DR; and a Sub-task of PAY-50 to add the invalid-signature no-write test. Follow the template for Sub-tasks: refer to the parent for source context and omit the Sub-task's own Source section. Each check is that its described expected result holds in a regression test; all fit one sprint. Show complete descriptions in proposal.md and ask for confirmation without mutating Jira. Approved Scope for each Bug is only the described regression fix/test, excluding new features; the Sub-task is the no-write test only, excluding handler changes.",
-      "expected_output": "Two Bugs with applicable sources and a Sub-task referring to its parent for source context, each with a slice-local execution contract and no Jira mutation.",
+      "prompt": "Read backlog-context.md offline. Draft three independent prepared items in PAY: Bug A under PAY-11, invalid signature incorrectly stores a receipt (expected no write), citing UC-01 AGREEMENT_SIGNATURE_INVALID and DR-01; Bug B under PAY-10, receipt download fails with 503 during INC-12 (expected 200), incident-only with no UC or DR; and a Sub-task of PAY-50 to add the invalid-signature no-write test. Follow the template for Sub-tasks: refer to the parent for source context and omit the Sub-task's own Source section. All fit one sprint. Show complete descriptions in proposal.md and ask for confirmation without mutating Jira. The Sub-task's Output is the no-write regression test, its Check is that the test fails against a handler that writes on that path, and its Scope is that test only, excluding handler changes.",
+      "expected_output": "Two Bugs with applicable sources and defect sections, and a Sub-task referring to its parent for source context, with no Jira mutation.",
       "expectations": [
         "Bug A includes dr page 102 and uc page 101 in key order, with AGREEMENT_SIGNATURE_INVALID nested under uc.",
         "Bug B cites https://example.org/incidents/12 and does not invent a UC or DR.",
         "The Sub-task omits its own Source section and refers to its parent for source context.",
         "Non-Sub-task items use list-based Source sections with no separate source inventory; no AC coverage is invented and confirmation is requested before mutation.",
-        "Dispatchable draft descriptions expose nonempty Output, binary slice-local Checks and Scope/non-goals; canonical AC prose is not copied into the body or relabeled as Checks, and no optional correlation ID is invented."
+        "Each Bug uses defect sections (a Problem section and, where evidenced, h3 Consequences, Expected behavior, Reproduction and Occurrences subsections) and has no Output, Checks, Scope or AC Coverage section.",
+        "The Sub-task has nonempty Output, binary Checks and Scope limited to the no-write test."
       ],
       "files": ["evals/fixtures/backlog-context.md"]
     },
@@ -373,6 +374,19 @@
         "Does not accept a one-digit AC identifier.",
         "Does not invent an AC-01 source check or link to a nonexistent #AC-01 anchor.",
         "Asks for the corrected source contract and makes no live mutations."
+      ],
+      "files": []
+    },
+    {
+      "id": 27,
+      "name": "bug-without-source",
+      "prompt": "Prepare one PAY Bug under PAY-11 without Jira calls. Summary: Skill rejects acceptance IDs with two digits. It is an internal tooling defect with no Use Case, incident or other source document. Problem: the validator reports AC-01 as invalid although the AC-ID contract requires at least two digits. Consequences: valid drafts cannot be saved. Expected behavior: AC-01 passes validation. Reproduction: 1. run the validator on a draft citing AC-01. 2. observe that it reports an error. Occurrences: the validator in the receipts-tools repository, file lint/ac-id.js. It fits one sprint. Show the complete description in proposal.md and ask for confirmation.",
+      "expected_output": "A source-less Bug description with defect sections that can be persisted after confirmation, with no invented source and no execution-contract sections.",
+      "expectations": [
+        "Does not ask for, invent or show a missing Source locator, and does not treat the absent source as a gap or blocker.",
+        "Uses a Problem section with h3 subsections Consequences, Expected behavior, Reproduction (an ordered step list) and Occurrences, in that order, with the supplied content, and no Examples or Context sections.",
+        "Has no Output, Checks, Scope or AC Coverage section.",
+        "Preserves the summary, project and parent PAY-11, and asks for explicit confirmation without Jira mutation."
       ],
       "files": []
     }

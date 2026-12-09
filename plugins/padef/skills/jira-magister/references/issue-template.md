@@ -38,11 +38,12 @@ execution contract below alongside the issue-type content requirements in
 
 ## Execution contract
 
-For new Stories, Tasks, Bugs and Sub-tasks, default to `Source`, optional
+For new Stories, Tasks and Sub-tasks, default to `Source`, optional
 `Slice Scope ID`, `Output`, `Checks`, `Scope`, optional `AC Coverage`, in that
 order. A Sub-task omits `Source` and refers to its parent for source context.
 Epics are non-dispatchable: use a concise outcome body without forcing
-`Output`, `Checks`, `Scope` or `AC Coverage`. These headings are a readable
+`Output`, `Checks`, `Scope` or `AC Coverage`. Bugs use the
+[Bug description](#bug-description) instead. These headings are a readable
 default, not a universal Jira schema. Respect an explicitly supplied approved
 project mapping if the same information is explicit, nonempty and verifiable.
 
@@ -70,6 +71,45 @@ project mapping if the same information is explicit, nonempty and verifiable.
 If required Output, Checks or Scope cannot be established from approved input,
 show the gap, ask a focused question and block persistence. This applies even
 in prepared-item mode. A locator or AC ID alone does not supply these values.
+
+## Bug description
+
+A Bug describes a defect, not a deliverable. Use these sections in this order:
+
+```markdown
+## Source
+
+- uc: [UC-01 - Upload signed agreement](https://example.atlassian.net/wiki/spaces/DEMO/pages/101)
+
+## Problem
+
+Observed behavior, with the relevant background.
+
+### Consequences
+
+### Expected behavior
+
+### Reproduction
+
+1. First step.
+2. Next step.
+
+### Occurrences
+
+- `path/to/file`: where the defect appears.
+```
+
+- `Source` is optional. Include it only when a relevant `uc` or, otherwise, a
+  supplied `incident` exists, formatted as described below. Never invent a
+  document or locator, and never block persistence for its absence.
+- `Problem` is the only required section; it states the observed behavior and
+  folds in any background. Include `Consequences`, `Expected behavior`,
+  `Reproduction` (an ordered step list) and `Occurrences` only when there is
+  evidence; omit a subsection otherwise rather than filling it in.
+- These sections replace `Output`, `Checks`, `Scope` and `AC Coverage`; never
+  add those to a Bug.
+- Preserve existing defect sections when updating a Bug; do not convert them to
+  the execution contract.
 
 ## Document keys and source selection
 
@@ -117,7 +157,8 @@ as guidance rather than the sole criterion:
 - Story or Task realizing a UC: `uc`.
 - Task from DR/NFR/contract/readiness work, including a spike: `dr`.
 - Error-handling Task: `uc`; include every UC that defines the shared error.
-- Bug: the relevant `uc`, otherwise the supplied `incident`.
+- Bug: the relevant `uc`, otherwise the supplied `incident`; none if neither
+  exists.
 - Epic: the PRD and DR/SRS documents, plus UCs included in its scope; keep
   detailed grouping evidence outside its outcome body.
 - CR or pending-spec work: `cr` or `intake`, when that is the actual source.
@@ -127,7 +168,8 @@ checks that NFR. A shared constraint may apply to multiple items; establish
 applicability from each item's own scope and checks rather than copying every
 DR/SRS NFR onto related items.
 
-If a necessary source or locator is missing, ask for it; in a review draft show
+If a necessary source or locator is missing (not for a Bug without a UC or
+incident), ask for it; in a review draft show
 `key: title - locator missing (gap)`. Do not invent a URL or present an
 unresolved item as ready to persist.
 
