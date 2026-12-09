@@ -177,18 +177,18 @@ in `.yarnrc.yml` itself.
 
 ### Runtime hardening
 
-The release job starts Falco monitoring and Bullfrog outbound blocking before
+The release job starts Falco monitoring and CargoWall outbound blocking before
 the release steps. It attempts to stop Falco and write its findings to the job
-summary even when an earlier step fails. Bullfrog's blocked connections also
-appear in the summary.
+summary even when an earlier step fails. CargoWall's blocked connections also
+appear in its summary.
 
 The initial allowlist includes domains for GitHub, npm and GitHub Packages,
 mise and Node.js, Sigstore provenance services, GHCR, Docker Hub, ECR Public,
 Alpine packages, and Falco's Python dependencies. It is not a guarantee that
 every build or publisher will work: custom Nx targets, private registries,
-Docker builds and registry redirects can require other domains. Domain
-wildcards also allow traffic to other services under the matching domain;
-review the allowlist when using sensitive credentials.
+Docker builds and registry redirects can require other domains. CargoWall
+allowlist entries also match their subdomains; review the allowlist when using
+sensitive credentials.
 
 For additional domains, pass `additional-allowed-domains` as a newline-separated
 list in the caller's `with` block. Existing cross-repository callers must also
@@ -196,8 +196,8 @@ grant `actions: read` in their calling job: the Falco report uses the Actions
 jobs API, and a reusable workflow cannot elevate the caller's permissions.
 Without it, cleanup can fail after a publish.
 
-The job uses Ubuntu 26.04, which Bullfrog does not yet list as supported. Sudo
-remains enabled for Docker, so privileged code can bypass egress filtering.
+Sudo remains enabled for Docker and Falco, so privileged code can bypass
+egress filtering.
 
 ### Optional: enable the pull request warning
 
