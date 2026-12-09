@@ -34,15 +34,19 @@ Definition of Ready used by Jira Magister.
    another criterion has failed. Combine all results for the final verdict;
    the script's verdict covers metadata only. Assignees and estimates do not
    affect this gate.
-   Then verify the sources. Before extracting URLs, inspect each entry in the
-   description's `## Source` section: a source-document entry without a URL,
+   Then verify applicable sources. For `Story` and `Task`, `## Source` is
+   required. For a `Bug`, `Sources` is not applicable when the readable
+   description has no `## Source` section; when the section is present, inspect
+   each entry before extracting URLs. A source-document entry without a URL,
    including one marked `locator missing`, fails `Sources` even if other
-   entries have accessible URLs. Extract every URL from the section, nested
-   items included, as a JSON array `[{"url": "..."}]`, and pass it through
-   standard input to `node <skill-directory>/scripts/check-sources.js`. Combine
-   its per-URL results with the missing-URL check; any failure makes `Sources`
-   fail. A script error leaves the criterion unverifiable unless another
-   source failure is already established.
+   entries have accessible URLs. A present section must contain at least one
+   URL. Extract every URL from the section, nested items included, as a JSON
+   array `[{"url": "..."}]`, and pass it through standard input to
+   `node <skill-directory>/scripts/check-sources.js`. Combine its per-URL
+   results with the missing-URL check; any failure makes `Sources` fail. A
+   script error leaves the criterion unverifiable unless another source
+   failure is already established. `Sub-task` has no `Source` section. When
+   the type is unavailable, source applicability is unverifiable.
 4. **Reconcile, report, and stop.** For each issue, derive the verdict from
    its criteria: any failed criterion means `Not ready`; otherwise, any
    unverifiable criterion means `Unable to assess`; otherwise, report `Ready`.
@@ -54,9 +58,13 @@ Definition of Ready used by Jira Magister.
      fails, quote the script's hint.
    - `Type`: the observed type name.
    - `Blockers`: each pending or unverifiable blocker by key and status.
-   - `Output`, `Sources`, `Checks`: the section or URL behind the result. When
-     `Checks` fails, list every item verbatim with `valid` or the reason it is
-     invalid.
+   - `Output`, `Sources`, `Checks`, `Problem`: report every applicable
+     criterion on its own line. Mark non-applicable criteria `N/A` with the
+     reason (for example, `Output: N/A - not applicable to Bugs`, or
+     `Sources: N/A - no Source section in the Bug description`). For `Sources`,
+     include the section or each URL behind the result. When `Checks` fails,
+     list every item verbatim with `valid` or the reason it is invalid. For a
+     Bug, report `Problem` and report `Output` and `Checks` as not applicable.
 
    Keep the assessment read-only: no comments, transitions, field changes, or
    implementation.
@@ -65,35 +73,45 @@ Definition of Ready used by Jira Magister.
 
 An issue is **Ready** if and only if all applicable criteria are verified:
 
-| Criterion       | Required evidence                                                                                                                                                                                    |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Exists          | Jira returned the target issue.                                                                                                                                                                      |
-| Status category | `fields.status.statusCategory.key` equals `new`.                                                                                                                                                     |
-| Type            | `fields.issuetype.name` equals `Story`, `Task`, or `Bug`.                                                                                                                                            |
-| Blockers        | No inward issue link of type `Blocks` has a blocking issue whose status category key differs from `done`.                                                                                            |
-| Output          | The issue description has an `Output` section. Check presence only, not its contents.                                                                                                                |
-| Sources         | For `Story`, `Task`, and `Bug`, the description has a `## Source` section whose URLs are all extracted, at least one exists, and `check-sources.js` passes each (HTTP 2xx).                          |
-| Checks          | For a `Story`, the description has a `Checks` section containing a nonempty list of binary checks. Every item has an ID and a brief description; no particular ID or description format is required. |
+| Criterion       | Required evidence                                                                                                                                                                                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exists          | Jira returned the target issue.                                                                                                                                                                                                                                                             |
+| Status category | `fields.status.statusCategory.key` equals `new`.                                                                                                                                                                                                                                            |
+| Type            | `fields.issuetype.name` equals `Story`, `Task`, or `Bug`.                                                                                                                                                                                                                                   |
+| Blockers        | No inward issue link of type `Blocks` has a blocking issue whose status category key differs from `done`.                                                                                                                                                                                   |
+| Output          | For `Story`, `Task`, and `Sub-task`, the issue description has an `Output` section. Check presence only, not its contents. Not applicable to `Bug`.                                                                                                                                         |
+| Sources         | For `Story` and `Task`, a `## Source` section is required. For `Bug`, `Sources` is not applicable if the readable description has no `## Source` section; if present, it must contain at least one URL and every URL must pass `check-sources.js` (HTTP 2xx). Not applicable to `Sub-task`. |
+| Checks          | For a `Story`, the description has a `Checks` section containing a nonempty list of binary checks. Every item has an ID and a brief description; no particular ID or description format is required. Not applicable to known non-Story types.                                               |
+| Problem         | For a `Bug`, the description has a `## Problem` section with nonempty content. Not applicable to other known types.                                                                                                                                                                         |
 
 **Sources.** A `Sub-task` has no `Source` section; `Sources` is not applicable
-to it. For other types, an absent section, or one with no URL (including an
-item marked `locator missing`), fails the criterion. Any non-2xx response or
-non-http(s) URL fails it; a network error is unverifiable. List each failing or
-unverifiable URL with its HTTP status. An omitted or unreadable description
-makes it unverifiable. `check-sources.js` reaches URLs unauthenticated, so
-private pages fail with 401/403.
+to it. For `Story` and `Task`, an absent section, or one with no URL (including
+an item marked `locator missing`), fails the criterion. For `Bug`, a readable
+description without a `## Source` section makes `Sources` not applicable; a
+present section must contain at least one URL, and any source-document entry
+without a URL fails even when other entries have accessible URLs. Any non-2xx
+response or non-http(s) URL fails it; a network error is unverifiable. List
+each failing or unverifiable URL with its HTTP status. An omitted or unreadable
+description makes applicable content checks unverifiable, including Bug
+`Problem` and whether Bug `Sources` applies. `check-sources.js` reaches URLs
+unauthenticated, so private pages fail with 401/403.
 
-Assess the description as content, not with the script. Recognize section
-headings and lists in Jira's structured description or rendered text; a
-mention of a section name in a paragraph alone is not a section. A binary
-check has an observable yes/no outcome. A paragraph, an empty list, or a list
-with any item missing an ID, a description, or a binary outcome fails the
-`Checks` criterion. Do not impose an ID pattern or judge the completeness of
-the expected output. `Checks` is not applicable to known non-Story types; when
-the type is unavailable, its applicability is unverifiable. An explicitly empty
-description, including a returned `null`, fails `Output` and, for a Story,
-`Checks`. An omitted, inaccessible, or unreadable description makes the
-applicable content checks unverifiable.
+Assess description sections as content, not with the metadata script.
+Recognize section headings and lists in Jira's structured description or
+rendered text; a mention of a section name in a paragraph alone is not a
+section. For `Bug`, require a `## Problem` heading with meaningful, nonempty
+content below it; a heading with only whitespace or an empty list fails. Do not
+require any particular Problem subsection or format. `Output` is not applicable
+to Bugs, and `Checks` is not applicable to known non-Story types; when type
+applicability is unavailable, report it as unverifiable. A binary check has an
+observable yes/no outcome. A paragraph, an empty list, or a list with any item
+missing an ID, a description, or a binary outcome fails the `Checks` criterion.
+Do not impose an ID pattern or judge the completeness of the expected output.
+An explicitly empty description, including a returned `null`, fails `Output`
+for non-Bugs and, for a Story, `Checks`; for a Bug it fails `Problem`, while
+`Sources` is not applicable because no Source section is present. An omitted,
+inaccessible, or unreadable description makes applicable content checks
+unverifiable.
 
 The script evaluates the status category, type, and blockers of a returned issue;
 it does not fetch Jira or establish existence. An empty `issuelinks` array
