@@ -23,7 +23,7 @@ overrides:
   # `<1.10.0`. Do not pin anything else in the family.
   # Rationale: packages/azure-tracing/CONTRIBUTING.md#opentelemetry-overrides
   "@opentelemetry/api": 1.9.1
-  "docusaurus-plugin-llms>minimatch": 11.0.9
+  "docusaurus-plugin-llms>minimatch": 11.0.10
   "mysql2": 3.24.5
   "@docusaurus/core>tinypool": 2.2.0
   "nx>smol-toml": 1.9.0
@@ -125,7 +125,8 @@ trustLockfile: true
 
 minimumReleaseAgeExclude:
   - esbuild@0.24.3 || 0.28.1
-  - minimatch@9.0.6 || 9.0.7 || 11.0.1
+  # Renovate security update: minimatch@11.0.10
+  - minimatch@9.0.6 || 9.0.7 || 11.0.1 || 11.0.10
   - yaml@2.8.3
   - postcss@8.5.10 || 8.5.12 || 8.5.18
   - uuid@11.1.1
