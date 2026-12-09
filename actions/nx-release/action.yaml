@@ -229,7 +229,7 @@ runs:
           if npx nx release publish --projects="$PENDING_PROJECTS" 2>&1 | tee "$PUBLISH_LOG"; then
             break
           fi
-          PENDING_PROJECTS=$(node "$ACTION_PATH/scripts/dist/classify-publish-failures.js" "$PUBLISH_LOG")
+          PENDING_PROJECTS=$(node "$ACTION_PATH/scripts/dist/classify-publish-failures.js" "$PUBLISH_LOG" "$PENDING_PROJECTS")
         done
 
         echo "published=true" >> "$GITHUB_OUTPUT"

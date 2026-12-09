@@ -2,67 +2,45 @@ import { describe, expect, it } from "vitest";
 
 import { classifyPublishFailures } from "../classify-publish-failures.js";
 
-const task = (name: string, output: string) =>
-  `##[group]❌ \u001B[2m> nx run\u001B[22m ${name}:nx-release-publish\n${output}\n##[endgroup]`;
-const conflict = "Failed to publish (status 409 Conflict)";
-
-const log = (...parts: string[]) => parts.join("\n");
-const summary = (failed: string[], notRun: string[] = []) =>
-  log(
-    "Tasks not run because their dependencies failed or --nx-bail=true:",
+const conflict = "Cannot publish over existing version";
+const task = (name: string, symbol: string, output = "") =>
+  `##[group]${symbol} \u001B[2m> nx run\u001B[22m ${name}:nx-release-publish\n${output}\n##[endgroup]`;
+const notRun = (...names: string[]) =>
+  [
+    "Tasks not run because their dependencies failed:",
     "",
-    ...notRun.map((t) => `- ${t}:nx-release-publish`),
-    "",
-    "Failed tasks:",
-    "",
-    ...failed.map((t) => `- ${t}:nx-release-publish`),
-    "",
-  );
+    ...names.map((n) => `- ${n}:nx-release-publish`),
+  ].join("\n");
+const run = (log: string[], projects: string[]) =>
+  classifyPublishFailures(log.join("\n"), projects);
 
 describe("classifyPublishFailures", () => {
-  it("tolerates 409 conflicts and returns the tasks not run", () => {
-    const report = classifyPublishFailures(
-      log(task("a", conflict), summary(["a"], ["b"])),
-    );
-    expect(report).toEqual({
-      blocking: [],
-      failed: ["a:nx-release-publish"],
-      notRun: ["b"],
-    });
-  });
-
-  it("reports failures that are not conflicts", () => {
-    const report = classifyPublishFailures(
-      log(task("a", conflict), task("c", "denied"), summary(["a", "c"])),
-    );
-    expect(report.blocking).toEqual(["c:nx-release-publish"]);
-  });
-
-  it("reads every summary, one per release group", () => {
-    const report = classifyPublishFailures(
-      log(
-        task("a", conflict),
-        summary(["a"]),
-        task("c", "denied"),
-        summary(["c"]),
+  it("tolerates conflicts and returns the projects to retry", () => {
+    expect(
+      run(
+        [task("a", "❌", conflict), task("b", "✅"), notRun("c")],
+        ["a", "b", "c"],
       ),
-    );
-    expect(report.blocking).toEqual(["c:nx-release-publish"]);
+    ).toEqual({ blocking: [], conflicts: ["a"], retry: ["c"] });
   });
 
-  it("fails closed when log groups are missing", () => {
-    const report = classifyPublishFailures(
-      log(conflict, "denied", summary(["a", "c"])),
-    );
-    expect(report.blocking).toHaveLength(2);
+  it("blocks failures that are not conflicts", () => {
+    expect(
+      run([task("a", "❌", conflict), task("c", "❌", "denied")], ["a", "c"])
+        .blocking,
+    ).toEqual(["c"]);
+  });
+
+  it("blocks projects that left no trace in the log", () => {
+    expect(run([task("a", "❌", conflict)], ["a", "z"]).blocking).toEqual([
+      "z",
+    ]);
   });
 
   it("recognizes the raw group commands emitted by Nx", () => {
-    const raw = task("a", conflict)
+    const raw = task("a", "❌", conflict)
       .replace("##[group]", "::group::")
       .replace("##[endgroup]", "::endgroup::");
-    expect(classifyPublishFailures(log(raw, summary(["a"]))).blocking).toEqual(
-      [],
-    );
+    expect(run([raw], ["a"]).conflicts).toEqual(["a"]);
   });
 });

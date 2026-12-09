@@ -2,40 +2,47 @@ import { readFileSync } from 'fs';
 
 // scripts/classify-publish-failures.ts
 var SUFFIX = ":nx-release-publish";
-var CONFLICT = /status 409 Conflict|Cannot publish over existing version/;
-var section = (lines, heading) => lines.flatMap((line, i) => {
-  if (!line.startsWith(heading)) return [];
-  const items = lines.slice(i + 1).filter((l) => l !== "");
-  const end = items.findIndex((l) => !l.startsWith("- "));
-  return items.slice(0, end < 0 ? void 0 : end).map((l) => l.slice(2));
-});
-function classifyPublishFailures(log) {
+var CONFLICT = /Cannot publish over existing version/;
+function classifyPublishFailures(log, projects) {
   const clean = log.replace(/\u001B\[[0-9;]*m/g, "");
-  const lines = clean.split("\n");
-  const outputs = new Map(
-    clean.split(/^(?:##\[group\]|::group::)/m).map((chunk) => [
-      /> nx run (\S+)/.exec(chunk)?.[1],
-      chunk.split("endgroup")[0]
-    ])
+  const groups = /* @__PURE__ */ new Map();
+  for (const chunk of clean.split(/^(?:##\[group\]|::group::)/m)) {
+    const header = /^(\S+) > nx run (\S+)/.exec(chunk);
+    if (header) {
+      groups.set(header[2], {
+        conflict: CONFLICT.test(chunk.split("endgroup")[0]),
+        ok: header[1] === "\u2705"
+      });
+    }
+  }
+  const notRun = [];
+  let inNotRun = false;
+  for (const line of clean.split("\n")) {
+    if (line.startsWith("Tasks not run because")) inNotRun = true;
+    else if (line.startsWith("- ")) {
+      if (inNotRun) notRun.push(line.slice(2).replace(SUFFIX, ""));
+    } else if (line !== "") inNotRun = false;
+  }
+  const state = (p) => groups.get(p + SUFFIX);
+  const retry = projects.filter((p) => notRun.includes(p));
+  const blocking = projects.filter(
+    (p) => !retry.includes(p) && !state(p)?.ok && !state(p)?.conflict
   );
-  const failed = section(lines, "Failed tasks:");
-  const blocking = failed.filter((t) => !CONFLICT.test(outputs.get(t) ?? ""));
-  const notRun = section(lines, "Tasks not run because").map(
-    (t) => t.replace(SUFFIX, "")
-  );
-  return { blocking, failed, notRun };
+  const conflicts = projects.filter((p) => state(p)?.conflict && !state(p)?.ok);
+  return { blocking, conflicts, retry };
 }
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const { blocking, failed, notRun } = classifyPublishFailures(
-    readFileSync(process.argv[2], "utf8")
+  const { blocking, conflicts, retry } = classifyPublishFailures(
+    readFileSync(process.argv[2], "utf8"),
+    process.argv[3].split(",")
   );
-  if (failed.length === 0 || blocking.length > 0) {
+  if (blocking.length > 0 || conflicts.length === 0) {
     console.error(
-      `::error::Publish failed: ${blocking.join(", ") || "unrecognized failure"}`
+      `::error::Publish failed: ${blocking.join(", ") || "no already-published conflict found"}`
     );
     process.exit(1);
   }
-  console.log(notRun.join(","));
+  console.log(retry.join(","));
 }
 
 export { classifyPublishFailures };
