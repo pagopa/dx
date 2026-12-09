@@ -371,7 +371,7 @@ describe("makeInitCommand options", () => {
     );
     const help = command.helpInformation().replace(/\s+/g, " ");
     expect(help).toContain("GitHub organization that will own the repository");
-    expect(help).toContain("required for organizations");
+    expect(help).toContain("at least one is required");
     expect(help).not.toContain("personal repository owner");
     const spec = extractCliSpec(new Command().addCommand(command), "0.0.0");
     expect(spec.commands[0]?.options).toContainEqual(
