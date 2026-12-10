@@ -135,6 +135,7 @@ describe("makeInitCommand git identity fallback", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("MISE_SHELL", "zsh");
     executedGitCommands = [];
     gitConfigValues = {
       "user.email": undefined,

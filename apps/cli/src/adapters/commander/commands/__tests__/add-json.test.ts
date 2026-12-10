@@ -124,6 +124,7 @@ const parseNdjson = (written: string[]) =>
 describe("add environment command CI errors", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("MISE_SHELL", "zsh");
   });
 
   afterEach(() => {

@@ -3,7 +3,7 @@
  */
 import { Command } from "commander";
 import { okAsync } from "neverthrow";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { mock } from "vitest-mock-extended";
 
 import type { AuthorizationService } from "../../../../domain/authorization.js";
@@ -42,6 +42,7 @@ const guidance = (repoOwner: string, ownership: CodeOwnership) =>
   getOwnershipGuidance({ ownership, repoName: "project", repoOwner });
 
 describe("ownership authorization guidance", () => {
+  beforeAll(() => vi.stubEnv("MISE_SHELL", "zsh"));
   afterEach(() => {
     vi.restoreAllMocks();
     tf.mockReset();
