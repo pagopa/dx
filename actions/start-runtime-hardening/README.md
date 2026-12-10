@@ -22,6 +22,8 @@ CargoWall runs in `enforce` mode with `offline: true`, so it does not contact
 the CodeCargo API, and fails the job if it cannot start (`fail-on-unsupported`,
 `api-failure-mode: fail`). It needs a runner with eBPF support (`CAP_BPF`,
 `CAP_NET_ADMIN`); it was verified on GitHub-hosted `ubuntu-24.04` and
-`ubuntu-26.04`, not on container jobs or self-hosted runners. Sudo remains
-enabled (`sudo-lockdown: false`) for Docker, so privileged code can bypass
-network filtering.
+`ubuntu-26.04`, not on container jobs or self-hosted runners.
+
+By default sudo remains enabled, because Docker and some installers need it, and
+privileged code can bypass network filtering. Set `sudo-lockdown: "true"` in jobs
+that need neither sudo nor Docker to remove it.
