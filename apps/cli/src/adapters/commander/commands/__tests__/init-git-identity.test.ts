@@ -31,7 +31,7 @@ const mocks = vi.hoisted(() => {
   };
 
   return {
-    assertGitHubPackagesAccess: vi.fn(),
+    assertGitHubPackagesRegistryLogin: vi.fn(),
     collectMonorepoPayload: vi.fn(),
     createCommandPresenter: vi.fn(() => presenter),
     execa$: vi.fn(),
@@ -67,7 +67,7 @@ vi.mock("../../../plop/index.js", () => ({
 }));
 vi.mock("../../../execa/terraform.js", () => ({ tf$: mocks.tf$ }));
 vi.mock("../../../github/packages.js", () => ({
-  assertGitHubPackagesAccess: mocks.assertGitHubPackagesAccess,
+  assertGitHubPackagesRegistryLogin: mocks.assertGitHubPackagesRegistryLogin,
 }));
 vi.mock("../../../github/git-auth.js", () => ({
   getGitRemoteUrl: mocks.getGitRemoteUrl,

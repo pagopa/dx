@@ -12,12 +12,12 @@ import type { GitHubAuthFactory } from "../../../../domain/dependencies.js";
 import type { GitHubService } from "../../../../domain/github.js";
 
 const {
-  assertGitHubPackagesAccess,
+  assertGitHubPackagesRegistryLogin,
   collectMonorepoPayload,
   getPlopInstance,
   tf,
 } = vi.hoisted(() => ({
-  assertGitHubPackagesAccess: vi.fn(),
+  assertGitHubPackagesRegistryLogin: vi.fn(),
   collectMonorepoPayload: vi.fn(),
   getPlopInstance: vi.fn(),
   tf: vi.fn(),
@@ -27,7 +27,9 @@ vi.mock("ora", () => ({
   oraPromise: <T>(promise: Promise<T>) => promise,
 }));
 vi.mock("../../../execa/terraform.js", () => ({ tf$: tf }));
-vi.mock("../../../github/packages.js", () => ({ assertGitHubPackagesAccess }));
+vi.mock("../../../github/packages.js", () => ({
+  assertGitHubPackagesRegistryLogin,
+}));
 vi.mock("../../../plop/index.js", () => ({
   collectMonorepoPayload,
   getPlopInstance,
@@ -86,7 +88,7 @@ describe("ownership authorization guidance", () => {
     collectMonorepoPayload.mockImplementation(
       plopModule.collectMonorepoPayload,
     );
-    assertGitHubPackagesAccess.mockResolvedValue(undefined);
+    assertGitHubPackagesRegistryLogin.mockResolvedValue(undefined);
     tf.mockResolvedValueOnce({
       stdout: "Terraform v1.0.0",
     }).mockResolvedValueOnce({

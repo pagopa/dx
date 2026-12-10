@@ -9,67 +9,70 @@ description: Prerequisites and installation options for @pagopa/dx-cli.
 This page collects the prerequisites and installation options for
 `@pagopa/dx-cli`.
 
-## Requirements
+## Required tools
 
 The following tools must be installed on your machine:
 
-| Tool                                                                                                        | Version                                       |
-| ----------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| [Node.js](https://nodejs.org/)                                                                              | **>= 22.0.0**                                 |
-| [Terraform](https://developer.hashicorp.com/terraform/install) or [tfenv](https://github.com/tfutils/tfenv) | latest                                        |
-| [mise](https://mise.jdx.dev/installing-mise.html)                                                           | latest                                        |
-| [GitHub CLI](https://cli.github.com/)                                                                       | latest                                        |
-| [Azure CLI](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli)                                  | latest (required for Azure environments only) |
+| Tool                                                                       | Version        |
+| -------------------------------------------------------------------------- | -------------- |
+| [Node.js](https://nodejs.org/)                                             | **>= 22.0.0**  |
+| [pnpm](https://pnpm.io/installation)                                       | **>= 12.0.0**  |
+| [mise](https://mise.jdx.dev/installing-mise.html)                          | latest         |
+| [GitHub CLI](https://cli.github.com/)                                      | **>= 2.102.0** |
+| [Azure CLI](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli) | **>= 2.90.0**  |
 
-`dx init` checks for mise before scaffolding the repository, then uses it to
-lock and install the generated toolchain before installing the workspace
-dependencies.
+### Installing mise
 
-:::info[GitHub Packages access]
+[mise](https://mise.jdx.dev/) is a tool version manager: it installs the right
+versions of the tools a project needs (Node.js, Terraform, and more). DX uses it
+to provision the toolchain of generated repositories.
 
-Generated repositories depend on the DX Nx plugins, which are published to
-GitHub Packages. The GitHub token used by the CLI must include the
-`read:packages` scope: if you authenticated with the GitHub CLI, add it with:
+1. [Install mise](https://mise.jdx.dev/installing-mise.html).
+2. [Activate it in your shell](https://mise.jdx.dev/getting-started.html#activate-mise),
+   so the installed tools are available on your `PATH`.
+
+### Login to GitHub via the GitHub CLI
+
+Log in with the GitHub CLI, requesting the `read:packages` scope:
+
+```bash
+gh auth login --scopes read:packages
+```
+
+If you are already logged in, add the scope with:
 
 ```bash
 gh auth refresh --scopes read:packages
 ```
 
-Alternatively, set `GH_TOKEN` or `GITHUB_TOKEN` to a personal access token that
-includes the `read:packages` scope.
+### Login to pnpm
 
-`dx init` verifies the token against GitHub Packages before scaffolding, so a
-missing scope fails before anything is generated instead of halfway through the
-bootstrap.
-
-`dx init` stores the resolved token in a git-ignored `.npmrc` inside the
-generated repository, so later local installs keep working.
-
-:::
-
-Before running any command that interacts with GitHub or a cloud provider,
-ensure you are logged in:
+Generated repositories depend on DX packages published to GitHub Packages.
+To check whether you are already logged in to the registry, run:
 
 ```bash
-gh auth login
+pnpm whoami --registry https://npm.pkg.github.com/
 ```
+
+If the check fails, log in with pnpm:
+
+```bash
+pnpm login --registry https://npm.pkg.github.com/
+```
+
+Fill out the login prompts as follows:
+
+- **Username**: your GitHub username
+- **Password**: your GitHub token (obtain it by running `gh auth token`)
+- **Email**: your GitHub email
+
+### Login to Azure
+
+Before running commands that interact with Azure, log in with:
 
 ```bash
 az login
 ```
-
-:::info[GitHub authentication is mandatory]
-
-Every command **except** `--version` and `--help` requires GitHub
-authentication. The CLI resolves credentials in this order: the `GH_TOKEN`
-environment variable, the `GITHUB_TOKEN` environment variable, then the GitHub
-CLI (`gh auth login`). If none is available, the command exits with an error
-asking you to log in.
-
-Telemetry is collected only for members of the `pagopa` GitHub organization;
-everyone else can use the CLI normally with telemetry disabled.
-
-:::
 
 :::warning[Azure session expiry]
 
@@ -80,16 +83,24 @@ with an authentication error, run `az login` again before retrying.
 
 ## Installation
 
-You can invoke the CLI directly via `npx` without installing globally:
+### Install via mise (recommended)
+
+Install the CLI globally with [mise](https://mise.jdx.dev/):
+
+```bash
+mise use -g npm:@pagopa/dx-cli
+```
+
+Then run it with:
+
+```bash
+dx --help
+```
+
+### Use via npx
+
+You can also invoke the CLI without installing it:
 
 ```bash
 npx @pagopa/dx-cli --help
 ```
-
-When installed locally in a monorepo you can also run:
-
-```bash
-pnpm dx --help
-```
-
-> The binary name is `dx`.
