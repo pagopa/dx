@@ -570,7 +570,7 @@ describe("makeInitCommand execution", () => {
     vi.mocked(inquirer.prompt).mockResolvedValue({ confirm: true });
     const terraformError = makeExecaError({
       shortMessage:
-        "Command failed with exit code 1: terraform apply -auto-approve",
+        "Command failed with exit code 1: mise exec -- terraform apply -auto-approve",
       stderr: "Error: repository already exists",
     });
     const repoTerraform = vi.fn((strings: TemplateStringsArray) =>
@@ -593,7 +593,10 @@ describe("makeInitCommand execution", () => {
       "Terraform apply failed while creating the GitHub repository.",
     );
     expect(message).toContain(
-      "Command failed with exit code 1: terraform apply -auto-approve",
+      "Command failed with exit code 1: mise exec -- terraform apply -auto-approve",
+    );
+    expect(repoTerraform.mock.calls[0]?.[0].join("")).toContain(
+      "mise exec -- terraform apply -auto-approve",
     );
     expect(message).toContain("Error: repository already exists");
     expect(message).not.toContain("Failed to create GitHub repository.");

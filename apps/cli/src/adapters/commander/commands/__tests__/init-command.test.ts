@@ -5,7 +5,7 @@
 import { Command } from "commander";
 import { ExecaError } from "execa";
 import { okAsync } from "neverthrow";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mock } from "vitest-mock-extended";
 
 import type { AuthorizationService } from "../../../../domain/authorization.js";
@@ -85,7 +85,7 @@ const makeRoot = (command: Command, outputMessages: string[] = []) => {
 };
 
 describe("makeInitCommand", () => {
-  beforeAll(() => vi.stubEnv("MISE_SHELL", "zsh"));
+  beforeEach(() => vi.stubEnv("MISE_SHELL", "zsh"));
   afterEach(() => {
     vi.restoreAllMocks();
     tfMock.mockReset();

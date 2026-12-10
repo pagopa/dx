@@ -416,7 +416,10 @@ const createRemoteRepositoryWithPresenter =
   }: MonorepoPayload): ResultAsync<Repository, Error> => {
     const repo$ = tf$({ cwd: path.resolve("infra", "repository") });
 
-    const applyRepositoryTerraform = () => repo$`terraform apply -auto-approve`;
+    // Terraform may have been installed by mise in a child process, so it is
+    // not guaranteed to be on this process's PATH.
+    const applyRepositoryTerraform = () =>
+      repo$`mise exec -- terraform apply -auto-approve`;
 
     return trackStep(
       presenter,
