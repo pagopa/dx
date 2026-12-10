@@ -335,6 +335,7 @@ const registerInitCommandHooks = () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("MISE_SHELL", "zsh");
     vi.mocked(inquirer.prompt).mockResolvedValue({ confirm: false });
     mocks.preflightGitHubAuthentication.mockResolvedValue(undefined);
     mocks.getPlopInstance.mockResolvedValue({});
