@@ -1,106 +1,72 @@
 /**
- * Verifies the GitHub Packages pre-flight probe used by `dx init`.
+ * Verifies the GitHub Packages registry login pre-flight used by `dx init`.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  getGitHubPAT: vi.fn(),
+  execa: vi.fn(),
 }));
 
-vi.mock("../../octokit/index.js", () => ({
-  getGitHubPAT: mocks.getGitHubPAT,
+vi.mock("execa", () => ({
+  execa: mocks.execa,
 }));
 
 import {
-  assertGitHubPackagesAccess,
-  GITHUB_PACKAGES_PROBE_PACKAGE,
+  assertGitHubPackagesRegistryLogin,
+  GITHUB_PACKAGES_LOGIN_GUIDE_URL,
   GITHUB_PACKAGES_REGISTRY,
 } from "../packages.js";
-
-const fetchMock = vi.fn();
-
-const responseWithStatus = (status: number): Response =>
-  ({
-    ok: status >= 200 && status < 300,
-    status,
-  }) as Response;
 
 const captureError = async (promise: Promise<void>): Promise<Error> =>
   promise.then(
     () => {
-      throw new Error("Expected the probe to reject");
+      throw new Error("Expected the registry login check to reject");
     },
-    (cause: unknown) => cause as Error,
+    (cause: unknown) => {
+      if (cause instanceof Error) {
+        return cause;
+      }
+
+      throw new Error(`Expected an Error, received ${String(cause)}`);
+    },
   );
 
-describe("assertGitHubPackagesAccess", () => {
+describe("assertGitHubPackagesRegistryLogin", () => {
   beforeEach(() => {
-    mocks.getGitHubPAT.mockReset();
-    mocks.getGitHubPAT.mockResolvedValue("test-token");
-    fetchMock.mockReset();
-    vi.stubGlobal("fetch", fetchMock);
+    mocks.execa.mockReset();
+    mocks.execa.mockResolvedValue({ exitCode: 0 });
   });
 
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+  it("runs pnpm whoami against the GitHub Packages registry", async () => {
+    await expect(assertGitHubPackagesRegistryLogin()).resolves.toBeUndefined();
 
-  it("probes the DX package on GitHub Packages with the resolved token", async () => {
-    fetchMock.mockResolvedValue(responseWithStatus(200));
-
-    await expect(assertGitHubPackagesAccess()).resolves.toBeUndefined();
-
-    expect(fetchMock).toHaveBeenCalledWith(
-      `${GITHUB_PACKAGES_REGISTRY}/${encodeURIComponent(GITHUB_PACKAGES_PROBE_PACKAGE)}`,
-      {
-        headers: {
-          accept: "application/json",
-          authorization: "Bearer test-token",
-        },
-      },
+    expect(mocks.execa).toHaveBeenCalledWith(
+      "pnpm",
+      ["whoami", "--registry", GITHUB_PACKAGES_REGISTRY],
+      { reject: false },
     );
   });
 
-  it.each([401, 403])(
-    "explains the missing read:packages scope on HTTP %i",
-    async (status) => {
-      fetchMock.mockResolvedValue(responseWithStatus(status));
+  it("asks the user to log in when pnpm whoami exits unsuccessfully", async () => {
+    mocks.execa.mockResolvedValue({ exitCode: 1 });
 
-      const error = await captureError(assertGitHubPackagesAccess());
+    const error = await captureError(assertGitHubPackagesRegistryLogin());
 
-      expect(error.message).toContain(
-        "the registry requires the read:packages scope",
-      );
-      expect(error.message).toContain("gh auth refresh --scopes read:packages");
-      expect(error.message).toContain(`HTTP ${status}`);
-    },
-  );
-
-  it("fails with login guidance when no token is available", async () => {
-    mocks.getGitHubPAT.mockResolvedValue(undefined);
-
-    const error = await captureError(assertGitHubPackagesAccess());
-
-    expect(error.message).toContain("gh auth login");
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(error.message).toContain(
+      `pnpm login --registry ${GITHUB_PACKAGES_REGISTRY}`,
+    );
+    expect(error.message).toContain(GITHUB_PACKAGES_LOGIN_GUIDE_URL);
   });
 
-  it("reports unexpected registry responses", async () => {
-    fetchMock.mockResolvedValue(responseWithStatus(500));
+  it("preserves the cause when pnpm cannot be started", async () => {
+    const spawnError = new Error("pnpm was not found");
+    mocks.execa.mockRejectedValue(spawnError);
 
-    const error = await captureError(assertGitHubPackagesAccess());
+    const error = await captureError(assertGitHubPackagesRegistryLogin());
 
-    expect(error.message).toContain("Unexpected response from GitHub Packages");
-    expect(error.message).toContain("HTTP 500");
-  });
-
-  it("preserves the cause when the registry cannot be reached", async () => {
-    const networkError = new TypeError("fetch failed");
-    fetchMock.mockRejectedValue(networkError);
-
-    const error = await captureError(assertGitHubPackagesAccess());
-
-    expect(error.message).toContain("Failed to reach GitHub Packages");
-    expect(error.cause).toBe(networkError);
+    expect(error.message).toContain(
+      "You are not logged in to GitHub Packages.",
+    );
+    expect(error.cause).toBe(spawnError);
   });
 });

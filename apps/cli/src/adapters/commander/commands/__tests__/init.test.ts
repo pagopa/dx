@@ -35,7 +35,7 @@ const mocks = vi.hoisted(() => {
   };
 
   return {
-    assertGitHubPackagesAccess: vi.fn(),
+    assertGitHubPackagesRegistryLogin: vi.fn(),
     collectMonorepoPayload: vi.fn(),
     createCommandPresenter: vi.fn(() => presenter),
     execa$: vi.fn<() => ExecaTemplate>(
@@ -75,7 +75,7 @@ vi.mock("../../../plop/index.js", () => ({
 }));
 vi.mock("../../../execa/terraform.js", () => ({ tf$: mocks.tf$ }));
 vi.mock("../../../github/packages.js", () => ({
-  assertGitHubPackagesAccess: mocks.assertGitHubPackagesAccess,
+  assertGitHubPackagesRegistryLogin: mocks.assertGitHubPackagesRegistryLogin,
 }));
 vi.mock("../../presenters/index.js", () => ({
   createCommandPresenter: mocks.createCommandPresenter,
@@ -489,11 +489,7 @@ describe("makeInitCommand execution", () => {
     await runInitCommand("json");
 
     expect(mocks.trackStepMock).toHaveBeenCalledWith(
-      "Checking GitHub Packages access...",
-      expect.any(Function),
-    );
-    expect(mocks.trackStepMock).toHaveBeenCalledWith(
-      "Checking Terraform installation...",
+      "Checking GitHub Packages registry login...",
       expect.any(Function),
     );
     expect(mocks.trackStepMock).toHaveBeenCalledWith(

@@ -14,14 +14,14 @@ import type { GitHubService } from "../../../../domain/github.js";
 import type { Payload as MonorepoPayload } from "../../../plop/generators/monorepo/index.js";
 
 const {
-  assertGitHubPackagesAccess,
+  assertGitHubPackagesRegistryLogin,
   collectMonorepoPayload,
   execaMock,
   getPlopInstance,
   runMonorepoActions,
   tfMock,
 } = vi.hoisted(() => ({
-  assertGitHubPackagesAccess: vi.fn(),
+  assertGitHubPackagesRegistryLogin: vi.fn(),
   collectMonorepoPayload: vi.fn(),
   execaMock: vi.fn(),
   getPlopInstance: vi.fn(),
@@ -43,7 +43,7 @@ vi.mock("../../../execa/terraform.js", () => ({
   tf$: tfMock,
 }));
 vi.mock("../../../github/packages.js", () => ({
-  assertGitHubPackagesAccess,
+  assertGitHubPackagesRegistryLogin,
 }));
 vi.mock("../../../plop/index.js", () => ({
   collectMonorepoPayload,
