@@ -15,6 +15,10 @@ inputs:
     description: Additional newline-separated domains required by the workload.
     required: false
     default: ""
+  sudo-lockdown:
+    description: Remove sudo for the rest of the job. Enable it only in jobs that need neither sudo nor Docker.
+    required: false
+    default: "false"
 
 runs:
   using: composite
@@ -35,5 +39,5 @@ runs:
         api-failure-mode: fail
         offline: true
         fail-on-unsupported: true
-        sudo-lockdown: false
+        sudo-lockdown: ${{ inputs.sudo-lockdown }}
         allowed-hosts: ${{ steps.domains.outputs.domains }}
