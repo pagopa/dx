@@ -46,6 +46,7 @@ const stepSchema = z.object({
   name: z.string().optional(),
   run: z.string().optional(),
   uses: z.string().optional(),
+  env: z.record(z.string(), z.string()).optional(),
   with: z.record(z.string(), z.union([z.string(), z.boolean()])).optional(),
 });
 
@@ -122,6 +123,17 @@ const requireStepUsing = (steps: readonly Step[], action: string) => {
   return { index, uses: step.uses, with: step.with };
 };
 
+const requireStepRunning = (steps: readonly Step[], command: string) => {
+  const index = steps.findIndex((step) => step.run?.includes(command));
+  const step = steps[index];
+
+  if (!step?.run) {
+    throw new Error(`No step runs ${command}`);
+  }
+
+  return { env: step.env, index, run: step.run };
+};
+
 describe("monorepo generator — Copilot coding agent setup", () => {
   let generatedRoot: string;
   let tmpDir: string;
@@ -162,15 +174,12 @@ describe("monorepo generator — Copilot coding agent setup", () => {
     await cleanupTempDir(tmpDir);
   });
 
-  it("installs the mise toolchain before authenticating to the registry", async () => {
+  it("installs the mise toolchain before installing dependencies", async () => {
     const job = await readSetupJob(generatedRoot);
     const miseStep = requireStepUsing(job.steps, "jdx/mise-action");
-    const registryStep = requireStepUsing(
-      job.steps,
-      "pagopa/dx/actions/setup-npm-registry",
-    );
+    const installStep = requireStepRunning(job.steps, "pnpm install");
 
-    expect(miseStep.index).toBeLessThan(registryStep.index);
+    expect(miseStep.index).toBeLessThan(installStep.index);
     // The scaffold enables mise experimental settings and pins a minimum
     // release age: without these inputs the action refuses the config and the
     // `pnpm` the last step needs is never installed.
@@ -180,12 +189,9 @@ describe("monorepo generator — Copilot coding agent setup", () => {
     });
   });
 
-  it("authenticates with the workflow token, so no secret is configured", async () => {
+  it("authenticates pnpm with the workflow token, so no secret is configured", async () => {
     const job = await readSetupJob(generatedRoot);
-    const registryStep = requireStepUsing(
-      job.steps,
-      "pagopa/dx/actions/setup-npm-registry",
-    );
+    const installStep = requireStepRunning(job.steps, "pnpm install");
     const files = await readGeneratedFiles(generatedRoot, [
       COPILOT_WORKFLOW_PATH,
     ]);
@@ -193,7 +199,9 @@ describe("monorepo generator — Copilot coding agent setup", () => {
     // GitHub Packages wants a token even for public packages. The scaffold
     // reads none, so the credential is the workflow token granted below: no
     // secret to configure, and nothing Copilot would have to receive.
-    expect(registryStep.with?.token).toBe("${{ github.token }}");
+    expect(installStep.env?.PNPM_CONFIG__AUTH).toBe(
+      '{"https://npm.pkg.github.com":{"@":{"authToken":"${{ github.token }}"}}}',
+    );
     expect(files[COPILOT_WORKFLOW_PATH]).not.toContain("secrets.");
   });
 

@@ -39,14 +39,7 @@ jobs:
           experimental: true
           minimum_release_age: 7d
 
-      # GitHub Packages asks for a token even for the public DX plugins this
-      # scaffold installs, so the registry needs one even though nothing here is
-      # private. The workflow token reads every public package, and its
-      # `packages: read` permission is granted above, so no secret is involved.
-      - name: Authenticate to GitHub Packages
-        uses: pagopa/dx/actions/setup-npm-registry@main
-        with:
-          token: $\{{ github.token }}
-
       - name: Install dependencies
+        env:
+          PNPM_CONFIG__AUTH: '{"https://npm.pkg.github.com":{"@":{"authToken":"$\{{ github.token }}"}}}'
         run: pnpm install --frozen-lockfile
