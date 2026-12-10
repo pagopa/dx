@@ -27,7 +27,6 @@ jobs:
     runs-on: ubuntu-26.04
     environment: ${{ inputs.environment }}
     permissions:
-      actions: read
       contents: write
       id-token: write
       packages: write
@@ -90,7 +89,3 @@ jobs:
         with:
           app-slug: ${{ steps.generate-token.outputs.app-slug }}
           github-token: ${{ steps.generate-token.outputs.token }}
-
-      - name: Stop runtime hardening
-        if: ${{ always() }}
-        uses: pagopa/dx/actions/stop-runtime-hardening@runtime-hardening-actions

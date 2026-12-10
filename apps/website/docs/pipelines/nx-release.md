@@ -146,7 +146,6 @@ jobs:
   release:
     name: Nx Release
     permissions:
-      actions: read
       contents: write
       id-token: write
       # The release job installs the repository dependencies and publishes the
@@ -177,27 +176,21 @@ in `.yarnrc.yml` itself.
 
 ### Runtime hardening
 
-The release job starts Falco monitoring and CargoWall outbound blocking before
-the release steps. It attempts to stop Falco and write its findings to the job
-summary even when an earlier step fails. CargoWall's blocked connections also
-appear in its summary.
+The release job starts CargoWall outbound blocking before the release steps.
+Blocked connections appear in the job summary.
 
 The initial allowlist includes domains for GitHub, npm and GitHub Packages,
 mise and Node.js, Sigstore provenance services, GHCR, Docker Hub, ECR Public,
-Alpine packages, and Falco's Python dependencies. It is not a guarantee that
-every build or publisher will work: custom Nx targets, private registries,
-Docker builds and registry redirects can require other domains. CargoWall
-allowlist entries also match their subdomains; review the allowlist when using
-sensitive credentials.
+and Alpine packages. It is not a guarantee that every build or publisher will
+work: custom Nx targets, private registries, Docker builds and registry
+redirects can require other domains. CargoWall allowlist entries also match
+their subdomains; review the allowlist when using sensitive credentials.
 
 For additional domains, pass `additional-allowed-domains` as a newline-separated
-list in the caller's `with` block. Existing cross-repository callers must also
-grant `actions: read` in their calling job: the Falco report uses the Actions
-jobs API, and a reusable workflow cannot elevate the caller's permissions.
-Without it, cleanup can fail after a publish.
+list in the caller's `with` block.
 
-Sudo remains enabled for Docker and Falco, so privileged code can bypass
-egress filtering.
+Sudo remains enabled for Docker, so privileged code can bypass egress
+filtering.
 
 ### Optional: enable the pull request warning
 
@@ -250,7 +243,6 @@ missing or incomplete.
 
 ```yaml
 permissions:
-  actions: read # For the Falco report
   contents: write # To push version bumps, tags, and commits
   id-token: write # For npm provenance (trusted publishing)
   packages: write # To install and publish GitHub Packages
