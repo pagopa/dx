@@ -89,7 +89,7 @@ run "apply_pat_auth_rbac" {
   }
 
   assert {
-    condition     = azurerm_role_assignment.keyvault_containerapp[0].role_definition_name == "Key Vault Secrets User"
+    condition     = azurerm_role_assignment.keyvault_containerapp["github-runner-pat"].role_definition_name == "Key Vault Secrets User"
     error_message = "Role assignment must use Key Vault Secrets User role"
   }
 
@@ -142,7 +142,7 @@ run "apply_github_app_auth" {
   }
 
   assert {
-    condition     = length(azurerm_role_assignment.keyvault_containerapp) == 1
-    error_message = "Key Vault Secrets User role assignment must be created for GitHub App auth"
+    condition     = length(azurerm_role_assignment.keyvault_containerapp) == 4
+    error_message = "A Key Vault Secrets User role assignment must be created for each GitHub App secret"
   }
 }

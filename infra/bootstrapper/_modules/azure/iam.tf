@@ -18,7 +18,7 @@ module "roles_ci" {
       resource_group_name = module.core_values.common_key_vault.resource_group_name
       description         = "Allow dx repo CI to read secrets"
       roles = {
-        secrets = "writer"
+        secrets = "reader"
       }
     }
   ]
