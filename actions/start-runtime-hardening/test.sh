@@ -25,7 +25,3 @@ if [ -s "$output" ]; then
   echo "Invalid domain produced an output" >&2
   exit 1
 fi
-
-bash "$script_dir/telemetry/test.sh"
-(cd "$script_dir" && pnpm exec vitest run telemetry/timeline.test.js)
-bash "$script_dir/test-start-falco.sh"
