@@ -255,8 +255,6 @@ jobs:
 
       - name: Install Node.js dependencies
         shell: bash
-        env:
-          PNPM_CONFIG__AUTH: '{"https://npm.pkg.github.com":{"@":{"authToken":"${{ github.token }}"}}}'
         run: |
           pnpm ci
 
@@ -313,10 +311,6 @@ jobs:
       # Their static checks (lint, test) run in the
       # "code-review-with-environment" job.
       - name: Run code quality checks on affected projects
-        env:
-          # `docker:build` forwards it to the image build as a BuildKit secret,
-          # so Dockerfiles can install packages from GitHub Packages.
-          PNPM_CONFIG__AUTH: '{"https://npm.pkg.github.com":{"@":{"authToken":"${{ github.token }}"}}}'
         run: |
           EXCLUDE=$(pnpm nx show projects --affected --type=app --sep=, -p=tag:terraform)
           pnpm nx affected --exclude=$EXCLUDE -t=build,test,lint,shellcheck,typecheck,docker:build,fmt,validate,trivy,docs -c=ci --outputStyle=static

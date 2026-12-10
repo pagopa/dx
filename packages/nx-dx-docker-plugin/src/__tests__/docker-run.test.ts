@@ -49,7 +49,6 @@ const baseOptions: DockerRunOptions = {
 describe("runDockerCommand", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.unstubAllEnvs();
   });
 
   it("skips publishing in push mode when there are no CI-computed tags", () => {
@@ -92,33 +91,31 @@ describe("runDockerCommand", () => {
     expect(githubSummaryMocks.summarizeDockerPush).not.toHaveBeenCalled();
   });
 
-  it("forwards PNPM_CONFIG__AUTH as an env-sourced BuildKit secret", () => {
-    vi.stubEnv("PNPM_CONFIG__AUTH", '{"https://npm.pkg.github.com":{}}');
+  it("forwards the configured npmrc as a BuildKit file secret", () => {
     dockerImageMocks.computeImageTags.mockReturnValue([]);
     childProcessMocks.execFileSync.mockReturnValue("abc1234\n");
     childProcessMocks.spawnSync.mockReturnValue({ status: 0 });
 
-    runDockerCommand("build", baseOptions, "/workspace");
+    runDockerCommand("build", baseOptions, "/workspace", "/runner/temp/dx-npmrc");
 
     const [, args] = childProcessMocks.spawnSync.mock.calls[0];
     expect(args).toEqual(
       expect.arrayContaining([
         "--secret",
-        "id=PNPM_CONFIG__AUTH,env=PNPM_CONFIG__AUTH",
+        "id=PNPM_NPMRC,src=/runner/temp/dx-npmrc",
       ]),
     );
-    expect(args.join(" ")).not.toContain("npm.pkg.github.com");
+    expect(args.join(" ")).not.toContain("test-token");
   });
 
   it.each([undefined, ""])(
-    "passes no secret when PNPM_CONFIG__AUTH is %j",
+    "passes no secret when NPM_CONFIG_USERCONFIG is %j",
     (value) => {
-      vi.stubEnv("PNPM_CONFIG__AUTH", value);
       dockerImageMocks.computeImageTags.mockReturnValue([]);
       childProcessMocks.execFileSync.mockReturnValue("abc1234\n");
       childProcessMocks.spawnSync.mockReturnValue({ status: 0 });
 
-      runDockerCommand("build", baseOptions, "/workspace");
+      runDockerCommand("build", baseOptions, "/workspace", value);
 
       const [, args] = childProcessMocks.spawnSync.mock.calls[0];
       expect(args).not.toContain("--secret");

@@ -42,11 +42,11 @@ const HONOURED_JOB_SETTINGS = new Set([
 const MAX_TIMEOUT_MINUTES = 59;
 
 const stepSchema = z.object({
+  env: z.record(z.string(), z.string()).optional(),
   id: z.string().optional(),
   name: z.string().optional(),
   run: z.string().optional(),
   uses: z.string().optional(),
-  env: z.record(z.string(), z.string()).optional(),
   with: z.record(z.string(), z.union([z.string(), z.boolean()])).optional(),
 });
 
@@ -195,13 +195,16 @@ describe("monorepo generator — Copilot coding agent setup", () => {
     const files = await readGeneratedFiles(generatedRoot, [
       COPILOT_WORKFLOW_PATH,
     ]);
+    const registryStep = requireStepUsing(
+      job.steps,
+      "pagopa/dx/actions/setup-npm-registry",
+    );
 
     // GitHub Packages wants a token even for public packages. The scaffold
     // reads none, so the credential is the workflow token granted below: no
     // secret to configure, and nothing Copilot would have to receive.
-    expect(installStep.env?.PNPM_CONFIG__AUTH).toBe(
-      '{"https://npm.pkg.github.com":{"@":{"authToken":"${{ github.token }}"}}}',
-    );
+    expect(registryStep.with?.token).toBe("${{ github.token }}");
+    expect(installStep.env).toBeUndefined();
     expect(files[COPILOT_WORKFLOW_PATH]).not.toContain("secrets.");
   });
 

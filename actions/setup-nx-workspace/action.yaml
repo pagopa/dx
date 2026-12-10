@@ -8,12 +8,14 @@ inputs:
 
 runs:
   using: "composite"
-
   steps:
+    - name: Setup npm registry
+      uses: pagopa/dx/actions/setup-npm-registry@main
+      with:
+        token: ${{ inputs.github-token }}
+
     - name: Install root Node.js dependencies
       shell: bash
-      env:
-        PNPM_CONFIG__AUTH: '{"https://npm.pkg.github.com":{"@":{"authToken":"${{ inputs.github-token }}"}}}'
       run: |
         pnpm --filter '{.}...' ci
 

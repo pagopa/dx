@@ -39,7 +39,10 @@ jobs:
           experimental: true
           minimum_release_age: 7d
 
+      - name: Authenticate to GitHub Packages
+        uses: pagopa/dx/actions/setup-npm-registry@main
+        with:
+          token: $\{{ github.token }}
+
       - name: Install dependencies
-        env:
-          PNPM_CONFIG__AUTH: '{"https://npm.pkg.github.com":{"@":{"authToken":"$\{{ github.token }}"}}}'
         run: pnpm install --frozen-lockfile

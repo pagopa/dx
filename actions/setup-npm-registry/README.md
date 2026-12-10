@@ -1,10 +1,7 @@
 # Setup npm registry GitHub Action
 
-**Legacy compatibility:** This action is kept for existing workflows that
-support multiple package managers (npm, pnpm, and Yarn Classic) or invoke npm
-while publishing. For pnpm-only workflows, set `PNPM_CONFIG__AUTH` directly on
-the steps that need GitHub Packages access. Yarn Berry requires separate
-configuration, as described below.
+This action configures npm and pnpm workflows to access GitHub Packages.
+Yarn Berry requires separate configuration, as described below.
 
 This GitHub Action authenticates npm and pnpm to the GitHub Packages registry that hosts DX packages, so that dependencies referenced with pnpm's `gh:` alias (for example `gh:pagopa/dx/...`) can be installed.
 

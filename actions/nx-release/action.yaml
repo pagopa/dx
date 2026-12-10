@@ -177,10 +177,6 @@ runs:
       shell: bash
       env:
         NPM_CONFIG_PROVENANCE: true
-        # Docker images are built during publish: @pagopa/nx-docker forwards
-        # this to BuildKit as a secret, so Dockerfiles can install packages
-        # from GitHub Packages. npm keeps using the npmrc set up above.
-        PNPM_CONFIG__AUTH: '{"https://npm.pkg.github.com":{"@":{"authToken":"${{ github.token }}"}}}'
         # GitHub App token authenticates gh/Octokit for PR and release operations.
         GH_TOKEN: ${{ inputs.github-token }}
         ACTION_PATH: ${{ github.action_path }}
