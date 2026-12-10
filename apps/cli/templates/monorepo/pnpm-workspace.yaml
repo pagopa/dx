@@ -3,8 +3,9 @@ packages:
   - apps/*
 
 linkWorkspacePackages: true
-packageImportMethod: "clone-or-copy"
+minimumReleaseAge: 4320
 cleanupUnusedCatalogs: true
+trustLockfile: true
 
 allowBuilds:
   nx: true
