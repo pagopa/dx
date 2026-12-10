@@ -1,8 +1,23 @@
 // Verifies that the source URLs of a Jira issue exist for the assess-jira-implementation-readiness skill.
+// Anonymous HTTP checks run here; private sources of services with a supported
+// connector are returned as "connector" results for the agent to verify.
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import {
+  hidesPrivateResources,
+  identifySupportedService,
+} from "./source-services.js";
+
 export const REQUEST_TIMEOUT_MS = 10_000;
+
+const LOGIN_HOSTS = new Set([
+  "accounts.google.com",
+  "id.atlassian.com",
+  "login.microsoftonline.com",
+]);
+const LOGIN_PATH =
+  /(^|[/_-])(log-?in|sign-?in|sign_in|sso|oauth2?|authorize)([/_.-]|$)/i;
 
 function normalize(url) {
   if (typeof url !== "string") {
@@ -29,6 +44,49 @@ async function request(fetchImpl, url, method) {
   });
 }
 
+// A redirect that lands on a sign-in page means the resource requires
+// authentication; the 2xx of the login page says nothing about the resource.
+function isLoginRedirect(response) {
+  if (!response.redirected || typeof response.url !== "string") {
+    return false;
+  }
+  try {
+    const target = new URL(response.url);
+    return (
+      LOGIN_HOSTS.has(target.hostname.toLowerCase()) ||
+      LOGIN_PATH.test(target.pathname)
+    );
+  } catch {
+    return false;
+  }
+}
+
+function classify(url, response) {
+  const loginRedirect = isLoginRedirect(response);
+  const restricted =
+    loginRedirect || response.status === 401 || response.status === 403;
+  const base = loginRedirect
+    ? { url, status: response.status, login_redirect: true }
+    : { url, status: response.status };
+  if (response.ok && !loginRedirect) {
+    return { ...base, result: "pass" };
+  }
+  const supported = identifySupportedService(url);
+  if (
+    supported &&
+    (restricted ||
+      (response.status === 404 && hidesPrivateResources(supported.service)))
+  ) {
+    return { ...base, result: "connector", ...supported };
+  }
+  if (restricted) {
+    // Without a supported connector a private resource cannot be read, so the
+    // link is accepted while its access stays explicitly unverified.
+    return { ...base, result: "pass", access: "restricted" };
+  }
+  return { ...base, result: "fail" };
+}
+
 async function checkUrl(url, fetchImpl) {
   try {
     let response = await request(fetchImpl, url, "HEAD");
@@ -36,11 +94,7 @@ async function checkUrl(url, fetchImpl) {
     if (!response.ok) {
       response = await request(fetchImpl, url, "GET");
     }
-    return {
-      url,
-      result: response.ok ? "pass" : "fail",
-      status: response.status,
-    };
+    return classify(url, response);
   } catch (error) {
     // A network failure does not prove the document is missing.
     return { url, result: "unverifiable", status: null, reason: error.message };
@@ -71,9 +125,11 @@ export async function checkSources(sources, fetchImpl = fetch) {
   const outcomes = results.map(({ result }) => result);
 
   return {
+    // Connector results stay pending until the agent verifies them, so they
+    // never yield Ready on their own.
     verdict: outcomes.includes("fail")
       ? "Not ready"
-      : outcomes.includes("unverifiable")
+      : outcomes.includes("unverifiable") || outcomes.includes("connector")
         ? "Unable to assess"
         : "Ready",
     sources: results,

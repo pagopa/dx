@@ -42,11 +42,13 @@ Definition of Ready used by Jira Magister.
    entries have accessible URLs. A present section must contain at least one
    URL. Extract every URL from the section, nested items included, as a JSON
    array `[{"url": "..."}]`, and pass it through standard input to
-   `node <skill-directory>/scripts/check-sources.js`. Combine its per-URL
-   results with the missing-URL check; any failure makes `Sources` fail. A
-   script error leaves the criterion unverifiable unless another source
-   failure is already established. `Sub-task` has no `Source` section. When
-   the type is unavailable, source applicability is unverifiable.
+   `node <skill-directory>/scripts/check-sources.js`. Resolve
+   every `connector` result as described in [Private sources](#private-sources),
+   then combine the per-URL results with the missing-URL check; any failure
+   makes `Sources` fail. A script error leaves the criterion unverifiable
+   unless another source failure is already established. `Sub-task` has no
+   `Source` section. When the type is unavailable, source applicability is
+   unverifiable.
 4. **Reconcile, report, and stop.** For each issue, derive the verdict from
    its criteria: any failed criterion means `Not ready`; otherwise, any
    unverifiable criterion means `Unable to assess`; otherwise, report `Ready`.
@@ -62,39 +64,42 @@ Definition of Ready used by Jira Magister.
      criterion on its own line. Mark non-applicable criteria `N/A` with the
      reason (for example, `Output: N/A - not applicable to Bugs`, or
      `Sources: N/A - no Source section in the Bug description`). For `Sources`,
-     include the section or each URL behind the result. When `Checks` fails,
+     include the section or each URL behind the result. Name the connector tool
+     that verified each private source, and mark every `access: "restricted"`
+     source as accepted with access not verified. When `Checks` fails,
      list every item verbatim with `valid` or the reason it is invalid. For a
      Bug, report `Problem` and report `Output` and `Checks` as not applicable.
 
    Keep the assessment read-only: no comments, transitions, field changes, or
-   implementation.
+   implementation. Installing a connector at the user's request does not
+   change Jira.
 
 ## Gate and verdicts
 
 An issue is **Ready** if and only if all applicable criteria are verified:
 
-| Criterion       | Required evidence                                                                                                                                                                                                                                                                           |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Exists          | Jira returned the target issue.                                                                                                                                                                                                                                                             |
-| Status category | `fields.status.statusCategory.key` equals `new`.                                                                                                                                                                                                                                            |
-| Type            | `fields.issuetype.name` equals `Story`, `Task`, or `Bug`.                                                                                                                                                                                                                                   |
-| Blockers        | No inward issue link of type `Blocks` has a blocking issue whose status category key differs from `done`.                                                                                                                                                                                   |
-| Output          | For `Story`, `Task`, and `Sub-task`, the issue description has an `Output` section. Check presence only, not its contents. Not applicable to `Bug`.                                                                                                                                         |
-| Sources         | For `Story` and `Task`, a `## Source` section is required. For `Bug`, `Sources` is not applicable if the readable description has no `## Source` section; if present, it must contain at least one URL and every URL must pass `check-sources.js` (HTTP 2xx). Not applicable to `Sub-task`. |
-| Checks          | For a `Story`, the description has a `Checks` section containing a nonempty list of binary checks. Every item has an ID and a brief description; no particular ID or description format is required. Not applicable to known non-Story types.                                               |
-| Problem         | For a `Bug`, the description has a `## Problem` section with nonempty content. Not applicable to other known types.                                                                                                                                                                         |
+| Criterion       | Required evidence                                                                                                                                                                                                                                                                                                                              |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exists          | Jira returned the target issue.                                                                                                                                                                                                                                                                                                                |
+| Status category | `fields.status.statusCategory.key` equals `new`.                                                                                                                                                                                                                                                                                               |
+| Type            | `fields.issuetype.name` equals `Story`, `Task`, or `Bug`.                                                                                                                                                                                                                                                                                      |
+| Blockers        | No inward issue link of type `Blocks` has a blocking issue whose status category key differs from `done`.                                                                                                                                                                                                                                      |
+| Output          | For `Story`, `Task`, and `Sub-task`, the issue description has an `Output` section. Check presence only, not its contents. Not applicable to `Bug`.                                                                                                                                                                                            |
+| Sources         | For `Story` and `Task`, a `## Source` section is required. For `Bug`, `Sources` is not applicable if the readable description has no `## Source` section. A present section must contain at least one URL, and every URL must pass the HTTP or connector check described in [Private sources](#private-sources). Not applicable to `Sub-task`. |
+| Checks          | For a `Story`, the description has a `Checks` section containing a nonempty list of binary checks. Every item has an ID and a brief description; no particular ID or description format is required. Not applicable to known non-Story types.                                                                                                  |
+| Problem         | For a `Bug`, the description has a `## Problem` section with nonempty content. Not applicable to other known types.                                                                                                                                                                                                                            |
 
 **Sources.** A `Sub-task` has no `Source` section; `Sources` is not applicable
 to it. For `Story` and `Task`, an absent section, or one with no URL (including
 an item marked `locator missing`), fails the criterion. For `Bug`, a readable
 description without a `## Source` section makes `Sources` not applicable; a
 present section must contain at least one URL, and any source-document entry
-without a URL fails even when other entries have accessible URLs. Any non-2xx
-response or non-http(s) URL fails it; a network error is unverifiable. List
-each failing or unverifiable URL with its HTTP status. An omitted or unreadable
-description makes applicable content checks unverifiable, including Bug
-`Problem` and whether Bug `Sources` applies. `check-sources.js` reaches URLs
-unauthenticated, so private pages fail with 401/403.
+without a URL fails even when other entries have accessible URLs. A non-http(s)
+URL or a non-2xx response not handled by [Private sources](#private-sources)
+fails it; a network error is unverifiable. List each failing or unverifiable URL
+with its HTTP status when available. An omitted or unreadable description makes
+applicable content checks unverifiable, including Bug `Problem` and whether Bug
+`Sources` applies.
 
 Assess description sections as content, not with the metadata script.
 Recognize section headings and lists in Jira's structured description or
@@ -136,3 +141,52 @@ evidence is unavailable. Report missing fields or the integration error
 explicitly. Authentication, permission, connection, or tool failures do not
 prove nonexistence. A "not found or no permission" response is ambiguous, so
 report existence as unverifiable rather than claiming the issue is missing.
+
+## Private sources
+
+`check-sources.js` reaches URLs unauthenticated. It treats HTTP 401, 403, and a
+redirect to a sign-in page as an access denial, never as a 2xx pass. Its
+per-URL `result` is one of:
+
+- `pass`: reachable anonymously, or, with `access: "restricted"`, an access
+  denial from a service without a supported connector. Such a link is accepted;
+  report that its access was not verified.
+- `fail` or `unverifiable`: as described above.
+- `connector`: an access denial from a service with a supported connector, or
+  a GitHub 404, since GitHub answers 404 to anonymous requests for private
+  repositories. The result names the `service` and, when recognized, the exact
+  `resource` identifiers. Its anonymous status proves nothing on its own.
+
+Supported connectors and their exact readers:
+
+| `service`   | `resource.type`                               | Exact reader                                                                                                      |
+| ----------- | --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `atlassian` | `jira-issue`, `confluence-page`               | Atlassian MCP on the URL's site: read the issue by key, or the Confluence page by ID.                             |
+| `slack`     | `list-record`, `list`                         | Slack MCP `slack_read_list` with `list_id`; page with `next_cursor` until a row's `Record ID` equals `record_id`. |
+| `slack`     | `message`, `canvas`, `file`                   | Slack MCP: read the thread by `channel_id` and `message_ts`, or the file or canvas by `file_id`.                  |
+| `github`    | `repository`, `file`, `issue`, `pull-request` | GitHub MCP: read the repository, the file at `ref_and_path` (split ref and path), or the issue or pull request.   |
+
+Google Workspace, Fellow, and every other service have no supported connector.
+
+Resolve each `connector` result:
+
+1. **Connector available.** Read the exact resource with its reader. A search
+   by title or keyword does not verify a link. Classify the outcome:
+   - The exact resource was read: `pass`.
+   - The reader confirms the resource does not exist, distinctly from an
+     access error (for example a Slack list read in full without the record):
+     `fail`.
+   - Authentication, permission, or tool errors, or an outcome that cannot
+     tell absence from lack of access (such as `list_not_found`), are
+     `unverifiable`; report the error.
+   - A recognized service without `resource` identifiers, or a resource type
+     without an exact reader, is `unverifiable`.
+2. **Connector not available.** Ask the user whether to install that service's
+   MCP server so the source can be verified, once per missing service in each
+   assessment; never reuse an earlier answer. On acceptance, help install it
+   through the host's connector or plugin mechanism, then apply step 1; if it
+   is still unavailable, the source is `unverifiable`. On refusal, treat the
+   service as one without a supported connector: an access denial (HTTP 401,
+   403, or a sign-in redirect) is `pass` with access not verified. A GitHub
+   404 is `unverifiable`, since it cannot tell a missing resource from a
+   private one.
