@@ -153,10 +153,7 @@ export const runDockerCommand = (
     // BuildKit reads the file as a secret, so the token never appears on the
     // command line or in an image layer. Dockerfiles opt in by mounting the
     // secret at the npmrc path used for the install.
-    dockerArgs.push(
-      "--secret",
-      `id=PNPM_NPMRC,src=${npmConfigUserconfig}`,
-    );
+    dockerArgs.push("--secret", `id=PNPM_NPMRC,src=${npmConfigUserconfig}`);
   }
 
   if (mode === "push") {

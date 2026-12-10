@@ -96,7 +96,12 @@ describe("runDockerCommand", () => {
     childProcessMocks.execFileSync.mockReturnValue("abc1234\n");
     childProcessMocks.spawnSync.mockReturnValue({ status: 0 });
 
-    runDockerCommand("build", baseOptions, "/workspace", "/runner/temp/dx-npmrc");
+    runDockerCommand(
+      "build",
+      baseOptions,
+      "/workspace",
+      "/runner/temp/dx-npmrc",
+    );
 
     const [, args] = childProcessMocks.spawnSync.mock.calls[0];
     expect(args).toEqual(
