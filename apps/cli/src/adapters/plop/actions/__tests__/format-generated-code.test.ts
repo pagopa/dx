@@ -55,6 +55,12 @@ describe("formatGeneratedCode", () => {
     ]);
   });
 
+  it("runs the formatting in the given repository directory", async () => {
+    await formatGeneratedCode("/work/my-repo");
+
+    expect(mocks.execa$).toHaveBeenCalledWith({ cwd: "/work/my-repo" });
+  });
+
   it("does not abort the generation when the formatting fails", async () => {
     mocks.execa$.mockReturnValue(() =>
       Promise.reject(new Error("mise: command not found")),

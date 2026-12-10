@@ -17,10 +17,13 @@
 import { getLogger } from "@logtape/logtape";
 import { $ as execa$ } from "execa";
 import { type NodePlopAPI } from "node-plop";
+import path from "node:path";
 
-export const formatGeneratedCode = async (): Promise<void> => {
+export const formatGeneratedCode = async (
+  cwd: string = process.cwd(),
+): Promise<void> => {
   const logger = getLogger(["gen", "env"]);
-  const $ = execa$({});
+  const $ = execa$({ cwd });
 
   try {
     await $`mise exec -- pnpm exec nx format:write --all`;
@@ -34,8 +37,12 @@ export const formatGeneratedCode = async (): Promise<void> => {
 };
 
 export const setFormatGeneratedCodeAction = (plop: NodePlopAPI): void => {
-  plop.setActionType("formatGeneratedCode", async () => {
-    await formatGeneratedCode();
+  plop.setActionType("formatGeneratedCode", async (data) => {
+    // The monorepo generator runs from the parent directory of the new
+    // repository, while environments run from the repository itself.
+    const repoName =
+      typeof data.repoName === "string" ? data.repoName : undefined;
+    await formatGeneratedCode(repoName ? path.resolve(repoName) : undefined);
     return "Generated files formatted";
   });
 };

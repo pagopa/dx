@@ -177,7 +177,10 @@ const runEnvironmentGenerator = async ({
   const tmpDir =
     workspacePath ?? (await fs.mkdtemp(path.join(os.tmpdir(), tmpDirPrefix)));
   process.chdir(tmpDir);
-  await fs.writeFile(path.join(tmpDir, ".terraform-version"), "1.17.1\n");
+  await fs.writeFile(
+    path.join(tmpDir, "mise.toml"),
+    '[tools]\nterraform = "1.17.1"\n',
+  );
   await fs.mkdir(path.join(tmpDir, "infra", "repository"), {
     recursive: true,
   });
@@ -801,10 +804,10 @@ describe("environment generator — file generation (no init)", () => {
     expect(generatedContent).not.toContain("github_environment_prefix_enabled");
   });
 
-  it("uses the repository Terraform version for generated roots", async () => {
+  it("uses the Terraform version pinned in mise.toml for generated roots", async () => {
     await withGeneratedEnvironment(
       {
-        files: { ".terraform-version": "1.16.0\n" },
+        files: { "mise.toml": '[tools]\nterraform = { version = "1.16.0" }\n' },
         generateCore: true,
         mockCloudAccountService: createMockCloudAccountService(
           mockTerraformBackend,

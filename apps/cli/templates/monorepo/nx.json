@@ -9,22 +9,28 @@
         },
         "dependsOn": ["^build"],
         "options": {
-          "args": "--fix"
+          "fix": true
         },
         "configurations": {
           "ci": {
-            "args": ""
+            "fix": false
           }
         }
       }
     ],
-    "test": {
-      "configurations": {
-        "ci": {
-          "coverage": true
+    "test": [
+      {
+        "filter": {
+          "plugin": "@nx/vitest"
+        },
+        "dependsOn": ["^build"],
+        "configurations": {
+          "ci": {
+            "coverage": true
+          }
         }
       }
-    }
+    ]
   },
   "release": {
     "versionPlans": true,
@@ -63,7 +69,8 @@
       "plugin": "@nx/oxlint",
       "options": {
         "targetName": "lint"
-      }
+      },
+      "include": ["apps/**", "packages/**"]
     },
     {
       "plugin": "@nx/js/typescript",
@@ -76,7 +83,8 @@
           "buildDepsName": "build-deps",
           "watchDepsName": "watch-deps"
         }
-      }
+      },
+      "include": ["apps/**", "packages/**"]
     },
     {
       "plugin": "@pagopa/nx-terraform",

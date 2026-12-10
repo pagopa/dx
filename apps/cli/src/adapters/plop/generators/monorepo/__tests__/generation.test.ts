@@ -27,16 +27,11 @@ import { Payload, PLOP_MONOREPO_GENERATOR_NAME } from "../index.js";
  * call external services (GitHub API, Node.js releases, shell commands).
  */
 const registerStubActions = (plop: NodePlopAPI) => {
-  plop.setActionType("getNodeVersion", async (data) => {
-    data.nodeVersion = "24.22.0";
-    return "Fetched latest version: 24.22.0";
-  });
-  plop.setActionType("fetchGithubRelease", async (data, ctx) => {
-    const resultKey = (ctx as Record<string, unknown>).resultKey as string;
-    data[resultKey] = "1.11.0";
-    return `Fetched latest version: 1.11.0`;
-  });
-  plop.setActionType("setupPnpm", async () => "Monorepo bootstrapped");
+  plop.setActionType(
+    "setupWorkspaceTools",
+    async () => "Workspace tools installed",
+  );
+  plop.setActionType("formatGeneratedCode", async () => "Formatted");
 };
 
 const registerMiseToolchainConfigurationTest = (
@@ -51,20 +46,12 @@ const registerMiseToolchainConfigurationTest = (
       path.join(generatedRoot, "mise.toml"),
       "utf-8",
     );
-    expect(miseConfig).toContain('github-cli = { version = "latest" }');
-    expect(miseConfig).toContain('terraform-docs = "0.24"');
-    expect(miseConfig).toContain('tflint = "0.63"');
-    expect(miseConfig).toContain('trivy = "0.74"');
-    expect(miseConfig).toContain(
-      'idiomatic_version_file_enable_tools = ["node", "pnpm", "python", "terraform"]',
-    );
     expect(miseConfig).toContain(
       'TFLINT_PLUGIN_DIR = "{{config_root}}/.tflint.d/plugins"',
     );
     expect(miseConfig).toContain('run = "tflint --init"');
-    expect(miseConfig).toContain(
-      'minimum_release_age_excludes = ["copilot", "github-cli"]',
-    );
+    // Tool versions are pinned by `mise use` during the bootstrap.
+    expect(miseConfig).not.toContain("[tools]");
     for (const removedTool of [
       "acli",
       "act",
@@ -252,15 +239,6 @@ describe("monorepo generator — file generation", () => {
     () => tmpDir,
     payload,
   );
-
-  it("propagates action outputs into generated version files", async () => {
-    const generatedFiles = await readGeneratedFiles(
-      path.join(tmpDir, payload.repoName),
-      [".node-version", ".terraform-version"],
-    );
-
-    expect(generatedFiles).toMatchSnapshot();
-  });
 
   it("allows the nx build script with the setting pnpm honours", async () => {
     const generatedFiles = await readGeneratedFiles(
