@@ -28,18 +28,28 @@ type CommandRunner = (
 const defaultCommandRunner: CommandRunner = async (file, arguments_, options) =>
   execa(file, arguments_, options);
 
-const ghAuthStatusSchema = z.object({
+export const ghAuthStatusSchema = z.object({
   hosts: z.object({
     "github.com": z
       .array(
         z.object({
-          active: z.boolean().optional(),
+          active: z.boolean(),
+          error: z.string().optional(),
           scopes: z.union([z.string(), z.array(z.string())]).optional(),
+          state: z.enum(["success", "error", "timeout"]),
+          tokenSource: z.string(),
         }),
       )
       .optional(),
   }),
 });
+
+export type GitHubAuthStatus = z.infer<typeof ghAuthStatusSchema>;
+
+const commandError = (message: string, result: CommandResult): Error =>
+  new Error([message, result.stderr.trim()].filter(Boolean).join("\n"), {
+    cause: result,
+  });
 
 export const resolveGitProtocol = async (
   runner: CommandRunner = defaultCommandRunner,
@@ -57,23 +67,42 @@ export const resolveGitProtocol = async (
   return result.stdout.trim() === "ssh" ? "ssh" : "https";
 };
 
-export const getGitNetworkArguments = (
+export const getGitNetworkArguments = async (
   protocol: GitProtocol,
   arguments_: readonly string[],
-): readonly string[] =>
-  protocol === "https"
-    ? [
-        "-c",
-        "credential.helper=",
-        "-c",
-        "credential.helper=!gh auth git-credential",
-        ...arguments_,
-      ]
-    : [
-        "-c",
-        "core.sshCommand=ssh -o BatchMode=yes -o ConnectTimeout=10",
-        ...arguments_,
-      ];
+  runner: CommandRunner = defaultCommandRunner,
+): Promise<readonly string[]> => {
+  if (protocol === "https") {
+    return [
+      "-c",
+      "credential.helper=",
+      "-c",
+      "credential.helper=!gh auth git-credential",
+      ...arguments_,
+    ];
+  }
+
+  const result = await runner("git", ["config", "--get", "core.sshCommand"], {
+    reject: false,
+  });
+  if (!result.failed && result.exitCode === 0) {
+    // Explicit commands may use non-OpenSSH clients; leave their options intact.
+    return arguments_;
+  }
+  const isMissingCommand =
+    result.exitCode === 1 &&
+    result.stdout.trim() === "" &&
+    result.stderr.trim() === "";
+  if (!isMissingCommand) {
+    throw commandError("Failed to read Git's core.sshCommand.", result);
+  }
+
+  return [
+    "-c",
+    "core.sshCommand=ssh -o BatchMode=yes -o ConnectTimeout=10",
+    ...arguments_,
+  ];
+};
 
 export const runGitNetworkCommand = async (
   protocol: GitProtocol,
@@ -82,63 +111,61 @@ export const runGitNetworkCommand = async (
 ): Promise<CommandResult> => {
   const result = await runner(
     "git",
-    getGitNetworkArguments(protocol, arguments_),
+    await getGitNetworkArguments(protocol, arguments_, runner),
     {
       reject: false,
     },
   );
   if (result.failed || result.exitCode !== 0) {
-    throw new Error(`Git network command failed: git ${arguments_.join(" ")}`, {
-      cause: result,
-    });
+    throw commandError(
+      `Git network command failed: git ${arguments_.join(" ")}`,
+      result,
+    );
   }
   return result;
 };
 
-export const preflightGitHubAuthentication = async (
-  owner: string,
-  repositoryName: string,
-  protocol: GitProtocol,
-  runner: CommandRunner = defaultCommandRunner,
+const preflightSshAuthentication = async (
+  repository: Repository,
+  runner: CommandRunner,
 ): Promise<void> => {
-  const repository = new Repository(repositoryName, owner);
-  if (protocol === "ssh") {
-    const remote = repository.getRemoteUrl(protocol);
-    const result = await runner(
-      "git",
-      [
-        "-c",
-        "core.sshCommand=ssh -o BatchMode=yes -o ConnectTimeout=10",
-        "ls-remote",
-        "--exit-code",
-        remote,
-        "HEAD",
-      ],
-      { reject: false },
+  const result = await runner(
+    "git",
+    await getGitNetworkArguments(
+      "ssh",
+      ["ls-remote", "--exit-code", repository.getRemoteUrl("ssh"), "HEAD"],
+      runner,
+    ),
+    { reject: false },
+  );
+
+  // Terraform has not created the repository yet, but this response follows SSH authentication.
+  const isMissingRepository =
+    result.exitCode === 128 &&
+    /^ERROR: Repository not found\.\r?$/m.test(result.stderr);
+  if (result.exitCode !== 0 && result.exitCode !== 2 && !isMissingRepository) {
+    throw commandError(
+      "SSH authentication preflight failed. Check your SSH key and GitHub connection, then try again.",
+      result,
     );
-
-    if (result.exitCode !== 0 && result.exitCode !== 2) {
-      throw new Error(
-        "SSH authentication preflight failed. Create and register an SSH key with GitHub, then try again.",
-        { cause: result },
-      );
-    }
-    return;
   }
+};
 
+const readGitHubAuthenticationStatus = async (
+  runner: CommandRunner,
+): Promise<{ result: CommandResult; status: GitHubAuthStatus }> => {
   const versionResult = await runner("gh", ["--version"], { reject: false });
   const version = semverCoerce(versionResult.stdout);
-  // gh 2.81.0 and earlier cannot reliably provide the JSON auth host data
-  // containing OAuth scopes; require the first version with scope support.
+  // gh 2.81.0 introduced JSON auth status with OAuth scopes.
   if (
     versionResult.failed ||
     versionResult.exitCode !== 0 ||
     version === null ||
-    !semverGte(version, "2.81.1")
+    !semverGte(version, "2.81.0")
   ) {
-    throw new Error(
-      "HTTPS preflight requires GitHub CLI greater than 2.81.0. Upgrade `gh` and try again.",
-      { cause: versionResult },
+    throw commandError(
+      "HTTPS preflight requires GitHub CLI 2.81.0 or later. Install or upgrade `gh` and try again.",
+      versionResult,
     );
   }
 
@@ -148,9 +175,9 @@ export const preflightGitHubAuthentication = async (
     { reject: false },
   );
   if (authResult.failed || authResult.exitCode !== 0) {
-    throw new Error(
-      "HTTPS authentication preflight failed. Run `gh auth refresh --scopes workflow` and try again.",
-      { cause: authResult },
+    throw commandError(
+      "HTTPS authentication preflight failed. Check your GitHub authentication and network connection, then try again.",
+      authResult,
     );
   }
 
@@ -170,20 +197,67 @@ export const preflightGitHubAuthentication = async (
     });
   }
 
-  const activeHosts = status.data.hosts["github.com"]?.filter(
-    (host) => host.active !== false,
-  );
-  const hasWorkflowScope = activeHosts?.some((host) => {
-    if (Array.isArray(host.scopes)) {
-      return host.scopes.includes("workflow");
-    }
-    return host.scopes?.split(",").some((scope) => scope.trim() === "workflow");
-  });
+  return { result: authResult, status: status.data };
+};
 
-  if (!hasWorkflowScope) {
-    throw new Error(
-      "HTTPS authentication is missing the `workflow` scope. Run `gh auth refresh --scopes workflow` and try again.",
-      { cause: authResult },
+const authenticationGuidance = (
+  tokenSource: string | undefined,
+  operation: "login" | "refresh",
+): string => {
+  const command =
+    operation === "refresh"
+      ? "gh auth refresh --hostname github.com --scopes workflow"
+      : "gh auth login --hostname github.com";
+  if (tokenSource === "GH_TOKEN" || tokenSource === "GITHUB_TOKEN") {
+    const scope = operation === "refresh" ? " with the `workflow` scope" : "";
+    return `Replace \`${tokenSource}\` with a valid token${scope}, or unset it and run \`${command}\`.`;
+  }
+  return `Run \`${command}\` and try again.`;
+};
+
+const preflightHttpsAuthentication = async (
+  runner: CommandRunner,
+): Promise<void> => {
+  const { result, status } = await readGitHubAuthenticationStatus(runner);
+  const host = status.hosts["github.com"]?.find((entry) => entry.active);
+  if (!host) {
+    throw commandError(
+      `HTTPS authentication has no active GitHub account. ${authenticationGuidance(undefined, "login")}`,
+      result,
+    );
+  }
+
+  if (host.state !== "success") {
+    const guidance =
+      host.state === "timeout"
+        ? "Check your network connection to GitHub and try again."
+        : `Check your GitHub credentials and connection. ${authenticationGuidance(host.tokenSource, "login")}`;
+    throw commandError(
+      [`HTTPS authentication preflight failed. ${guidance}`, host.error?.trim()]
+        .filter(Boolean)
+        .join("\n"),
+      result,
+    );
+  }
+
+  const scopes =
+    typeof host.scopes === "string"
+      ? host.scopes.split(",").map((scope) => scope.trim())
+      : host.scopes;
+  if (!scopes?.includes("workflow")) {
+    throw commandError(
+      `HTTPS authentication is missing the \`workflow\` scope. ${authenticationGuidance(host.tokenSource, "refresh")}`,
+      result,
     );
   }
 };
+
+export const preflightGitHubAuthentication = async (
+  owner: string,
+  repositoryName: string,
+  protocol: GitProtocol,
+  runner: CommandRunner = defaultCommandRunner,
+): Promise<void> =>
+  protocol === "ssh"
+    ? preflightSshAuthentication(new Repository(repositoryName, owner), runner)
+    : preflightHttpsAuthentication(runner);
