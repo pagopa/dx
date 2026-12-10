@@ -42,7 +42,7 @@ roles for the static web app.
 
 - **Azure Identity Role**: Assign `PagoPA Static Web Apps List Secrets` role
 - **Workflow Permissions**: Ensure `id-token: write`, `contents: read`,
-  `pull-requests: write`
+  `packages: read`, `pull-requests: write` on the calling job
 - **Secrets**: Use `secrets: inherit` or configure Azure authentication secrets
 
 ## Step 1: Infrastructure Setup with Terraform

@@ -56,11 +56,15 @@ jobs:
   get-terraform-version:
     name: Get Terraform Version
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
     outputs:
       terraform_version: ${{ steps.get-version.outputs.terraform_version }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Get terraform version from .terraform-version file
         id: get-version
@@ -69,6 +73,8 @@ jobs:
   detect-projects:
     name: Detect Terraform Projects
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
     needs: [get-terraform-version]
     outputs:
       matrix: ${{ steps.detect.outputs.matrix }}
@@ -76,6 +82,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Detect Terraform projects
         id: detect
@@ -133,6 +140,9 @@ jobs:
   tf-modules-check:
     uses: pagopa/dx/.github/workflows/static_analysis.yaml@main
     name: Check terraform registry modules hashes
+    permissions:
+      contents: read
+      pull-requests: write # static_analysis posts PR comments
     needs: [get-terraform-version, detect-projects]
     if: ${{ github.repository != 'pagopa/dx' && needs.detect-projects.outputs.matrix != '[]' }}
     secrets: inherit
@@ -195,6 +205,8 @@ jobs:
           echo "name=terraform-bundle-${SLUG}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
         name: Checkout
 
       - name: Set Environment Variables
@@ -305,6 +317,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
         name: Checkout
 
       - name: Set artifact name

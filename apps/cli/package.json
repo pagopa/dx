@@ -1,6 +1,6 @@
 {
   "name": "@pagopa/dx-cli",
-  "version": "0.27.32",
+  "version": "0.27.39",
   "description": "A CLI useful to manage DX tools.",
   "keywords": [
     "CLI",
@@ -49,7 +49,7 @@
     "commander": "catalog:",
     "core-js": "^3.50.0",
     "execa": "catalog:",
-    "glob": "^14.0.0",
+    "glob": "^14.0.6",
     "import-in-the-middle": "^3.5.2",
     "inquirer": "^9.3.8",
     "jsonc-parser": "^3.3.1",

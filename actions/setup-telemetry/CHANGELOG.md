@@ -1,3 +1,24 @@
+## 0.1.22 (2026-12-09)
+
+### 🚀 Features
+
+- Add optional shared operation IDs and job span names to setup-telemetry, and ([#2606](https://github.com/pagopa/dx/pull/2606))
+  automatically report each job's final status from the action's post step.
+
+### ❤️ Thank You
+
+- Andrea Grillo
+
+## 0.1.21 (2026-12-04)
+
+### 🩹 Fixes
+
+- Stop logging workspace-derived file paths to fix CodeQL clear-text-logging alerts ([#2616](https://github.com/pagopa/dx/pull/2616))
+
+### ❤️ Thank You
+
+- Danilo Spinelli @gunzip
+
 ## 0.1.20 (2026-10-08)
 
 ### 🧱 Updated Dependencies

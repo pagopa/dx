@@ -33,7 +33,9 @@ import {
   githubAppCredentialsSchema,
   type GitHubService,
 } from "../../../../domain/github.js";
+import { terraformBackendSchema } from "../../../../domain/remote-backend.js";
 import { getGithubRepo } from "../../../github/github-repo.js";
+import { repositoryStateDestinationSchema } from "../../../terraform/repository-backend.js";
 import { validatePrompt } from "../../helpers/validate-prompt.js";
 
 const initSchema = z.object({
@@ -77,10 +79,11 @@ const workspaceDomainSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .min(1, "Domain is required")
+  .min(3, "Domain must have at least 3 characters")
+  .max(15, "Domain must have at most 15 characters")
   .regex(
-    /^[a-z0-9-]+$/,
-    "Domain may contain only lowercase letters, numbers, and hyphens",
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+    "Domain must use lowercase letters, numbers, and single hyphens, and start and end with a letter or number",
   );
 
 export const workspaceSchema = z.object({
@@ -91,8 +94,12 @@ export const payloadSchema = z.object({
   env: environmentSchema,
   github: githubRepoSchema,
   init: initSchema.optional(),
+  repositoryStateDestination: repositoryStateDestinationSchema.optional(),
   runnerAppCredentials: githubAppCredentialsSchema.optional(),
   tags: tagsSchema,
+  terraform: z
+    .object({ backend: terraformBackendSchema.optional() })
+    .optional(),
   workspace: workspaceSchema,
 });
 
@@ -254,7 +261,7 @@ const getBaseQuestions = (
   if (initialAnswers.workspace?.domain === undefined) {
     questions.push({
       filter: (value: string) => value.trim().toLowerCase(),
-      message: "Domain",
+      message: "Domain (3-15 characters)",
       name: "workspace.domain",
       type: "input",
       validate: validatePrompt(workspaceSchema.shape.domain),
@@ -645,6 +652,7 @@ const prompts: (deps: PromptsDependencies) => DynamicPromptsFunction =
     const initStatus = await getInitializationStatus(
       deps.cloudAccountService,
       payload.env,
+      payload.workspace.domain,
     );
 
     logger.debug("initialization status {initStatus}", { initStatus });
@@ -841,6 +849,8 @@ export const formatInitializationDetails = (
       [
         chalk.bold.cyan(`  Terraform remote backend:`),
         `    • Azure resource group and Storage Account for the Terraform state`,
+        `    • Domain and core state containers with user access on each container`,
+        `    • The Terraform state of infra/repository is moved from this device to the remote backend`,
       ].join("\n"),
     );
   }

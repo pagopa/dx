@@ -60,12 +60,32 @@ the PRD. Produce the PRD only; do not create those downstream artifacts.
 ## Output Contract
 
 Produce one PRD at the requested path, or `prd.md` in the current working
-directory. Keep the bundled template unchanged.
+directory. Keep the bundled template file unchanged.
 
-- Use the same language as the user's prompts.
-- Include the visible Metadata section. Preserve canonical lifecycle status
-  tokens, stable section comments (`<!-- id: ... -->`), and field IDs
-  (`metadata.*`, `objectives.*`, etc.) exactly as written.
+- Write the visible content in the language the user is using. The template
+  fixes structure, not wording: its section headings, column titles, and inline
+  label prompts are all translation material, and each of them — like the
+  title, the prose, and the cell values — reads in the user's language, so a
+  request in any language yields a document in that language even though the
+  template is English. Determine the language from the conversation and the
+  request, not from this skill or the template. Established loanwords stay as
+  that language reads them, yes/no cells carry the localized pair, and the
+  canonical JTBD statement uses the localized phrasing of "When <situation>, I
+  want <motivation>, so I can <outcome>".
+- Before you finish, read every section heading and column title back: each one
+  reads in the user's language, whole and not half-translated, including the
+  labels that look like jargon.
+- Keep these tokens exactly as written in any language, because downstream
+  artifacts resolve them: canonical lifecycle status tokens, stable section
+  comments (`<!-- id: ... -->`), field IDs (`metadata.*`, `artifacts.*`), the
+  reference-ID prefixes defined below, and these proper nouns and acronyms:
+  `Figma`, `Jira`, `Confluence`, `API`, `RFC`, `ADR`, `KPI`, `JTBD`,
+  `Service Blueprint`.
+- Give a reference ID to each row another document may cite: user goals
+  (`JTBD-01`), business goals (`BG-01`), outcome KPIs (`KPI-01`), quality
+  guardrails (`GR-01`), feasibility red flags (`RF-01`), and open questions
+  (`OQ-01`). Number each namespace from `01` in table order; downstream
+  artifacts cite these IDs, and every other table identifies its rows by name.
 - Treat heading suffixes as author-only labels; remove them from final headings.
   Include every `(Always)` section. Include `(If Applicable)` sections when
   relevant and `(Optional)` sections when useful. A requested gate overrides
@@ -77,8 +97,8 @@ directory. Keep the bundled template unchanged.
   distinct business outcome was supplied.
 - Remove an omitted section's anchor and contents together. Retain all anchors
   and field IDs in included sections.
-- Keep the template's table schemas unchanged. Put additional detail inside
-  existing cells.
+- Keep each table's column count and column order unchanged. Put additional
+  detail inside existing cells.
 
 ## PRD Writing Style
 

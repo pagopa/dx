@@ -1,3 +1,61 @@
+## 0.22.31 (2026-12-04)
+
+### 🩹 Fixes
+
+- Document hardened reusable workflow job permissions and checkout credential handling; forked Static Web App pull requests now build on hosted agents. ([#2602](https://github.com/pagopa/dx/pull/2602))
+
+  Callers must grant the reusable job `contents: read`, `packages: read`, `id-token: write` and `pull-requests: write` as applicable. The DX website caller already grants `packages: read`; external callers must do the same. Workflows are consumed through their existing refs and are not independent Nx release projects.
+
+  Git checkout credentials are no longer persisted for the affected build and static-analysis steps. Any subsequent authenticated Git operation must provide its own token explicitly.
+
+### ❤️ Thank You
+
+- Mario Mupo @mamu0
+
+## 0.22.30 (2026-11-27)
+
+### 🩹 Fixes
+
+- Explain how to add the DX runner and move workflows to it one at a time ([#2572](https://github.com/pagopa/dx/pull/2572))
+- Document repository Terraform state migration, recovery safeguards, and CI access requirements ([#2341](https://github.com/pagopa/dx/pull/2341))
+
+### ❤️ Thank You
+
+- Marco Comi @kin0992
+- Mario Mupo @mamu0
+
+## 0.22.29 (2026-11-26)
+
+### 🩹 Fixes
+
+- Summarize Terraform state backend conventions and direct users to ([#2519](https://github.com/pagopa/dx/pull/2519))
+  `dx add environment` or the `terraform-best-practices` skill for setup guidance.
+  Preserve existing backends unless migration is requested.
+
+### ❤️ Thank You
+
+- Mario Mupo @mamu0
+
+## 0.22.28 (2026-11-23)
+
+### 🩹 Fixes
+
+- Document inactive Container App revision recovery and guarded rollback behavior. ([#2538](https://github.com/pagopa/dx/pull/2538))
+
+### ❤️ Thank You
+
+- Andrea Grillo
+
+## 0.22.27 (2026-11-20)
+
+### 🩹 Fixes
+
+- Move ESLint to hold and Oxlint to adopt in the technology radar ([#2563](https://github.com/pagopa/dx/pull/2563))
+
+### ❤️ Thank You
+
+- Danilo Spinelli @gunzip
+
 ## 0.22.26 (2026-11-18)
 
 ### 🩹 Fixes

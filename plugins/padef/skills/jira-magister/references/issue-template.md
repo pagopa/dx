@@ -1,7 +1,7 @@
 # Jira source template
 
-Use this structure in each proposed or confirmed issue description. The
-top-level document bullets are the complete **source document inventory**.
+Use this example alongside the issue-type rules below. The top-level document
+bullets are the complete **source document inventory** when `Source` is present.
 
 ```markdown
 ## Source
@@ -40,9 +40,11 @@ execution contract below alongside the issue-type content requirements in
 
 For new Stories, Tasks, Bugs and Sub-tasks, default to `Source`, optional
 `Slice Scope ID`, `Output`, `Checks`, `Scope`, optional `AC Coverage`, in that
-order. These headings are a readable default, not a universal Jira schema.
-Respect an explicitly supplied approved project mapping if the same information
-is explicit, nonempty and verifiable.
+order. A Sub-task omits `Source` and refers to its parent for source context.
+Epics are non-dispatchable: use a concise outcome body without forcing
+`Output`, `Checks`, `Scope` or `AC Coverage`. These headings are a readable
+default, not a universal Jira schema. Respect an explicitly supplied approved
+project mapping if the same information is explicit, nonempty and verifiable.
 
 - **Output:** the observable result of this item, distinct from its source
   locator or an instruction to "implement the UC".
@@ -62,8 +64,8 @@ is explicit, nonempty and verifiable.
   exclusions or use "TBD" to make a missing boundary appear complete.
 - **Slice Scope ID:** optional; include and preserve it only when supplied or
   already present. Never generate one.
-- **AC Coverage:** optional links to canonical AC IDs. Keep AC prose in the UC;
-  coverage does not claim that a partial slice satisfies the full AC.
+- **AC Coverage:** optional links to canonical AC IDs. Coverage does not claim
+  that a partial slice satisfies the full AC.
 
 If required Output, Checks or Scope cannot be established from approved input,
 show the gap, ask a focused question and block persistence. This applies even
@@ -86,12 +88,11 @@ keys in this fixed order for every item:
 - `incident`: incident supplying a Bug without a relevant UC.
 - `intake`: self-contained intake or pending-spec source.
 
-Use the fixed key order above for every item, regardless of issue type or source
-relationships. Keep multiple documents with the same key in their source
-order. Do not invent documents to fill the catalog.
+Keep multiple documents with the same key in their source order. Do not invent
+documents to fill the source selection.
 
 Keys describe a document's role in this item, not a requirement for separate
-pages. If the selected UC is a section of the DR, list the shared page once
+pages. If the selected UC is embedded as a section of the DR (legacy layout), list the shared page once
 as `uc`, label it with both DR and UC, and nest the UC section ID and other
 cited DR IDs under it. Keep it in the fixed key order, and do not add a
 duplicate `dr` bullet for the same page ID:
@@ -126,10 +127,9 @@ checks that NFR. A shared constraint may apply to multiple items; establish
 applicability from each item's own scope and checks rather than copying every
 DR/SRS NFR onto related items.
 
-For non-Epic items, single-item mode accepts a self-contained source without
-requiring an unrelated DR. If a necessary source or locator is missing, ask for
-it; in a review draft show `key: title - locator missing (gap)`. Do not invent
-a URL or present an unresolved item as ready to persist.
+If a necessary source or locator is missing, ask for it; in a review draft show
+`key: title - locator missing (gap)`. Do not invent a URL or present an
+unresolved item as ready to persist.
 
 ## IDs and acceptance coverage
 
@@ -141,12 +141,16 @@ ADR/RFC/CR IDs. Preserve the source's actual spelling; these examples do not
 define or migrate an ID naming convention.
 
 The UC identity is in its document label (and a nested section reference for
-an embedded UC). Put acceptance-check IDs in
-`## AC Coverage`, not among the nested Source IDs. Link each AC to its owning
-UC, including when several UCs use the same local `AC-01`. Coverage contains
-IDs only, not copied AC prose. Omit the section when no AC is covered; do not
-invent coverage. Do not copy canonical acceptance-check prose elsewhere in the
-issue body either.
+an embedded UC). Acceptance-check IDs must match `AC-[0-9]{2,}`, local to their
+owning UC. Link the exact ID (for example, `AC-01`); do not add a UC prefix to
+make it globally unique. Report nonconforming source IDs as a source-contract
+gap before persistence rather than silently renaming them. Put
+acceptance-check IDs in `## AC Coverage`, not among the nested Source IDs, and
+link each one to its owning UC. The same label may appear more than once when
+different UCs use the same local ID; each link must target its own UC.
+Coverage contains IDs only, not copied AC prose. Omit the section when no AC is
+covered; do not invent coverage. Do not copy canonical acceptance-check prose
+elsewhere in the issue body either.
 
 ## Select documents: one hop, no recursive collection
 
@@ -156,9 +160,11 @@ are not automatically that Task's sources. In particular, contract-only wiring
 uses the DR contract ID and artifact, not the consuming UCs or their AC/design
 documents. Keep those delivery relationships in dependency links instead.
 
-1. Include the associated DR/SRS. In backlog mode a missing DR is a readiness
-   gap; self-contained incident/intake/single-item work need not have one
-   unless required by its issue type.
+1. Include the associated DR/SRS when one is supplied. In backlog mode a
+   supplied but incomplete DR is a readiness gap. Standalone Use Case work and
+   self-contained incident/intake/single-item work need no DR/SRS unless their
+   issue type requires one. Sub-tasks use their parent for source context as
+   described above, instead of selecting their own documents.
 2. Include every document owning a cited ID: selected UCs, PRD for JTBD, and
    ADR/RFC/CR only when explicitly cited.
 3. Include the concrete artifact linked by each cited `contracts.item-*`,
@@ -187,8 +193,14 @@ documents. Keep those delivery relationships in dependency links instead.
   ``- `contracts.item-001` - Upload API``.
 - Other documents: keep the supplied canonical locator and verified anchors;
   do not invent fragments. Preserve Figma node targeting.
-- For a repo-file AC, use `[AC-01](full-blob-URL)` without a fragment. The UC
-  document identifies the owner even when the file has no navigable anchor.
+- When a source document contains multiple UCs that reuse a local AC ID, link
+  each with a supplied, verified owner-specific target, keeping the label
+  `AC-01`. If no unambiguous owner and target exist, block persistence as a
+  source-contract gap. This applies to Confluence pages and repository files.
+- For an AC in a standalone UC repository file, use
+  `[AC-01](full-blob-URL)` without a fragment. For a multi-UC repository file,
+  use a supplied, verified owner-specific fragment when needed to identify the
+  target; if none exists, block persistence.
 - Use lists, not tables, for Source and AC Coverage.
 
 Choose the nested-ID rendering from the **parent document's locator** first.
@@ -225,12 +237,10 @@ Contract-only Task:
 ```
 
 Spike: use the same `dr` bullet with an `open.item-007` child naming the
-decision; include only its directly required source documents. State the owner,
-decision outcome, and blocked items in the issue body.
+decision; include only its directly required source documents.
 
 Error Task or UC-backed Bug: use the Story example's `uc` bullet and semantic
-error child, with the associated `dr`. Add other affected UC documents for a
-shared error, without creating another error Task.
+error child, with the associated `dr`.
 
 Incident-backed Bug:
 
@@ -239,5 +249,3 @@ Incident-backed Bug:
 
 - incident: [INC-12 - Upload outage](https://example.org/incidents/12)
 ```
-
-Sub-task: identify the parent and refer to it for source context; omit `Source`.

@@ -1,3 +1,21 @@
+## 0.2.26 (2026-12-09)
+
+### 🩹 Fixes
+
+- Bump dependencies ([#2628](https://github.com/pagopa/dx/pull/2628))
+
+## 0.2.25 (2026-12-04)
+
+### 🧱 Updated Dependencies
+
+- Updated @pagopa/azure-tracing to 0.5.14
+
+## 0.2.24 (2026-12-01)
+
+### 🩹 Fixes
+
+- Bump dependencies ([#2609](https://github.com/pagopa/dx/pull/2609))
+
 ## 0.2.23 (2026-11-18)
 
 ### 🩹 Fixes

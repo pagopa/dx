@@ -334,6 +334,7 @@ const toPublicEnvironmentPayload = ({
   env,
   github,
   init,
+  repositoryState,
   tags,
   terraform,
   workspace,
@@ -346,14 +347,25 @@ const toPublicEnvironmentPayload = ({
       terraformBackend: init.terraformBackend,
     },
   }),
+  ...(repositoryState && { repositoryState }),
   tags,
   ...(terraform && {
     terraform: {
       backend: terraform.backend && {
+        containerName: terraform.backend.containerName,
         resourceGroupName: terraform.backend.resourceGroupName,
         storageAccountName: terraform.backend.storageAccountName,
         subscriptionId: terraform.backend.subscriptionId,
         type: terraform.backend.type,
+      },
+      backendKey: terraform.backendKey,
+      coreBackend: terraform.coreBackend && {
+        containerName: terraform.coreBackend.containerName,
+        key: terraform.coreBackend.key,
+        resourceGroupName: terraform.coreBackend.resourceGroupName,
+        storageAccountName: terraform.coreBackend.storageAccountName,
+        subscriptionId: terraform.coreBackend.subscriptionId,
+        type: terraform.coreBackend.type,
       },
     },
   }),
@@ -368,6 +380,14 @@ type AddResult = {
 const displaySummary = (result: AddResult) => {
   const { authorizationPrs } = result;
   console.log(chalk.green.bold("\nCloud environment created successfully!"));
+  const { repositoryState } = result.payload;
+  if (repositoryState) {
+    const { containerName, key, storageAccountName } =
+      repositoryState.destination;
+    console.log(
+      `Repository state: remote and verified (${storageAccountName}/${containerName}/${key})`,
+    );
+  }
 
   let step = 1;
   console.log(chalk.green.bold("\nNext Steps:"));

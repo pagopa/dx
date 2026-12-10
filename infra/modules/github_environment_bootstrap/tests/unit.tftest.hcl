@@ -4,6 +4,7 @@ variables {
     description     = "Devex repository for shared tools and pipelines."
     topics          = ["developer-experience"]
     reviewers_teams = ["engineering-team-devex"]
+    environments    = ["dev", "prod"]
   }
 }
 
@@ -88,3 +89,38 @@ run "github_environment_bootstrap_branch_protection_defaults" {
   }
 }
 
+run "github_environment_bootstrap_private_repository" {
+  command = plan
+  variables {
+    repository = {
+      name            = "dx-test-monorepo-starter-pack"
+      description     = "Devex repository for shared tools and pipelines."
+      topics          = ["developer-experience"]
+      reviewers_teams = ["engineering-team-devex"]
+      visibility      = "private"
+    }
+  }
+  assert {
+    condition     = github_repository.this.visibility == "private"
+    error_message = "The repository visibility must be private when explicitly configured"
+  }
+}
+
+run "github_environment_bootstrap_automation_ci_environments" {
+  command = plan
+
+  assert {
+    condition     = github_repository_environment.automation_ci["dev"].environment == "automation-dev-ci"
+    error_message = "The automation CI environment for dev is not configured"
+  }
+
+  assert {
+    condition     = github_repository_environment.automation_ci["prod"].environment == "automation-prod-ci"
+    error_message = "The automation CI environment for prod is not configured"
+  }
+
+  assert {
+    condition     = github_repository_environment.automation_ci["dev"].deployment_branch_policy[0].custom_branch_policies
+    error_message = "The automation CI environment must use the standard CI deployment branch policy"
+  }
+}
