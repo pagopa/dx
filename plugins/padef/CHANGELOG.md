@@ -1,3 +1,51 @@
+## 0.6.5 (2026-12-04)
+
+### 🚀 Features
+
+- Require AC-XX as the sole acceptance-check identifier convention across UC Engraver and Jira Magister, scoped to the owning Use Case. Resolve external references using the owning document, Use Case, and exact local ID instead of adding a UC prefix. UC validation also requires every in-scope failure to appear in exception flows with its typed error reference. ([#2599](https://github.com/pagopa/dx/pull/2599))
+- Make Use Case authoring standalone ([#2610](https://github.com/pagopa/dx/pull/2610))
+
+### 🩹 Fixes
+
+- Use canonical reference IDs in the PRD template and let headings follow the user's language ([#2620](https://github.com/pagopa/dx/pull/2620))
+
+### ❤️ Thank You
+
+- Andrea Grillo
+- Danilo Spinelli @gunzip
+
+## 0.6.4 (2026-12-01)
+
+### 🚀 Features
+
+- Rework the `confluence-librarian` skill around Confluence's native HTML edits: update an existing page in place through draft edits on `data-local-id` nodes instead of a Markdown round trip, render Mermaid diagrams to SVG while keeping the fence source in a collapsible expand, and default to the page's draft. ([#2172](https://github.com/pagopa/dx/pull/2172))
+
+  The skill now works offline with no install step on first use, and the workflow guidance was corrected against a Harbor benchmark that measures the reworked flow.
+
+### ❤️ Thank You
+
+- Danilo Spinelli @gunzip
+
+## 0.6.3 (2026-11-30)
+
+### 🚀 Features
+
+- Add a brownfield documentation canvas to PADEF - Help teams document existing systems by deriving reviewable actors and use cases from pinned repository evidence. ([#2601](https://github.com/pagopa/dx/pull/2601))
+
+### ❤️ Thank You
+
+- Luca Cavallaro
+
+## 0.6.2 (2026-11-26)
+
+### 🩹 Fixes
+
+- Consolidate Jira Magister guidance into canonical workflow, issue-contract, execution-template, and persistence references. ([#2525](https://github.com/pagopa/dx/pull/2525))
+
+### ❤️ Thank You
+
+- Andrea Grillo
+
 ## 0.6.1 (2026-11-17)
 
 ### 🚀 Features

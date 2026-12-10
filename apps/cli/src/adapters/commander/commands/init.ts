@@ -78,38 +78,23 @@ type RepositoryPullRequest = {
 };
 
 export const getOwnershipGuidance = (payload: MonorepoPayload) => {
-  const { namespaceType, owners, reviewerTeams } = payload.ownership;
-  const additionalOwners = owners.filter(
-    (owner) => owner.toLowerCase() !== `@${payload.repoOwner}`.toLowerCase(),
-  );
-  const requiresAuthorization =
-    namespaceType === "Organization" || additionalOwners.length > 0;
+  const { owners, reviewerTeams } = payload.ownership;
   const repository = `${payload.repoOwner}/${payload.repoName}`;
   const authorizationRepository =
-    namespaceType === "Organization" &&
     payload.repoOwner.toLowerCase() === "pagopa"
       ? "https://github.com/pagopa/eng-github-authorization"
       : undefined;
-  const instructions = requiresAuthorization
-    ? [
-        authorizationRepository
-          ? `Open a PR in ${authorizationRepository} to register ${repository}, grant ${owners.join(", ")} repository Write access (or higher), and associate the repository with the product GitHub App. Use exactly the same teams as CODEOWNERS and repository.reviewers_teams: ${reviewerTeams.join(", ") || "(no teams selected)"}.`
-          : namespaceType === "Organization"
-            ? `Use ${payload.repoOwner}'s authorization process to grant ${owners.join(", ")} Write access (or higher) to ${repository}. Keep team grants aligned with CODEOWNERS and repository.reviewers_teams: ${reviewerTeams.join(", ") || "(no teams selected)"}.`
-            : `Grant ${additionalOwners.join(", ")} Write access (or higher) to ${repository} and have them accept collaborator invitations.`,
-        "Repository access has not been validated or granted by DX CLI. CODEOWNERS and deployment reviewer settings do not grant access.",
-      ]
-    : [];
   return {
     authorizationRepository,
     instructions: [
-      ...instructions,
+      authorizationRepository
+        ? `Open a PR in ${authorizationRepository} to register ${repository}, grant ${owners.join(", ")} repository Write access (or higher), and associate the repository with the product GitHub App. Use exactly the same teams as CODEOWNERS and repository.reviewers_teams: ${reviewerTeams.join(", ") || "(no teams selected)"}.`
+        : `Use ${payload.repoOwner}'s authorization process to grant ${owners.join(", ")} Write access (or higher) to ${repository}. Keep team grants aligned with CODEOWNERS and repository.reviewers_teams: ${reviewerTeams.join(", ") || "(no teams selected)"}.`,
+      "Repository access has not been validated or granted by DX CLI. CODEOWNERS and deployment reviewer settings do not grant access.",
       "Code-owner review requests become effective once access is granted and CODEOWNERS is merged into the pull request's base branch.",
     ],
     owners,
-    permissionStatus: requiresAuthorization
-      ? "manual-authorization-required"
-      : "personal-owner",
+    permissionStatus: "manual-authorization-required",
     reviewerTeams,
   };
 };
@@ -694,17 +679,27 @@ const runInitAction = ({
     );
 };
 
+const REPOSITORY_STATE_WARNING = {
+  code: "REPOSITORY_STATE_LOCAL",
+  message:
+    "Repository Terraform state is temporary and local: do not delete it or apply from another device; run `dx add environment`, which migrates it to the shared backend.",
+};
+
 const reportSummary =
   (presenter: CommandPresenter, outputMode: "json" | "text") =>
   (result: SummaryInput) => {
     if (outputMode === "json") {
-      presenter.reportResult(result);
+      presenter.reportResult({
+        ...result,
+        warnings: [REPOSITORY_STATE_WARNING],
+      });
     } else {
       displaySummary(result);
       console.log(chalk.bold("Code ownership and access:"));
       for (const instruction of result.ownership.instructions) {
         console.log(`- ${instruction}`);
       }
+      console.log(chalk.yellow(`⚠️ ${REPOSITORY_STATE_WARNING.message}\n`));
     }
   };
 
@@ -719,14 +714,14 @@ export const makeInitCommand = (
     .addOption(
       new Option(
         "--owner <owner>",
-        "GitHub organization or user that will own the repository",
+        "GitHub organization that will own the repository",
       ),
     )
     .addOption(
       Object.assign(
         new Option(
           "--code-owner <@user|@org/team>",
-          "Code owner (repeatable); required for organizations, personal repository owner is included automatically",
+          "Code owner (repeatable); at least one is required",
         ),
         { attributeName: () => "codeOwners" },
       ).argParser((value: string, previous: string[] = []) => [

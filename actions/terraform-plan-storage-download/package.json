@@ -1,6 +1,6 @@
 {
   "name": "@pagopa-dx/terraform-plan-storage-download",
-  "version": "0.0.12",
+  "version": "0.0.13",
   "private": true,
   "description": "GitHub Action to download and extract a Terraform plan bundle from the state backend storage",
   "type": "module",

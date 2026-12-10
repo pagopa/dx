@@ -48,10 +48,10 @@ specific safety rules (see below).
 - **Purpose**: Rigorous product definition, feasibility analysis across all
   governance domains, and readiness for formal stakeholder review.
 - **Entry Gate Criteria**:
-  1. `Objectives`: User goals structured as canonical JTBD statements:
-     _“When [situation], I want [objective], so I can [expected outcome]”_
-     accompanied by expected outcome, success metric, quality guardrail,
-     priority, and notes.
+  1. `Objectives`: User goals structured as canonical JTBD statements in the
+     document's language — situation, motivation, and expected outcome in the
+     localized phrasing defined by the Output Contract — accompanied by
+     expected outcome, success metric, quality guardrail, priority, and notes.
   2. `Success metrics`: Outcome KPIs (with baseline, target, data source, and
      review date) and Quality guardrails (with threshold, measurement source,
      and owner) defined or marked Not applicable with a confirmed reason.

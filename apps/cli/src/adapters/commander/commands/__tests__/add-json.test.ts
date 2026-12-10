@@ -86,10 +86,22 @@ const initialization = {
 };
 
 const terraformBackend: TerraformBackend = {
+  containerName: "payments-tf-state",
   resourceGroupName: "dx-d-itn-tfstate-rg-01",
   storageAccountName: "dxditntfst01",
   subscriptionId: cloudAccount.id,
   type: "azurerm",
+};
+
+const repositoryState = {
+  destination: {
+    containerName: "terraform-state",
+    key: "legacy/repository.tfstate",
+    resourceGroupName: "original-rg",
+    storageAccountName: "originalstorage",
+    subscriptionId: "original-sub",
+  },
+  status: "already-remote",
 };
 
 const captureStream = (stream: NodeJS.WriteStream) => {
@@ -310,10 +322,19 @@ describe("add environment command json output", () => {
         const originalPayload = structuredClone(sourcePayload);
         const actionResult = {
           ...sourcePayload,
+          repositoryState,
+          repositoryStateDestination: repositoryState.destination,
           terraform: {
             backend: {
               ...terraformBackend,
               accessKey: "terraform-backend-private-value",
+            },
+            backendKey: "bootstrapper.tfstate",
+            coreBackend: {
+              ...terraformBackend,
+              accessKey: "core-backend-private-value",
+              containerName: "dx-tf-state",
+              key: "core.tfstate",
             },
             privateValue: "terraform-private-value",
           },
@@ -349,7 +370,16 @@ describe("add environment command json output", () => {
               authorizationPrs,
               payload: {
                 ...expectedPayload,
-                terraform: { backend: terraformBackend },
+                repositoryState,
+                terraform: {
+                  backend: terraformBackend,
+                  backendKey: "bootstrapper.tfstate",
+                  coreBackend: {
+                    ...terraformBackend,
+                    containerName: "dx-tf-state",
+                    key: "core.tfstate",
+                  },
+                },
               },
             },
             ok: true,
@@ -357,9 +387,13 @@ describe("add environment command json output", () => {
         ]);
         const output = [...stdout.written, ...stderr.written].join("");
         expect(output).not.toContain("runnerAppCredentials");
+        expect(output).not.toContain("repositoryStateDestination");
         expect(output).not.toContain(runnerAppCredentials.key);
         expect(output).not.toContain(initializationCredentials.key);
         expect(output).not.toContain(actionResult.terraform.backend.accessKey);
+        expect(output).not.toContain(
+          actionResult.terraform.coreBackend.accessKey,
+        );
         expect(output).not.toContain(actionResult.terraform.privateValue);
         expect(mocks.runDeploymentEnvironmentActions).toHaveBeenCalledWith(
           expect.anything(),

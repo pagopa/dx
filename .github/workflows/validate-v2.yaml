@@ -41,9 +41,16 @@ jobs:
   gate:
     name: Fork PR Gate
     runs-on: ubuntu-26.04
+    permissions: {}
     outputs:
       run: ${{ steps.evaluate.outputs.run }}
     steps:
+      - name: Setup Telemetry Session
+        uses: pagopa/dx/actions/setup-telemetry@main
+        with:
+          operation_id: ${{ github.repository }}:${{ github.run_id }}:${{ github.run_attempt }}
+          span_name: Fork PR Gate
+
       - name: Evaluate fork PR
         id: evaluate
         env:
@@ -51,7 +58,8 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
-          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$PR_HEAD_REPO" ] && [ "$PR_HEAD_REPO" != "$CURRENT_REPO" ]; then
+          if { [ "$EVENT_NAME" = "pull_request" ] || [ "$EVENT_NAME" = "pull_request_target" ]; } \
+            && [ -n "$PR_HEAD_REPO" ] && [ "$PR_HEAD_REPO" != "$CURRENT_REPO" ]; then
             echo "Blocking forked PR from $PR_HEAD_REPO"
             echo "run=false" >> "$GITHUB_OUTPUT"
           else
@@ -79,6 +87,13 @@ jobs:
             mise-versions.jdx.dev
             nodejs.org
             productionresultssa*.blob.core.windows.net
+            italynorth-0.in.applicationinsights.azure.com
+
+      - name: Setup Telemetry Session
+        uses: pagopa/dx/actions/setup-telemetry@main
+        with:
+          operation_id: ${{ github.repository }}:${{ github.run_id }}:${{ github.run_attempt }}
+          span_name: Workspace
 
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -219,6 +234,13 @@ jobs:
             sts.us-east-1.amazonaws.com
             api.ecr-public.us-east-1.amazonaws.com
             public.ecr.aws
+            italynorth-0.in.applicationinsights.azure.com
+
+      - name: Setup Telemetry Session
+        uses: pagopa/dx/actions/setup-telemetry@main
+        with:
+          operation_id: ${{ github.repository }}:${{ github.run_id }}:${{ github.run_attempt }}
+          span_name: No environment
 
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -346,16 +368,17 @@ jobs:
       id-token: write
       packages: read
     env:
-      ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
-      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
-      ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
       ARM_USE_OIDC: true
       ARM_USE_AZUREAD: true
       ARM_STORAGE_USE_AZUREAD: true
-      ROLE_ARN: ${{ secrets.ROLE_ARN }}
-      AWS_REGION: ${{ secrets.AWS_REGION }}
       ECR_PUBLIC_ROLE_ARN: ${{ secrets.ECR_PUBLIC_ROLE_ARN }}
     steps:
+      - name: Setup Telemetry Session
+        uses: pagopa/dx/actions/setup-telemetry@main
+        with:
+          operation_id: ${{ github.repository }}:${{ github.run_id }}:${{ github.run_attempt }}
+          span_name: ${{ matrix.target.github-environment }}
+
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -444,19 +467,6 @@ jobs:
             echo "$(date)" > "$MARKER_FILE"
           fi
 
-      # Log in only after tools and dependencies are installed, so their
-      # lifecycle scripts don't run with an active cloud session. The GitHub
-      # App secrets are scoped to this step for the same reason.
-      - name: Cloud Login
-        id: cloud-login
-        uses: pagopa/dx/actions/csp-login@main
-        with:
-          export-github-token: "false"
-        env:
-          GH_APP_CLIENT_ID: ${{ secrets.GH_APP_CLIENT_ID }}
-          GH_APP_KEY: ${{ secrets.GH_APP_KEY }}
-          GH_APP_INSTALLATION_ID: ${{ secrets.GH_APP_INSTALLATION_ID }}
-
       # Keep the pull role and us-east-1 scoped to registry login, without
       # replacing the AWS credentials or region used by Terraform plans.
       - name: Assume ECR Public pull role
@@ -489,15 +499,45 @@ jobs:
           registry-type: public
           mask-password: "true"
 
-      - name: Run Terraform quality checks on affected environment projects
+      - name: Run Terraform static checks on affected environment projects
         env:
           EXCLUDE: ${{ matrix.target.exclude }}
-        run: pnpm nx affected -t fmt,lint,test,trivy -c ci --exclude="$EXCLUDE" --outputStyle=static
+        run: pnpm nx affected -t fmt,lint,trivy -c ci --exclude="$EXCLUDE" --outputStyle=static
+
+      # Tests and plans depend on init, which may authenticate to a remote
+      # backend. Install tools and run static checks before starting that session.
+      - name: Cloud Login
+        id: cloud-login
+        uses: pagopa/dx/actions/csp-login@main
+        with:
+          export-github-token: "false"
+        env:
+          ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+          ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+          ROLE_ARN: ${{ secrets.ROLE_ARN }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+          GH_APP_CLIENT_ID: ${{ secrets.GH_APP_CLIENT_ID }}
+          GH_APP_KEY: ${{ secrets.GH_APP_KEY }}
+          GH_APP_INSTALLATION_ID: ${{ secrets.GH_APP_INSTALLATION_ID }}
+
+      - name: Run Terraform tests on affected environment projects
+        env:
+          ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+          ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+          AWS_REGION: ${{ secrets.AWS_REGION || env.AWS_REGION }}
+          EXCLUDE: ${{ matrix.target.exclude }}
+        run: pnpm nx affected -t test -c ci --exclude="$EXCLUDE" --outputStyle=static
 
       # Only Terraform plans (including init and the GitHub provider) need the
       # App token. Do not expose it to quality checks or artifact uploads.
       - name: Run Terraform plan on affected environment projects
         env:
+          ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+          ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+          AWS_REGION: ${{ secrets.AWS_REGION || env.AWS_REGION }}
           EXCLUDE: ${{ matrix.target.exclude }}
           GITHUB_TOKEN: ${{ steps.cloud-login.outputs.github-token }}
           REFRESH: ${{ steps.set-refresh-flag.outputs.refresh }}
@@ -524,6 +564,12 @@ jobs:
       contents: read
       pull-requests: write
     steps:
+      - name: Setup Telemetry Session
+        uses: pagopa/dx/actions/setup-telemetry@main
+        with:
+          operation_id: ${{ github.repository }}:${{ github.run_id }}:${{ github.run_attempt }}
+          span_name: Report
+
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

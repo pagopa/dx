@@ -21,6 +21,7 @@ This module creates the following GitHub environments:
 
 - `infra-ci`: For continuous integration of infrastructure code.
 - `infra-cd`: For continuous deployment of infrastructure code (requires manual approval).
+- `automation-ci`: For continuous integration of automated tasks.
 - `automation-cd`: For continuous deployment of automated tasks.
 - `opex-ci`: For continuous integration of operational expenditure code.
 - `opex-cd`: For continuous deployment of operational expenditure code (requires manual approval).
@@ -69,6 +70,12 @@ module "github_environment_bootstrap" {
 ```
 
 This example demonstrates how to use the module to create a GitHub repository with a custom name, description, topics, and Jira board integrations.
+
+Repositories are public by default. Set `repository.visibility = "private"` to
+create a private repository. Changing an existing private repository to public
+makes its contents publicly accessible. GitHub plan and organization settings
+may limit the availability of branch protection and deployment protection
+rules for private repositories.
 
 For additional support, refer to the [GitHub Provider Documentation](https://registry.terraform.io/providers/integrations/github/latest/docs).
 
@@ -149,6 +156,7 @@ No modules.
 | [github_repository_environment.app_cd](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_environment) | resource |
 | [github_repository_environment.app_ci](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_environment) | resource |
 | [github_repository_environment.automation_cd](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_environment) | resource |
+| [github_repository_environment.automation_ci](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_environment) | resource |
 | [github_repository_environment.bootstrapper_cd](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_environment) | resource |
 | [github_repository_environment.bootstrapper_ci](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_environment) | resource |
 | [github_repository_environment.infra_cd](https://registry.terraform.io/providers/integrations/github/latest/docs/resources/repository_environment) | resource |
@@ -173,7 +181,7 @@ No modules.
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
-| <a name="input_repository"></a> [repository](#input\_repository) | GitHub Repository configuration with:<br/>- `name`, `description`, `topics`: repository metadata.<br/>- `default_branch_name`: the main integration branch (default: "main").<br/>- `reviewers_teams`: up to six distinct teams required to review and approve deployments.<br/>- `pull_request_bypassers`: users/teams allowed to merge without approval.<br/>- `*_cd_policy_branches`: enabled branches for continuous deployments.<br/>- `*_cd_policy_tags`: enabled tags for continuous deployments.<br/>- `jira_boards_ids`: linked Jira board identifiers.<br/>- `pages_enabled`, `has_issues`, `has_projects`, `has_downloads`, `homepage_url`: GitHub repository feature toggles.<br/>- `environments`: list of deployment environments (e.g., dev, prod). | <pre>object({<br/>    name                            = string<br/>    description                     = string<br/>    topics                          = list(string)<br/>    default_branch_name             = optional(string, "main")<br/>    reviewers_teams                 = list(string)<br/>    infra_cd_policy_branches        = optional(set(string), ["main"])<br/>    opex_cd_policy_branches         = optional(set(string), ["main"])<br/>    app_cd_policy_branches          = optional(set(string), ["main"])<br/>    bootstrapper_cd_policy_branches = optional(set(string), ["main"])<br/>    infra_cd_policy_tags            = optional(set(string), [])<br/>    opex_cd_policy_tags             = optional(set(string), [])<br/>    app_cd_policy_tags              = optional(set(string), [])<br/>    bootstrapper_cd_policy_tags     = optional(set(string), [])<br/>    jira_boards_ids                 = optional(list(string), [])<br/>    pages_enabled                   = optional(bool, false)<br/>    # The `has_downloads` property will be removed in the next major release. See https://github.com/orgs/community/discussions/102145#discussioncomment-8351756<br/>    has_downloads          = optional(bool, false)<br/>    has_issues             = optional(bool, false)<br/>    has_projects           = optional(bool, false)<br/>    homepage_url           = optional(string, null)<br/>    pull_request_bypassers = optional(list(string), [])<br/>    environments           = optional(list(string), ["prod"])<br/>  })</pre> | n/a | yes |
+| <a name="input_repository"></a> [repository](#input\_repository) | GitHub Repository configuration with:<br/>- `name`, `description`, `topics`: repository metadata.<br/>- `default_branch_name`: the main integration branch (default: "main").<br/>- `visibility`: repository visibility, either "public" or "private" (default: "public").<br/>- `reviewers_teams`: up to six distinct teams required to review and approve deployments.<br/>- `pull_request_bypassers`: users/teams allowed to merge without approval.<br/>- `*_cd_policy_branches`: enabled branches for continuous deployments.<br/>- `*_cd_policy_tags`: enabled tags for continuous deployments.<br/>- `jira_boards_ids`: linked Jira board identifiers.<br/>- `pages_enabled`, `has_issues`, `has_projects`, `has_downloads`, `homepage_url`: GitHub repository feature toggles.<br/>- `environments`: list of deployment environments (e.g., dev, prod). | <pre>object({<br/>    name                            = string<br/>    description                     = string<br/>    visibility                      = optional(string, "public")<br/>    topics                          = list(string)<br/>    default_branch_name             = optional(string, "main")<br/>    reviewers_teams                 = list(string)<br/>    infra_cd_policy_branches        = optional(set(string), ["main"])<br/>    opex_cd_policy_branches         = optional(set(string), ["main"])<br/>    app_cd_policy_branches          = optional(set(string), ["main"])<br/>    bootstrapper_cd_policy_branches = optional(set(string), ["main"])<br/>    infra_cd_policy_tags            = optional(set(string), [])<br/>    opex_cd_policy_tags             = optional(set(string), [])<br/>    app_cd_policy_tags              = optional(set(string), [])<br/>    bootstrapper_cd_policy_tags     = optional(set(string), [])<br/>    jira_boards_ids                 = optional(list(string), [])<br/>    pages_enabled                   = optional(bool, false)<br/>    # The `has_downloads` property will be removed in the next major release. See https://github.com/orgs/community/discussions/102145#discussioncomment-8351756<br/>    has_downloads          = optional(bool, false)<br/>    has_issues             = optional(bool, false)<br/>    has_projects           = optional(bool, false)<br/>    homepage_url           = optional(string, null)<br/>    pull_request_bypassers = optional(list(string), [])<br/>    environments           = optional(list(string), ["prod"])<br/>  })</pre> | n/a | yes |
 
 ## Outputs
 

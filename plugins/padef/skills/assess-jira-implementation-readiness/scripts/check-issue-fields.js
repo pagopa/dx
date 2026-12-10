@@ -19,6 +19,58 @@ function checkField(value, allowedValues) {
   };
 }
 
+function blockerSummary(inward) {
+  const status = inward?.fields?.status?.name;
+  return {
+    key: typeof inward?.key === "string" && inward.key ? inward.key : null,
+    status: typeof status === "string" && status ? status : null,
+  };
+}
+
+// Exactly one direction is required to tell whether this issue is blocked, and
+// the link has to carry a name before its type can be read.
+function isAmbiguousLink(hasInward, hasOutward, linkedIssue, name) {
+  return (
+    hasInward === hasOutward ||
+    !linkedIssue ||
+    typeof linkedIssue !== "object" ||
+    Array.isArray(linkedIssue) ||
+    typeof name !== "string" ||
+    !name
+  );
+}
+
+// Returns null when the link is not one of this issue's blockers, otherwise
+// the blocker plus the bucket it belongs to.
+function classifyBlocker(link) {
+  if (!link || typeof link !== "object" || Array.isArray(link)) {
+    return { blocker: { key: null, status: null }, outcome: "unverifiable" };
+  }
+
+  const inward = link.inwardIssue;
+  const name = link.type?.name;
+  const blocker = blockerSummary(inward);
+  const hasInward = Object.hasOwn(link, "inwardIssue");
+  const hasOutward = Object.hasOwn(link, "outwardIssue");
+  const linkedIssue = hasInward ? inward : link.outwardIssue;
+  if (isAmbiguousLink(hasInward, hasOutward, linkedIssue, name)) {
+    return { blocker, outcome: "unverifiable" };
+  }
+  // Outward links describe issues this issue blocks, not its own blockers.
+  if (hasOutward || name !== "Blocks") {
+    return null;
+  }
+
+  const category = inward?.fields?.status?.statusCategory?.key;
+  if (typeof category !== "string" || !category) {
+    return { blocker, outcome: "unverifiable" };
+  }
+  // "none" is also unfinished; only "done" clears a blocker.
+  return category === COMPLETED_STATUS_CATEGORY
+    ? null
+    : { blocker, outcome: "pending" };
+}
+
 function checkBlockers(links) {
   if (!Array.isArray(links)) {
     return {
@@ -32,45 +84,11 @@ function checkBlockers(links) {
   const pending = [];
   const unverifiable = [];
   for (const link of links) {
-    if (!link || typeof link !== "object" || Array.isArray(link)) {
-      unverifiable.push({ key: null, status: null });
-      continue;
-    }
-    const inward = link.inwardIssue;
-    const name = link.type?.name;
-    const blocker = {
-      key: typeof inward?.key === "string" && inward.key ? inward.key : null,
-      status:
-        typeof inward?.fields?.status?.name === "string" &&
-        inward.fields.status.name
-          ? inward.fields.status.name
-          : null,
-    };
-    const hasInward = Object.hasOwn(link, "inwardIssue");
-    const hasOutward = Object.hasOwn(link, "outwardIssue");
-    const linkedIssue = hasInward ? inward : link.outwardIssue;
-    // Exactly one direction is required to tell whether this issue is blocked.
-    if (
-      hasInward === hasOutward ||
-      !linkedIssue ||
-      typeof linkedIssue !== "object" ||
-      Array.isArray(linkedIssue) ||
-      typeof name !== "string" ||
-      !name
-    ) {
-      unverifiable.push(blocker);
-      continue;
-    }
-    // Outward links describe issues this issue blocks, not its own blockers.
-    if (hasOutward || name !== "Blocks") {
-      continue;
-    }
-    const category = inward?.fields?.status?.statusCategory?.key;
-    if (typeof category !== "string" || !category) {
-      unverifiable.push(blocker);
-    } else if (category !== COMPLETED_STATUS_CATEGORY) {
-      // "none" is also unfinished; only "done" clears a blocker.
-      pending.push(blocker);
+    const classified = classifyBlocker(link);
+    if (classified?.outcome === "pending") {
+      pending.push(classified.blocker);
+    } else if (classified) {
+      unverifiable.push(classified.blocker);
     }
   }
 
