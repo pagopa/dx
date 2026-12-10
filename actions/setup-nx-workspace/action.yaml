@@ -4,7 +4,7 @@ description: "Prepares the workspace to run Nx commands"
 inputs:
   github-token:
     default: ${{ github.token }}
-    description: GitHub Token to use to login to GitHub Packages
+    description: GitHub token with read access to GitHub Packages
 
 runs:
   using: "composite"
@@ -13,7 +13,7 @@ runs:
     - name: Install root Node.js dependencies
       shell: bash
       env:
-        pnpm_config_//npm.pkg.github.com/:_authToken: ${{ inputs.github-token }}
+        PNPM_CONFIG__AUTH: '{"https://npm.pkg.github.com":{"@":{"authToken":"${{ inputs.github-token }}"}}}'
       run: |
         pnpm --filter '{.}...' ci
 
