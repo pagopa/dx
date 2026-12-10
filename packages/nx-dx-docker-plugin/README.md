@@ -134,6 +134,33 @@ Local `docker:build` targets use the first configured platform so the result
 can be loaded into Docker's local image store. `docker:push` targets preserve
 all configured platforms and publish the resulting multi-platform image.
 
+### Private Registry Authentication
+
+When `PNPM_CONFIG__AUTH` is set and not empty, `docker:build` and `docker:push`
+pass it to the build as a BuildKit secret with the same id:
+`--secret id=PNPM_CONFIG__AUTH,env=PNPM_CONFIG__AUTH`. The token never appears
+on the command line or in an image layer.
+
+The variable uses pnpm's
+[structured registry auth](https://pnpm.io/npmrc#_auth) format:
+
+```bash
+export PNPM_CONFIG__AUTH='{"https://npm.pkg.github.com":{"@":{"authToken":"<token>"}}}'
+```
+
+The `validate-v2.yaml` workflow sets it with the workflow token. To install
+`@pagopa/*` packages from GitHub Packages inside the image, expose the secret
+as an environment variable on the install step. Secret mounts with `env=`
+require Dockerfile syntax 1.10 or later:
+
+```dockerfile
+# syntax=docker/dockerfile:1.10
+RUN --mount=type=secret,id=PNPM_CONFIG__AUTH,env=PNPM_CONFIG__AUTH \
+    pnpm install --frozen-lockfile
+```
+
+Without the variable, no secret is passed and the build runs as before.
+
 ### Nx Release Behavior
 
 Do not configure `release.docker.versionSchemes` for this plugin. The inferred

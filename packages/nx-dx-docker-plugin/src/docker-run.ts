@@ -23,6 +23,10 @@ import {
 
 const nonEmptyString = z.string().min(1);
 
+// pnpm's structured registry auth (JSON keyed by registry URL), forwarded to
+// the build as a BuildKit secret with the same id.
+const REGISTRY_AUTH_ENV = "PNPM_CONFIG__AUTH";
+
 export const dockerRunOptionsSchema = z.object({
   contextPath: nonEmptyString.default("."),
   defaultBranch: nonEmptyString,
@@ -145,6 +149,16 @@ export const runDockerCommand = (
   }
 
   dockerArgs.push("--provenance=false");
+
+  if (process.env[REGISTRY_AUTH_ENV]) {
+    // BuildKit reads the value from the environment, so the token never
+    // appears on the command line. Dockerfiles opt in with
+    // `RUN --mount=type=secret,id=PNPM_CONFIG__AUTH,env=PNPM_CONFIG__AUTH`.
+    dockerArgs.push(
+      "--secret",
+      `id=${REGISTRY_AUTH_ENV},env=${REGISTRY_AUTH_ENV}`,
+    );
+  }
 
   if (mode === "push") {
     // Annotations (unlike labels) attach to the OCI index and per-platform
