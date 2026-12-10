@@ -74,6 +74,7 @@ jobs:
       - name: Start runtime hardening
         uses: pagopa/dx/actions/start-runtime-hardening@runtime-hardening-actions
         with:
+          sudo-lockdown: true
           additional-allowed-domains: |
             mise-versions.jdx.dev
             nodejs.org
