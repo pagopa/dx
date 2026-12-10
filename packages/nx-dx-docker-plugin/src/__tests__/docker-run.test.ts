@@ -107,7 +107,7 @@ describe("runDockerCommand", () => {
     expect(args).toEqual(
       expect.arrayContaining([
         "--secret",
-        "id=PNPM_NPMRC,src=/runner/temp/dx-npmrc",
+        "id=npmrc,src=/runner/temp/dx-npmrc",
       ]),
     );
     expect(args.join(" ")).not.toContain("test-token");

@@ -1,5 +1,5 @@
 name: Setup npm registry
-description: Configure legacy npmrc authentication for GitHub Packages in workflows that support multiple package managers.
+description: Authenticate npm and pnpm to the GitHub Packages registry that hosts DX packages.
 
 inputs:
   token:

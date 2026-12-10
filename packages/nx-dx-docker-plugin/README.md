@@ -137,14 +137,14 @@ all configured platforms and publish the resulting multi-platform image.
 ### Private Registry Authentication
 
 When `NPM_CONFIG_USERCONFIG` points to an npmrc file, `docker:build` and
-`docker:push` pass that file to the build as the `PNPM_NPMRC` BuildKit secret.
+`docker:push` pass that file to the build as the `npmrc` BuildKit secret.
 The token never appears on the command line or in an image layer. The
 `setup-npm-registry` action prepares this file for the workflow token. Mount
 the secret at the npmrc path for the install step:
 
 ```dockerfile
 # syntax=docker/dockerfile:1
-RUN --mount=type=secret,id=PNPM_NPMRC,target=/root/.npmrc \
+RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \
     pnpm install --frozen-lockfile
 ```
 

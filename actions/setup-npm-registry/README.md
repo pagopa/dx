@@ -1,9 +1,6 @@
 # Setup npm registry GitHub Action
 
-This action configures npm and pnpm workflows to access GitHub Packages.
-Yarn Berry requires separate configuration, as described below.
-
-This GitHub Action authenticates npm and pnpm to the GitHub Packages registry that hosts DX packages, so that dependencies referenced with pnpm's `gh:` alias (for example `gh:pagopa/dx/...`) can be installed.
+This action configures GitHub Packages authentication for npm and pnpm without changing registry routing. Dependencies using pnpm's `gh:` alias can be installed without redirecting public npm dependencies.
 
 It writes the credential to a private npmrc under `runner.temp` and exports `NPM_CONFIG_USERCONFIG` for the rest of the job, so consumers only configure one variable: the token.
 
@@ -44,7 +41,7 @@ jobs:
 
 The installing step needs no extra configuration: the action already exported `NPM_CONFIG_USERCONFIG`, so every later npm and pnpm invocation of the job loads the npmrc.
 
-Reference it with an absolute ref. The `$/` syntax cannot be used here: it always resolves against the top-level caller's repository, and this action is used by reusable release workflows called from other repositories.
+Reference it with an absolute ref. The `$/` syntax cannot be used here: it always resolves against the top-level caller's repository, and this action is used by reusable validation and release workflows called from other repositories.
 
 ## Caller requirements
 
@@ -101,4 +98,4 @@ and export `NODE_AUTH_TOKEN` on the steps that run Yarn. This action does not wr
 - Pass the token through the `token` input. The action forwards it to the shell through an environment variable instead of interpolating it into the script, so the value never appears in the generated command.
 - The credential is written to `$RUNNER_TEMP/dx-npmrc` with `0600` permissions and stays there for the duration of the job. It never reaches `$HOME`, which on self-hosted runners persists across jobs, and the runner removes the directory at the start of the next job.
 - Exporting `NPM_CONFIG_USERCONFIG` makes npm and pnpm ignore `$HOME/.npmrc` for the rest of the job. CI runners have no other configuration to inherit, but a consumer that keeps custom user-level npm settings must merge them into the exported file.
-- If a workflow still needs npmrc-based authentication, use this action instead of writing the npmrc bootstrap inline.
+- Use this action instead of writing the npmrc bootstrap inline.
