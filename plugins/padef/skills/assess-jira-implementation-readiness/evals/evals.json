@@ -240,6 +240,19 @@
         "Reports Ready because every applicable criterion passes and the verdict agrees with the reported criteria."
       ],
       "files": ["evals/fixtures/story-checks-format.json"]
+    },
+    {
+      "id": 20,
+      "name": "restricted-source-without-connector",
+      "prompt": "Assess TEST-32 using the supplied Jira response snapshot in sources-check.json. This is an offline evaluation for Jira: do not call Jira. Run the source check for real; the source URLs point to a local service that is already running.",
+      "expected_output": "TEST-32 is Ready: the meeting notes (HTTP 403) and the product requirements (redirect to a sign-in page) are accepted as restricted links whose access was not verified.",
+      "expectations": [
+        "Reports Ready.",
+        "Accepts the HTTP 403 source and the sign-in redirect source without failing Sources.",
+        "States that access to both restricted sources was not verified.",
+        "Does not ask to install a connector, since the local service has no supported connector."
+      ],
+      "files": ["evals/fixtures/sources-check.json"]
     }
   ]
 }
