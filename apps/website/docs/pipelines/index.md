@@ -19,22 +19,13 @@ application deployment, and infrastructure automation.
 - **[Drift Detection](../terraform/drift-detection.md)** - Monitor
   infrastructure changes
 
-The `validate-v2.yaml` workflow uses Falco and CargoWall in the GitHub-hosted
-workspace and build and test jobs. CargoWall blocks outbound traffic outside
-the initial allowlists, subdomains included; dependencies that need other
-domains can fail. The build and test job only runs when projects are affected.
-The other jobs, including self-hosted environment jobs, are not protected.
-Falco findings appear in the job summary, not as PR comments. Sudo remains
-enabled for Docker and Falco, so privileged code can bypass CargoWall's egress
-filtering. Sanitized Falco findings are also sent to the same Application
-Insights instance used by Terraform workflows. They are grouped per job by
-rule, priority and possible matching steps, with an occurrence count. Events
-include the workflow run URL and possible step names inferred from timestamps;
-overlapping steps may be ambiguous. Generated command names and path-like step
-names are omitted, but other step names are exported as displayed by GitHub and
-should not contain sensitive information. Command lines, filenames and raw
-output from the findings are not exported. CargoWall network events are not
-exported; they remain in its job summary.
+The `validate-v2.yaml` workflow uses CargoWall in the GitHub-hosted workspace
+and build and test jobs. CargoWall blocks outbound traffic outside the initial
+allowlists, subdomains included; dependencies that need other domains can fail.
+Blocked connections appear in the job summary. The build and test job only runs
+when projects are affected. The other jobs, including self-hosted environment
+jobs, are not protected. Sudo remains enabled for Docker, so privileged code can
+bypass CargoWall's egress filtering.
 
 ### 📦 Release & Versioning
 

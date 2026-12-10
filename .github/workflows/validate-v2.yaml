@@ -190,10 +190,6 @@ jobs:
 
               printf 'environments=%s\n' "$environments" | tee -a "$GITHUB_OUTPUT"
 
-      - name: Stop runtime hardening
-        if: ${{ always() }}
-        uses: pagopa/dx/actions/stop-runtime-hardening@runtime-hardening-actions
-
   code-review:
     name: No environment
     runs-on: ubuntu-26.04
@@ -324,10 +320,6 @@ jobs:
         run: |
           EXCLUDE=$(pnpm nx show projects --affected --type=app --sep=, -p=tag:terraform)
           pnpm nx affected --exclude=$EXCLUDE -t=build,test,lint,shellcheck,typecheck,docker:build,fmt,validate,trivy,docs -c=ci --outputStyle=static
-
-      - name: Stop runtime hardening
-        if: ${{ always() }}
-        uses: pagopa/dx/actions/stop-runtime-hardening@runtime-hardening-actions
 
   code-review-with-environment:
     name: ${{ matrix.target.github-environment }}
