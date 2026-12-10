@@ -19,7 +19,7 @@ import {
   Repository,
 } from "../../../domain/github.js";
 import { tf$ } from "../../execa/terraform.js";
-import { assertGitHubPackagesAccess } from "../../github/packages.js";
+import { assertGitHubPackagesRegistryLogin } from "../../github/packages.js";
 import {
   initTerraformProjects,
   REPOSITORY_PROJECT,
@@ -169,19 +169,35 @@ const displaySummary = (input: SummaryInput) => {
   }
 };
 
-const checkTerraformCli = () => tf$`terraform -version`;
+const checkMise = () => tf$`mise --version`;
 
-const trackTerraformCliIsInstalled = (presenter: CommandPresenter) =>
+const MISE_NOT_ACTIVATED_MESSAGE =
+  "mise is installed but not activated in your shell. Add `mise activate` to your shell profile and restart the terminal. See https://dx.pagopa.it/docs/dx-cli/requirements#installing-mise";
+
+// `mise activate` exports MISE_SHELL in the shell where it is activated.
+const ensureMiseIsActivated = async (): Promise<void> => {
+  if (!process.env.MISE_SHELL) {
+    throw new Error(MISE_NOT_ACTIVATED_MESSAGE);
+  }
+};
+
+const trackPnpmIsInstalled = (presenter: CommandPresenter) =>
   trackStep(
     presenter,
-    "Checking Terraform installation...",
-    checkTerraformCli,
+    "Checking pnpm installation...",
+    () => tf$`pnpm --version`,
     asError(
-      "Please install terraform CLI before running this command. If you use tfenv, run: tfenv install latest && tfenv use latest",
+      "Please install pnpm before running this command. See https://dx.pagopa.it/docs/dx-cli/requirements#required-tools",
     ),
   );
 
-const checkMise = () => tf$`mise --version`;
+const trackTerraformIsInstalled = (presenter: CommandPresenter) =>
+  trackStep(
+    presenter,
+    "Checking Terraform installation...",
+    () => tf$`terraform -version`,
+    asError("Please install Terraform before running this command."),
+  );
 
 const trackMiseIsInstalled = (presenter: CommandPresenter) =>
   trackStep(
@@ -189,35 +205,40 @@ const trackMiseIsInstalled = (presenter: CommandPresenter) =>
     "Checking mise installation...",
     checkMise,
     asError(
-      "Please install mise before running this command. See https://mise.jdx.dev/installing-mise.html",
+      "Please install mise before running this command. See https://dx.pagopa.it/docs/dx-cli/requirements#installing-mise",
     ),
   );
 
-/**
- * Verifies the GitHub credentials can read the DX packages from GitHub Packages.
- *
- * The probe fails with its own actionable message (the `read:packages` scope is
- * a prerequisite), so the mapper only guards against non-Error rejections.
- */
-const mapGitHubPackagesError = (cause: unknown): Error =>
-  cause instanceof Error
-    ? cause
-    : new Error(
-        "Failed to verify access to the DX packages on GitHub Packages.",
-        { cause },
-      );
-
-/**
- * Probes GitHub Packages before the scaffold is generated: without the
- * `read:packages` scope the bootstrap would only fail after the workspace has
- * already been scaffolded.
- */
-const trackGitHubPackagesAccess = (presenter: CommandPresenter) =>
+const trackMiseIsActivated = (presenter: CommandPresenter) =>
   trackStep(
     presenter,
-    "Checking GitHub Packages access...",
-    assertGitHubPackagesAccess,
-    mapGitHubPackagesError,
+    "Checking mise activation...",
+    ensureMiseIsActivated,
+    asError(MISE_NOT_ACTIVATED_MESSAGE),
+  );
+
+const trackMiseIsReady = (presenter: CommandPresenter) =>
+  trackMiseIsInstalled(presenter).andThen(() =>
+    trackMiseIsActivated(presenter),
+  );
+
+/**
+ * Preserves registry-login guidance while normalizing unexpected rejections.
+ */
+const mapGitHubPackagesLoginError = (cause: unknown): Error =>
+  cause instanceof Error
+    ? cause
+    : new Error("Failed to verify pnpm login to GitHub Packages.", { cause });
+
+/**
+ * Checks the configured pnpm credentials before scaffolding the workspace.
+ */
+const trackGitHubPackagesRegistryLogin = (presenter: CommandPresenter) =>
+  trackStep(
+    presenter,
+    "Checking GitHub Packages registry login...",
+    assertGitHubPackagesRegistryLogin,
+    mapGitHubPackagesLoginError,
   );
 
 const azureAccountSchema = z.object({
@@ -279,14 +300,14 @@ const trackAzLogin = (presenter: CommandPresenter) =>
 
 // TODO(CES-1810): Make these checks concurrent to speed up the preconditions check phase
 export const runInitPreconditions = (presenter: CommandPresenter) =>
-  trackGitHubPackagesAccess(presenter)
-    .andThen(() => trackTerraformCliIsInstalled(presenter))
-    .andThen(() => trackMiseIsInstalled(presenter));
+  trackPnpmIsInstalled(presenter)
+    .andThen(() => trackGitHubPackagesRegistryLogin(presenter))
+    .andThen(() => trackMiseIsReady(presenter));
 
 // TODO(CES-1810): Make these checks concurrent to speed up the preconditions check phase
 export const runAddEnvironmentPreconditions = (presenter: CommandPresenter) =>
-  trackTerraformCliIsInstalled(presenter)
-    .andThen(() => trackMiseIsInstalled(presenter))
+  trackMiseIsReady(presenter)
+    .andThen(() => trackTerraformIsInstalled(presenter))
     .andThen(() => trackAzLogin(presenter));
 
 const DEFAULT_GITHUB_PUBLISH_CONFIRMATION = true;
@@ -395,7 +416,10 @@ const createRemoteRepositoryWithPresenter =
   }: MonorepoPayload): ResultAsync<Repository, Error> => {
     const repo$ = tf$({ cwd: path.resolve("infra", "repository") });
 
-    const applyRepositoryTerraform = () => repo$`terraform apply -auto-approve`;
+    // Terraform may have been installed by mise in a child process, so it is
+    // not guaranteed to be on this process's PATH.
+    const applyRepositoryTerraform = () =>
+      repo$`mise exec -- terraform apply -auto-approve`;
 
     return trackStep(
       presenter,

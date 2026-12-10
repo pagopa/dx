@@ -4,7 +4,6 @@ import { AzureCliCredential } from "@azure/identity";
 import { getLogger } from "@logtape/logtape";
 import { Answers } from "inquirer";
 import nodePlop from "node-plop";
-import { Octokit } from "octokit";
 
 import type { TerraformBackend } from "../../domain/remote-backend.js";
 import type { RepositoryStateDestination } from "../terraform/repository-backend.js";
@@ -36,11 +35,9 @@ export const setMonorepoGenerator = (
   plop: NodePlopAPI,
   initialAnswers: Partial<MonorepoPayload> = {},
 ) => {
-  const octokit = new Octokit({ auth: process.env.GITHUB_TOKEN });
   createMonorepoGenerator(
     plop,
     resolveTemplatesPath("monorepo"),
-    octokit,
     initialAnswers,
   );
 };

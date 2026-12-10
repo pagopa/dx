@@ -3,7 +3,6 @@ import { configure, getConsoleSink, getLogger } from "@logtape/logtape";
 import { getOpenTelemetrySink } from "@logtape/otel";
 import { context, SpanKind, SpanStatusCode, trace } from "@opentelemetry/api";
 import { logs } from "@opentelemetry/api-logs";
-import { execa } from "execa";
 import { errAsync, okAsync, ResultAsync } from "neverthrow";
 import { Console } from "node:console";
 import { Octokit } from "octokit";
@@ -13,6 +12,7 @@ import { flushTelemetry } from "./adapters/azure-monitor/telemetry.js";
 import codemodRegistry from "./adapters/codemods/index.js";
 import { cliEnvSchema } from "./adapters/commander/env.js";
 import { makeCli } from "./adapters/commander/index.js";
+import { getActiveToolVersions } from "./adapters/execa/mise.js";
 import { makePackageJsonReader } from "./adapters/node/package-json.js";
 import { makeRepositoryReader } from "./adapters/node/repository.js";
 import {
@@ -163,22 +163,9 @@ export const runCli = async (version: string) => {
   // retrieve it without needing it passed through every call site.
   program.setOptionValue("_cliVersion", version);
 
-  // Fetch tool versions concurrently before parseAsync() so they are ready
-  // when the preAction hook fires (which is synchronous).
-  const [azVersion, tfVersion] = await Promise.all([
-    execa("az", ["version", "--output", "json"])
-      .then(
-        ({ stdout }) =>
-          (JSON.parse(stdout) as Record<string, string>)["azure-cli"],
-      )
-      .catch(() => undefined),
-    execa("terraform", ["version", "-json"])
-      .then(
-        ({ stdout }) =>
-          (JSON.parse(stdout) as Record<string, string>)["terraform_version"],
-      )
-      .catch(() => undefined),
-  ]);
+  // Fetch tool versions before parseAsync() so they are ready when the
+  // preAction hook fires (which is synchronous).
+  const toolVersions = await getActiveToolVersions();
 
   // Rename the root span to the actual command (e.g. "init", "codemod apply")
   // and tag it with CLI metadata. This runs inside context.with(rootSpan, ...)
@@ -188,9 +175,8 @@ export const runCli = async (version: string) => {
     const attrs: Record<string, string> = {
       "cli.version": version,
       "node.version": process.versions.node,
+      ...toolVersions,
     };
-    if (azVersion) attrs["az.version"] = azVersion;
-    if (tfVersion) attrs["terraform.version"] = tfVersion;
     trace.getActiveSpan()?.setAttributes(attrs);
   });
 

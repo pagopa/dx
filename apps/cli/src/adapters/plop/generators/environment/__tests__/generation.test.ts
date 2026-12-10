@@ -177,7 +177,10 @@ const runEnvironmentGenerator = async ({
   const tmpDir =
     workspacePath ?? (await fs.mkdtemp(path.join(os.tmpdir(), tmpDirPrefix)));
   process.chdir(tmpDir);
-  await fs.writeFile(path.join(tmpDir, ".terraform-version"), "1.17.1\n");
+  await fs.writeFile(
+    path.join(tmpDir, "mise.toml"),
+    '[tools]\nterraform = "1.17.1"\n',
+  );
   await fs.mkdir(path.join(tmpDir, "infra", "repository"), {
     recursive: true,
   });
@@ -801,10 +804,10 @@ describe("environment generator — file generation (no init)", () => {
     expect(generatedContent).not.toContain("github_environment_prefix_enabled");
   });
 
-  it("uses the repository Terraform version for generated roots", async () => {
+  it("uses the Terraform version pinned in mise.toml for generated roots", async () => {
     await withGeneratedEnvironment(
       {
-        files: { ".terraform-version": "1.16.0\n" },
+        files: { "mise.toml": '[tools]\nterraform = { version = "1.16.0" }\n' },
         generateCore: true,
         mockCloudAccountService: createMockCloudAccountService(
           mockTerraformBackend,
@@ -955,6 +958,36 @@ describe("environment generator — file generation (no init)", () => {
         generatedFiles[`infra/bootstrapper/${payload.env.name}/project.json`],
       ),
     ).toEqual({ name: "bootstrapper-dev" });
+  });
+});
+
+describe("environment generator — legacy Terraform version", () => {
+  it("falls back to .terraform-version when mise.toml has no Terraform entry", async () => {
+    await withGeneratedEnvironment(
+      {
+        files: {
+          ".terraform-version": "1.15.0\n",
+          "mise.toml": '[tools]\nnode = "22.0.0"\n',
+        },
+        generateCore: true,
+        mockCloudAccountService: createMockCloudAccountService(
+          mockTerraformBackend,
+          true,
+        ),
+        mockGitHubService: createMockGitHubService(),
+        payload,
+      },
+      async (root) => {
+        const generatedFiles = await readGeneratedFiles(root, [
+          `infra/bootstrapper/${payload.env.name}/providers.tf`,
+          `infra/core/${payload.env.name}/providers.tf`,
+        ]);
+
+        for (const content of Object.values(generatedFiles)) {
+          expect(content).toContain('required_version = ">= 1.15.0"');
+        }
+      },
+    );
   });
 });
 

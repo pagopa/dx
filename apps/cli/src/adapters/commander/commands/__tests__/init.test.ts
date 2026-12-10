@@ -35,7 +35,7 @@ const mocks = vi.hoisted(() => {
   };
 
   return {
-    assertGitHubPackagesAccess: vi.fn(),
+    assertGitHubPackagesRegistryLogin: vi.fn(),
     collectMonorepoPayload: vi.fn(),
     createCommandPresenter: vi.fn(() => presenter),
     execa$: vi.fn<() => ExecaTemplate>(
@@ -75,7 +75,7 @@ vi.mock("../../../plop/index.js", () => ({
 }));
 vi.mock("../../../execa/terraform.js", () => ({ tf$: mocks.tf$ }));
 vi.mock("../../../github/packages.js", () => ({
-  assertGitHubPackagesAccess: mocks.assertGitHubPackagesAccess,
+  assertGitHubPackagesRegistryLogin: mocks.assertGitHubPackagesRegistryLogin,
 }));
 vi.mock("../../presenters/index.js", () => ({
   createCommandPresenter: mocks.createCommandPresenter,
@@ -320,6 +320,7 @@ const registerInitCommandHooks = () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("MISE_SHELL", "zsh");
     vi.mocked(inquirer.prompt).mockResolvedValue({ confirm: false });
     mocks.getPlopInstance.mockResolvedValue({});
     mocks.collectMonorepoPayload.mockResolvedValue({ generator: {}, payload });
@@ -489,11 +490,7 @@ describe("makeInitCommand execution", () => {
     await runInitCommand("json");
 
     expect(mocks.trackStepMock).toHaveBeenCalledWith(
-      "Checking GitHub Packages access...",
-      expect.any(Function),
-    );
-    expect(mocks.trackStepMock).toHaveBeenCalledWith(
-      "Checking Terraform installation...",
+      "Checking GitHub Packages registry login...",
       expect.any(Function),
     );
     expect(mocks.trackStepMock).toHaveBeenCalledWith(
@@ -573,7 +570,7 @@ describe("makeInitCommand execution", () => {
     vi.mocked(inquirer.prompt).mockResolvedValue({ confirm: true });
     const terraformError = makeExecaError({
       shortMessage:
-        "Command failed with exit code 1: terraform apply -auto-approve",
+        "Command failed with exit code 1: mise exec -- terraform apply -auto-approve",
       stderr: "Error: repository already exists",
     });
     const repoTerraform = vi.fn((strings: TemplateStringsArray) =>
@@ -596,7 +593,10 @@ describe("makeInitCommand execution", () => {
       "Terraform apply failed while creating the GitHub repository.",
     );
     expect(message).toContain(
-      "Command failed with exit code 1: terraform apply -auto-approve",
+      "Command failed with exit code 1: mise exec -- terraform apply -auto-approve",
+    );
+    expect(repoTerraform.mock.calls[0]?.[0].join("")).toContain(
+      "mise exec -- terraform apply -auto-approve",
     );
     expect(message).toContain("Error: repository already exists");
     expect(message).not.toContain("Failed to create GitHub repository.");

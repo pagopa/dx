@@ -29,16 +29,11 @@ const TOOLCHAIN: readonly ToolchainEntry[] = [
 
 /** Stubs for the custom action types that call external services. */
 const registerStubActions = (plop: NodePlopAPI) => {
-  plop.setActionType("getNodeVersion", async (data) => {
-    data.nodeVersion = "22.14.0";
-    return "Fetched latest version: 22.14.0";
-  });
-  plop.setActionType("fetchGithubRelease", async (data, ctx) => {
-    const resultKey = (ctx as Record<string, unknown>).resultKey as string;
-    data[resultKey] = "1.11.0";
-    return `Fetched latest version: 1.11.0`;
-  });
-  plop.setActionType("setupPnpm", async () => "Monorepo bootstrapped");
+  plop.setActionType(
+    "setupWorkspaceTools",
+    async () => "Workspace tools installed",
+  );
+  plop.setActionType("formatGeneratedCode", async () => "Formatted");
 };
 
 const payload: Payload = {

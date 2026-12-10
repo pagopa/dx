@@ -98,6 +98,7 @@ const makeProgram = () => {
 describe("makeAddCommand", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("MISE_SHELL", "zsh");
     mocks.getPlopInstance.mockResolvedValue({});
     mocks.collectDeploymentEnvironmentPayload.mockResolvedValue({
       generator: {},
@@ -311,6 +312,7 @@ describe("add environment tag options", () => {
 describe("makeAddCommand tenant-qualified environments", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("MISE_SHELL", "zsh");
     mocks.getPlopInstance.mockResolvedValue({});
     mocks.collectDeploymentEnvironmentPayload.mockResolvedValue({
       generator: {},

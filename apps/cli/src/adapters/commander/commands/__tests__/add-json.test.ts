@@ -124,6 +124,7 @@ const parseNdjson = (written: string[]) =>
 describe("add environment command CI errors", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("MISE_SHELL", "zsh");
   });
 
   afterEach(() => {
@@ -213,6 +214,7 @@ describe("add environment command CI errors", () => {
 describe("add environment command json output", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("MISE_SHELL", "zsh");
     mocks.getPlopInstance.mockResolvedValue({});
     mocks.collectDeploymentEnvironmentPayload.mockResolvedValue({
       generator: {},
@@ -248,6 +250,14 @@ describe("add environment command json output", () => {
     ]);
 
     expect(parseNdjson(stderr.written)).toEqual([
+      { name: "Checking mise installation...", status: "start", type: "step" },
+      {
+        name: "Checking mise installation...",
+        status: "success",
+        type: "step",
+      },
+      { name: "Checking mise activation...", status: "start", type: "step" },
+      { name: "Checking mise activation...", status: "success", type: "step" },
       {
         name: "Checking Terraform installation...",
         status: "start",
@@ -255,12 +265,6 @@ describe("add environment command json output", () => {
       },
       {
         name: "Checking Terraform installation...",
-        status: "success",
-        type: "step",
-      },
-      { name: "Checking mise installation...", status: "start", type: "step" },
-      {
-        name: "Checking mise installation...",
         status: "success",
         type: "step",
       },

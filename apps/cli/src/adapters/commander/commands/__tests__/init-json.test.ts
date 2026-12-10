@@ -13,7 +13,7 @@ import type { GitHubService } from "../../../../domain/github.js";
 import type { Payload as MonorepoPayload } from "../../../plop/generators/monorepo/index.js";
 
 const mocks = vi.hoisted(() => ({
-  assertGitHubPackagesAccess: vi.fn(),
+  assertGitHubPackagesRegistryLogin: vi.fn(),
   collectMonorepoPayload: vi.fn(),
   execa$: vi.fn(() => () => Promise.resolve({ stdout: "" })),
   getPlopInstance: vi.fn(),
@@ -37,7 +37,7 @@ vi.mock("../../../plop/index.js", () => ({
 }));
 vi.mock("../../../execa/terraform.js", () => ({ tf$: mocks.tf$ }));
 vi.mock("../../../github/packages.js", () => ({
-  assertGitHubPackagesAccess: mocks.assertGitHubPackagesAccess,
+  assertGitHubPackagesRegistryLogin: mocks.assertGitHubPackagesRegistryLogin,
 }));
 
 import { getOwnershipGuidance, makeInitCommand } from "../init.js";
@@ -87,6 +87,7 @@ describe("init command json output", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("MISE_SHELL", "zsh");
     vi.mocked(inquirer.prompt).mockResolvedValue({ confirm: false });
     mocks.getPlopInstance.mockResolvedValue({});
     mocks.collectMonorepoPayload.mockResolvedValue({ generator: {}, payload });
@@ -112,23 +113,19 @@ describe("init command json output", () => {
     await program.parseAsync(["node", "dx", "--output", "json", "init"]);
 
     expect(parseNdjson(stderr.written)).toEqual([
+      { name: "Checking pnpm installation...", status: "start", type: "step" },
       {
-        name: "Checking GitHub Packages access...",
-        status: "start",
-        type: "step",
-      },
-      {
-        name: "Checking GitHub Packages access...",
+        name: "Checking pnpm installation...",
         status: "success",
         type: "step",
       },
       {
-        name: "Checking Terraform installation...",
+        name: "Checking GitHub Packages registry login...",
         status: "start",
         type: "step",
       },
       {
-        name: "Checking Terraform installation...",
+        name: "Checking GitHub Packages registry login...",
         status: "success",
         type: "step",
       },
@@ -142,6 +139,8 @@ describe("init command json output", () => {
         status: "success",
         type: "step",
       },
+      { name: "Checking mise activation...", status: "start", type: "step" },
+      { name: "Checking mise activation...", status: "success", type: "step" },
       {
         name: "Initializing workspace generator...",
         status: "start",

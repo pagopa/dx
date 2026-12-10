@@ -30,13 +30,14 @@ import {
 
 const readRepositoryConfig = async (
   repositoryMainPath: string,
+  rootPath: string,
 ): Promise<string> => {
   // O_RDONLY is zero; O_NONBLOCK keeps opening FIFOs from hanging.
   const file = await fs
     .open(repositoryMainPath, constants.O_NONBLOCK ?? "r")
     .catch((cause: unknown) => {
       throw new Error(
-        `Cannot synchronize GitHub repository environments because ${path.relative(process.cwd(), repositoryMainPath)} does not exist or is not readable.`,
+        `Cannot synchronize GitHub repository environments because ${path.relative(rootPath, repositoryMainPath)} does not exist or is not readable.`,
         { cause },
       );
     });
@@ -55,7 +56,7 @@ const readRepositoryConfig = async (
 
     const bytes = await file.readFile().catch((cause: unknown) => {
       throw new Error(
-        `Cannot synchronize GitHub repository environments because ${path.relative(process.cwd(), repositoryMainPath)} does not exist or is not readable.`,
+        `Cannot synchronize GitHub repository environments because ${path.relative(rootPath, repositoryMainPath)} does not exist or is not readable.`,
         { cause },
       );
     });
@@ -66,7 +67,7 @@ const readRepositoryConfig = async (
       );
     } catch (cause) {
       throw new Error(
-        `Cannot safely read ${path.relative(process.cwd(), repositoryMainPath)}; expected valid UTF-8.`,
+        `Cannot safely read ${path.relative(rootPath, repositoryMainPath)}; expected valid UTF-8.`,
         { cause },
       );
     }
@@ -116,11 +117,15 @@ const replaceRepositoryConfig = async (
 
 export const syncRepositoryEnvironments = async (
   payload: Payload,
+  rootPath: string = process.cwd(),
 ): Promise<void> => {
-  const repositoryPath = path.join(process.cwd(), "infra", "repository");
+  const repositoryPath = path.join(rootPath, "infra", "repository");
   const repositoryMainPath = path.join(repositoryPath, "main.tf");
 
-  const repositoryConfig = await readRepositoryConfig(repositoryMainPath);
+  const repositoryConfig = await readRepositoryConfig(
+    repositoryMainPath,
+    rootPath,
+  );
   const updatedRepositoryConfig = await updateRepositoryEnvironmentsHcl(
     repositoryConfig,
     payload.env.name,
@@ -128,7 +133,7 @@ export const syncRepositoryEnvironments = async (
   if (updatedRepositoryConfig !== repositoryConfig) {
     await validateTerraformSource(
       updatedRepositoryConfig,
-      path.relative(process.cwd(), repositoryMainPath),
+      path.relative(rootPath, repositoryMainPath),
     );
   }
   const destination = payload.repositoryStateDestination;

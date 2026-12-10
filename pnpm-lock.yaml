@@ -750,6 +750,9 @@ importers:
       semver:
         specifier: 'catalog:'
         version: 7.8.5
+      smol-toml:
+        specifier: 1.9.0
+        version: 1.9.0
       web-tree-sitter:
         specifier: ^0.27.0
         version: 0.27.0
