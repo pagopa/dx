@@ -10,7 +10,7 @@ discovered in [persistence.md](./persistence.md):
 | Epic     | Outcome-oriented summary and concise outcome body; keep detailed grouping, KPI, guardrail, risk and readiness evidence in the review proposal and DR |
 | Story    | Exact actor-facing `As a [Actor], I want to [action], so that [Gain]` summary; one-sprint scope; parent Epic                                         |
 | Task     | Concrete enabling outcome; one-sprint scope; parent Epic or Story; dependency and verification evidence                                              |
-| Bug      | Observed defect and expected behavior; relevant UC or incident source; reproduction and verification evidence                                        |
+| Bug      | Self-contained defect description (problem; optionally consequences, expected behavior, reproduction, occurrences); optional UC or incident source   |
 | Sub-task | Tightly coupled work with a parent relationship                                                                                                      |
 
 Descriptions may summarize source behavior, but the DR/SRS and Use Case remain
@@ -18,8 +18,10 @@ authoritative. Use meaningful source titles/keys in prose and link labels, not
 opaque source codes alone. Attribute decisions to evidenced owners rather than
 an inferred team; describe the work, not the agent's conversation or procedure.
 Use [issue-template.md](./issue-template.md) for the execution contract,
-source selection, and source/acceptance-coverage formatting. Apply it to every
-issue type above, while retaining that type's other required content.
+source selection, and source/acceptance-coverage formatting. Apply its
+execution contract to every issue type above except Epic and Bug, while
+retaining that type's other required content. A Bug uses the template's defect
+sections instead of the execution contract, and never requires a source.
 
 ## Stable identifiers
 
