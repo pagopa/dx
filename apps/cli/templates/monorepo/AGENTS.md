@@ -6,9 +6,8 @@ out loud.
 
 ## Toolchain
 
-- **mise** owns every tool version: `mise.toml` pins `gh`, `terraform-docs`,
-  `tflint` and `trivy`, while node and terraform come from `.node-version` and
-  `.terraform-version`.
+- **mise** owns every tool version: `mise.toml` pins `node`, `pnpm`,
+  `terraform`, `tflint`, `terraform-docs` and `trivy`.
 - **pnpm** workspaces: every folder under `apps/` and `packages/` is one.
   Internal dependencies use `workspace:^`; a version that more than one project
   needs belongs in the `catalog:` section of `pnpm-workspace.yaml`.
