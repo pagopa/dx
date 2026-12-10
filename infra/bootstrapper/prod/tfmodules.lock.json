@@ -14,28 +14,28 @@
       "source": "https://registry.terraform.io/modules/pagopa-dx/aws-core-values-exporter/aws/2.0.1"
     },
     "azure.bootstrap": {
-      "hash": "a29230c4e7a8719ead39a6203ce1431e7dd1c11193a371eaf1e4ef133d1a73e9",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-github-environment-bootstrap/azurerm/7.2.0"
+      "hash": "0965725ff18a59386f03050cd034e37cf58418be9cf345de770f1e4e968ddac5",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-github-environment-bootstrap/azurerm/7.3.0"
     },
     "azure.bootstrap.github_runner": {
-      "hash": "888a86b1c459264fa284aa584dc0454fef97a9b9bf7cee7fbc2e2ca8b2f8500e",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/github-selfhosted-runner-on-container-app-jobs/azurerm/3.0.4"
+      "hash": "8bd091c1f83e5d423edcb4589c2015bb559488e40c78e66ed3c41e2951a20302",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/github-selfhosted-runner-on-container-app-jobs/azurerm/5.1.0"
     },
     "azure.bootstrap.github_runner_dx": {
-      "hash": "888a86b1c459264fa284aa584dc0454fef97a9b9bf7cee7fbc2e2ca8b2f8500e",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/github-selfhosted-runner-on-container-app-jobs/azurerm/3.0.4"
+      "hash": "8bd091c1f83e5d423edcb4589c2015bb559488e40c78e66ed3c41e2951a20302",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/github-selfhosted-runner-on-container-app-jobs/azurerm/5.1.0"
     },
     "azure.core_values": {
-      "hash": "1d5b6f9e6cf0a6b87bee4bc49c37b5d9345a7c954a059be8d5af924dbddade8f",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-core-values-exporter/azurerm/2.0.3"
+      "hash": "3655768ea7df0efe5fe54e220301cba6907f7cf615a12de8b8ae734d024b7c8f",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-core-values-exporter/azurerm/3.0.0"
     },
     "azure.roles_cd": {
-      "hash": "8778f11a8a33006e81dd98a61da10ceb17775d4360c60845cb994bed37cb19e5",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-role-assignments/azurerm/4.0.6"
+      "hash": "c8d6298ea600da874b3702de2069e390491fac3fbc5e75e758feb0271cfa8fad",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-role-assignments/azurerm/5.0.1"
     },
     "azure.roles_ci": {
-      "hash": "8778f11a8a33006e81dd98a61da10ceb17775d4360c60845cb994bed37cb19e5",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-role-assignments/azurerm/4.0.6"
+      "hash": "c8d6298ea600da874b3702de2069e390491fac3fbc5e75e758feb0271cfa8fad",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-role-assignments/azurerm/5.0.1"
     }
   }
 }

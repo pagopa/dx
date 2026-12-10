@@ -321,8 +321,8 @@ run "github_runner_key_vault_rbac" {
   }
 
   assert {
-    condition     = azurerm_role_assignment.keyvault_containerapp[0].role_definition_name == "Key Vault Secrets User"
-    error_message = "Role assignment must use Key Vault Secrets User role"
+    condition     = azurerm_role_assignment.keyvault_containerapp["github-runner-pat"].role_definition_name == "Key Vault Secrets User" && endswith(azurerm_role_assignment.keyvault_containerapp["github-runner-pat"].scope, "/secrets/github-runner-pat")
+    error_message = "Role assignment must grant Key Vault Secrets User on the runner secret only"
   }
 }
 
