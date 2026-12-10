@@ -30,11 +30,22 @@ export default function setGetTerraformVersion(plop: NodePlopAPI) {
     const parsed = miseConfigSchema.safeParse(
       parse(await fs.readFile(misePath, "utf8")),
     );
-    const terraformVersion = parsed.success
+    const miseTerraformVersion = parsed.success
       ? toVersion(parsed.data.tools.terraform)
       : "";
+    const terraformVersion =
+      miseTerraformVersion ||
+      (await fs
+        .readFile(path.join(process.cwd(), ".terraform-version"), "utf8")
+        .then((version) => version.trim())
+        .catch((error: NodeJS.ErrnoException) => {
+          if (error.code !== "ENOENT") throw error;
+          return "";
+        }));
     if (!terraformVersion) {
-      throw new Error(`No terraform version found in "${misePath}" [tools].`);
+      throw new Error(
+        `No terraform version found in "${misePath}" [tools] or ".terraform-version".`,
+      );
     }
 
     data.terraformVersion = terraformVersion;
