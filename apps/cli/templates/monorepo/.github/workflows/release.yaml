@@ -1,0 +1,24 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".nx/version-plans/**"
+  workflow_dispatch:
+
+concurrency: $\{{ github.workflow }}-$\{{ github.ref }}
+
+jobs:
+  release:
+    name: Nx Release
+    permissions:
+      contents: write
+      id-token: write
+      packages: write
+      pull-requests: write
+    uses: pagopa/dx/.github/workflows/release-v2.yaml@main
+    secrets:
+      app-client-id: $\{{ secrets.GH_APP_CLIENT_ID }}
+      app-private-key: $\{{ secrets.GH_APP_KEY }}
