@@ -58,9 +58,10 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
-          if { [ "$EVENT_NAME" = "pull_request" ] || [ "$EVENT_NAME" = "pull_request_target" ]; } \
+          # Block PRs from forks or deleted head repositories; allow all other events
+          if [[ "$EVENT_NAME" == pull_request* ]] \
             && [ "$PR_HEAD_REPO" != "$CURRENT_REPO" ]; then
-            echo "Blocking forked PR from $PR_HEAD_REPO"
+            echo "Blocking PR from ${PR_HEAD_REPO:-<deleted/unknown repository>}"
             echo "run=false" >> "$GITHUB_OUTPUT"
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
