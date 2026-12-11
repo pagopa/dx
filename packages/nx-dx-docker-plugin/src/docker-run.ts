@@ -71,6 +71,7 @@ export const runDockerCommand = (
   mode: "build" | "push",
   options: DockerRunOptions,
   workspaceRoot: string,
+  npmConfigUserconfig?: string,
   releaseVersion?: string,
 ): { readonly success: boolean } => {
   const {
@@ -145,6 +146,13 @@ export const runDockerCommand = (
   }
 
   dockerArgs.push("--provenance=false");
+
+  if (npmConfigUserconfig) {
+    // BuildKit reads the file as a secret, so the token never appears on the
+    // command line or in an image layer. Dockerfiles opt in by mounting the
+    // secret at the npmrc path used for the install.
+    dockerArgs.push("--secret", `id=npmrc,src=${npmConfigUserconfig}`);
+  }
 
   if (mode === "push") {
     // Annotations (unlike labels) attach to the OCI index and per-platform

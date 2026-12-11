@@ -91,6 +91,7 @@ This action automates the Nx release flow in three phases:
 - A pre-generated GitHub App token plus app slug, with `contents:write` and `pull-requests:write` permissions on the repository
 - npm packages require [OIDC Trusted Publishing](https://docs.npmjs.com/generating-provenance-statements) configured to enable provenance signing (`id-token: write` permission must be granted)
 - GitHub Packages npm releases require the publishing job's `GITHUB_TOKEN` to have `packages: write` permission; the action configures that token for the GitHub Packages registry
+- Docker images built by `@pagopa/nx-docker` receive the file configured by `setup-npm-registry` as the `npmrc` BuildKit secret. Dockerfiles can mount it at the npmrc path used during package installation.
 
 ## Usage in Workflow
 

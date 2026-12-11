@@ -255,8 +255,6 @@ jobs:
 
       - name: Install Node.js dependencies
         shell: bash
-        env:
-          pnpm_config_//npm.pkg.github.com/:_authToken: ${{ github.token }}
         run: |
           pnpm ci
 

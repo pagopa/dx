@@ -91,6 +91,42 @@ describe("runDockerCommand", () => {
     expect(githubSummaryMocks.summarizeDockerPush).not.toHaveBeenCalled();
   });
 
+  it("forwards the configured npmrc as a BuildKit file secret", () => {
+    dockerImageMocks.computeImageTags.mockReturnValue([]);
+    childProcessMocks.execFileSync.mockReturnValue("abc1234\n");
+    childProcessMocks.spawnSync.mockReturnValue({ status: 0 });
+
+    runDockerCommand(
+      "build",
+      baseOptions,
+      "/workspace",
+      "/runner/temp/dx-npmrc",
+    );
+
+    const [, args] = childProcessMocks.spawnSync.mock.calls[0];
+    expect(args).toEqual(
+      expect.arrayContaining([
+        "--secret",
+        "id=npmrc,src=/runner/temp/dx-npmrc",
+      ]),
+    );
+    expect(args.join(" ")).not.toContain("test-token");
+  });
+
+  it.each([undefined, ""])(
+    "passes no secret when NPM_CONFIG_USERCONFIG is %j",
+    (value) => {
+      dockerImageMocks.computeImageTags.mockReturnValue([]);
+      childProcessMocks.execFileSync.mockReturnValue("abc1234\n");
+      childProcessMocks.spawnSync.mockReturnValue({ status: 0 });
+
+      runDockerCommand("build", baseOptions, "/workspace", value);
+
+      const [, args] = childProcessMocks.spawnSync.mock.calls[0];
+      expect(args).not.toContain("--secret");
+    },
+  );
+
   it("uses context and Dockerfile paths configured for a project", () => {
     dockerImageMocks.computeImageTags.mockReturnValue([]);
     dockerImageMocks.getProjectSlug.mockReturnValue("apps-my-app");
