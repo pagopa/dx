@@ -1,3 +1,15 @@
+## 5.2.0 (2026-12-11)
+
+### 🚀 Features
+
+- Scope the runner's `Key Vault Secrets User` role to the GitHub credential secrets instead of the whole Key Vault when `use_rbac = true` ([#2634](https://github.com/pagopa/dx/pull/2634))
+
+  The runner identity can no longer read other secrets in the vault. Grant any additional secret explicitly if a workload relied on that access.
+
+### ❤️ Thank You
+
+- Mario Mupo @mamu0
+
 ## 5.1.0 (2026-11-25)
 
 ### 🚀 Features
