@@ -1,3 +1,13 @@
+## 0.27.40 (2026-12-11)
+
+### 🚀 Features
+
+- Support preferred SSH or HTTPS authentication for dx init Git operations ([#2621](https://github.com/pagopa/dx/pull/2621))
+
+### ❤️ Thank You
+
+- Marco Comi @kin0992
+
 ## 0.27.39 (2026-12-09)
 
 ### 🩹 Fixes
