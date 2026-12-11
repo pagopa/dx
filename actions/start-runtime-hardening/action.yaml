@@ -1,0 +1,43 @@
+name: Start Runtime Hardening
+description: Block outbound traffic outside an allowlist with CargoWall.
+
+inputs:
+  allowed-domains:
+    description: Newline-separated domains allowed by CargoWall (subdomains included), including those needed by the workload.
+    required: false
+    default: |
+      github.com
+      api.github.com
+      githubusercontent.com
+      npm.pkg.github.com
+      registry.npmjs.org
+  additional-allowed-domains:
+    description: Additional newline-separated domains required by the workload.
+    required: false
+    default: ""
+  sudo-lockdown:
+    description: Remove sudo for the rest of the job. Enable it only in jobs that need neither sudo nor Docker.
+    required: false
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Prepare allowed domains
+      id: domains
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        ALLOWED_DOMAINS: ${{ inputs.allowed-domains }}
+        ADDITIONAL_ALLOWED_DOMAINS: ${{ inputs.additional-allowed-domains }}
+      run: bash "$ACTION_PATH/normalize-domains.sh"
+
+    - name: Block unapproved outbound connections
+      uses: code-cargo/cargowall-action@6394eff6547b786645e8ebea1ab9123efa7b589e # v1.3.12
+      with:
+        mode: enforce
+        api-failure-mode: fail
+        offline: true
+        fail-on-unsupported: true
+        sudo-lockdown: ${{ inputs.sudo-lockdown }}
+        allowed-hosts: ${{ steps.domains.outputs.domains }}
