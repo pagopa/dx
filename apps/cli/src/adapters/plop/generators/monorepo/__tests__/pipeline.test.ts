@@ -27,6 +27,7 @@ const registerStubActions = (plop: NodePlopAPI) => {
     data.nodeVersion = "22.14.0";
     return "Fetched latest version: 22.14.0";
   });
+
   plop.setActionType("fetchGithubRelease", async (data, ctx) => {
     const resultKey = (ctx as Record<string, unknown>).resultKey as string;
     data[resultKey] = "1.11.0";
@@ -307,5 +308,44 @@ describe("monorepo generator — DX validation pipeline", () => {
     );
     expect(generatedFiles["trivy.yml"]).toContain("ignorefile: .trivyignore");
     expect(generatedFiles["oxfmt.config.ts"]).toContain("defineConfig");
+  });
+});
+
+describe("monorepo generator — release workflow", () => {
+  it("ships the Nx release workflow without an npm environment", async () => {
+    const originalCwd = process.cwd();
+    const tmpDir = await fs.mkdtemp(
+      path.join(os.tmpdir(), "dx-cli-monorepo-release-test-"),
+    );
+
+    try {
+      process.chdir(tmpDir);
+      const plop = await nodePlop();
+      registerStubActions(plop);
+      plop.setGenerator(PLOP_MONOREPO_GENERATOR_NAME, {
+        actions: getActions(resolveTemplatesPath("monorepo")),
+        description: "A scaffold for a monorepo repository",
+        prompts: [],
+      });
+
+      await plop.getGenerator(PLOP_MONOREPO_GENERATOR_NAME).runActions(payload);
+      const generatedFiles = await readGeneratedFiles(
+        path.join(tmpDir, payload.repoName),
+        [".github/workflows/release.yaml"],
+      );
+      const workflow = generatedFiles[".github/workflows/release.yaml"];
+
+      expect(workflow).toContain(
+        "uses: pagopa/dx/.github/workflows/release-v2.yaml@main",
+      );
+      expect(workflow).toContain(
+        "app-client-id: ${{ secrets.GH_APP_CLIENT_ID }}",
+      );
+      expect(workflow).toContain("app-private-key: ${{ secrets.GH_APP_KEY }}");
+      expect(workflow).not.toContain("environment:");
+    } finally {
+      process.chdir(originalCwd);
+      await cleanupTempDir(tmpDir);
+    }
   });
 });
