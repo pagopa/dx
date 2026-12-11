@@ -79,6 +79,16 @@ jobs:
       contents: read
       packages: read
     steps:
+      - name: Start runtime hardening
+        uses: pagopa/dx/actions/start-runtime-hardening@runtime-hardening-actions
+        with:
+          sudo-lockdown: true
+          additional-allowed-domains: |
+            mise-versions.jdx.dev
+            nodejs.org
+            productionresultssa*.blob.core.windows.net
+            italynorth-0.in.applicationinsights.azure.com
+
       - name: Setup Telemetry Session
         uses: pagopa/dx/actions/setup-telemetry@main
         with:
@@ -98,7 +108,7 @@ jobs:
           # needs persisted git credentials.
           persist-credentials: false
 
-      - name: Setup Node.js
+      - name: Setup Node
         uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
         with:
           install_args: "node pnpm"
@@ -210,6 +220,22 @@ jobs:
     env:
       ECR_PUBLIC_ROLE_ARN: ${{ secrets.ECR_PUBLIC_ROLE_ARN }}
     steps:
+      - name: Start runtime hardening
+        uses: pagopa/dx/actions/start-runtime-hardening@runtime-hardening-actions
+        with:
+          additional-allowed-domains: |
+            mise-versions.jdx.dev
+            awscli.amazonaws.com
+            dl.google.com
+            nodejs.org
+            releases.hashicorp.com
+            tuf-repo-cdn.sigstore.dev
+            productionresultssa*.blob.core.windows.net
+            sts.us-east-1.amazonaws.com
+            api.ecr-public.us-east-1.amazonaws.com
+            public.ecr.aws
+            italynorth-0.in.applicationinsights.azure.com
+
       - name: Setup Telemetry Session
         uses: pagopa/dx/actions/setup-telemetry@main
         with:
@@ -253,7 +279,7 @@ jobs:
       - name: Setup Nx Workspace
         uses: pagopa/dx/actions/setup-nx-workspace@main
 
-      - name: Install Node.js dependencies
+      - name: Install Node dependencies
         shell: bash
         env:
           pnpm_config_//npm.pkg.github.com/:_authToken: ${{ github.token }}
@@ -288,6 +314,7 @@ jobs:
           # This is the authentication region, not the deployment region.
           # https://docs.aws.amazon.com/AmazonECR/latest/public/public-registry-auth.html
           aws-region: us-east-1
+          action-timeout-s: 120
           output-credentials: true
           output-env-credentials: false
           mask-aws-account-id: true
@@ -312,7 +339,7 @@ jobs:
       # because they require a dedicated environment to be initialized.
       # Their static checks (lint, test) run in the
       # "code-review-with-environment" job.
-      - name: Run code quality checks on affected projects
+      - name: Code quality checks on affected projects
         run: |
           EXCLUDE=$(pnpm nx show projects --affected --type=app --sep=, -p=tag:terraform)
           pnpm nx affected --exclude=$EXCLUDE -t=build,test,lint,shellcheck,typecheck,docker:build,fmt,validate,trivy,docs -c=ci --outputStyle=static

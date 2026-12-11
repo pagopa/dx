@@ -19,6 +19,14 @@ application deployment, and infrastructure automation.
 - **[Drift Detection](../terraform/drift-detection.md)** - Monitor
   infrastructure changes
 
+The `validate-v2.yaml` workflow uses CargoWall in the GitHub-hosted workspace
+and build and test jobs. CargoWall blocks outbound traffic outside the initial
+allowlists, subdomains included; dependencies that need other domains can fail.
+Blocked connections appear in the job summary. The build and test job only runs
+when projects are affected. The other jobs, including self-hosted environment
+jobs, are not protected. Sudo remains enabled for Docker, so privileged code can
+bypass CargoWall's egress filtering.
+
 ### 📦 Release & Versioning
 
 - **[Release with Nx](./nx-release.md)** - Automate versioning and publishing
