@@ -7,6 +7,12 @@ from a PRD to a design review, its use cases, and the Jira backlog.
 The plugin also contributes the [Brownfield documentation canvas](./com.github.copilot/extensions/brownfield-docs/README.md)
 for managing repository actors and use cases.
 
+Use [`writing-for-humans`](./skills/writing-for-humans/SKILL.md) when drafting or
+revising prose that another person will read: chat answers, READMEs, guides,
+Confluence pages, API docs, changelogs, PR descriptions, or code comments. It
+keeps the writer's language idiomatic, replaces promotional filler with facts a
+reader can check, and lists the phrasing habits to remove before publishing.
+
 Use [`assess-jira-implementation-readiness`](./skills/assess-jira-implementation-readiness/SKILL.md)
 to check whether an existing Jira issue is eligible for implementation. This
 read-only gate checks metadata, blockers, and required description sections; it
