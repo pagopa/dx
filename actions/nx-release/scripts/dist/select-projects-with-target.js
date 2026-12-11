@@ -19723,7 +19723,7 @@ external_exports.object({
 external_exports.looseObject({
   root: NonEmptyStringSchema.optional()
 });
-async function getNxProjectNames(targetName) {
+async function getNxProjectNames(targetName, failOnError = false) {
   try {
     const targetArgs = targetName ? ["--withTarget", targetName] : [];
     const { stdout } = await execFileAsync("npx", [
@@ -19736,20 +19736,13 @@ async function getNxProjectNames(targetName) {
     let jsonStart = stdout.indexOf('["');
     if (jsonStart === -1) jsonStart = stdout.indexOf("[]");
     if (jsonStart === -1) {
-      console.error(
-        "nx show projects: no JSON array found in stdout:",
-        stdout.slice(0, 300)
+      throw new Error(
+        `nx show projects: no JSON array found in stdout: ${stdout.slice(0, 300)}`
       );
-      return [];
     }
-    const parsed = JSON.parse(stdout.slice(jsonStart));
-    const result = StringArraySchema.safeParse(parsed);
-    if (!result.success) {
-      console.error("nx show projects: validation failed:", result.error);
-      return [];
-    }
-    return result.data;
+    return StringArraySchema.parse(JSON.parse(stdout.slice(jsonStart)));
   } catch (err) {
+    if (failOnError) throw err;
     console.error("getNxProjectNames failed:", err);
     return [];
   }
@@ -19757,7 +19750,11 @@ async function getNxProjectNames(targetName) {
 
 // scripts/select-projects-with-target.ts
 var TargetSchema = external_exports.string().min(1);
-var ProjectCsvSchema = external_exports.string().transform((value) => value.split(",").map((project) => project.trim())).pipe(external_exports.array(external_exports.string().min(1)).min(1));
+var ProjectNamesSchema = external_exports.array(external_exports.string().min(1)).min(1);
+var ResolvedReleaseConfigSchema = external_exports.object({
+  groups: external_exports.record(external_exports.string(), external_exports.object({ projects: ProjectNamesSchema }))
+});
+var ProjectCsvSchema = external_exports.string().transform((value) => value.split(",").map((project) => project.trim())).pipe(ProjectNamesSchema);
 var SelectionInputSchema = external_exports.object({
   projects: ProjectCsvSchema.optional(),
   target: TargetSchema
@@ -19774,6 +19771,19 @@ function parseSelectionInput(environment) {
     target: parsed.data.target
   };
 }
+function readResolvedReleaseProjects(stdout) {
+  const match = /^=+ START FINAL INTERNAL CONFIG\r?\n([\s\S]+?)^=+ END FINAL INTERNAL CONFIG$/m.exec(
+    stdout
+  );
+  if (!match) throw new Error("Nx did not print its resolved release config");
+  const config2 = ResolvedReleaseConfigSchema.safeParse(JSON.parse(match[1]));
+  if (!config2.success) throw config2.error;
+  const projects = Object.values(config2.data.groups).flatMap(
+    (group) => group.projects
+  );
+  if (!projects.length) throw new Error("No Nx release projects found");
+  return projects;
+}
 function selectProjectsWithTarget(projectsWithTarget, requestedProjects) {
   if (!requestedProjects) {
     return projectsWithTarget;
@@ -19782,15 +19792,25 @@ function selectProjectsWithTarget(projectsWithTarget, requestedProjects) {
     ...new Set(projectsWithTarget).intersection(new Set(requestedProjects))
   ];
 }
+async function getNxReleaseProjects() {
+  const { stdout } = await promisify(execFile)("npx", [
+    "nx",
+    "release",
+    "--printConfig=debug",
+    "--dry-run",
+    "--skip-publish"
+  ]);
+  return readResolvedReleaseProjects(stdout);
+}
 async function run() {
   const { projects, target } = parseSelectionInput({
     projects: process.env.projects,
     target: process.env.target
   });
-  const projectsWithTarget = await getNxProjectNames(target);
+  const requestedProjects = !projects && target === "nx-release-publish" ? await getNxReleaseProjects() : projects;
   const selectedProjects = selectProjectsWithTarget(
-    projectsWithTarget,
-    projects
+    await getNxProjectNames(target, true),
+    requestedProjects
   );
   console.error(
     `Projects with ${target}: ${selectedProjects.join(",") || "(none)"}`
@@ -19804,4 +19824,4 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   });
 }
 
-export { parseSelectionInput, selectProjectsWithTarget };
+export { parseSelectionInput, readResolvedReleaseProjects, selectProjectsWithTarget };

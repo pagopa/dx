@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   parseSelectionInput,
+  readResolvedReleaseProjects,
   selectProjectsWithTarget,
 } from "../select-projects-with-target.js";
 
@@ -52,5 +53,29 @@ describe("selectProjectsWithTarget", () => {
     ).toEqual({
       target: "custom-publisher",
     });
+  });
+});
+
+describe("readResolvedReleaseProjects", () => {
+  it("selects publishers across resolved groups, not from raw group filters", () => {
+    const stdout = `=== START FINAL INTERNAL CONFIG
+{"groups":{"core":{"projects":["core"]},"rest":{"projects":["other","no-publisher"]}}}
+=== END FINAL INTERNAL CONFIG
+=== START USER CONFIG
+{"groups":{"core":{"projects":["core"]},"rest":{"projects":["*","!core"]}}}
+=== END USER CONFIG`;
+
+    expect(
+      selectProjectsWithTarget(
+        ["core", "other", "outside-release"],
+        readResolvedReleaseProjects(stdout),
+      ),
+    ).toEqual(["core", "other"]);
+  });
+
+  it("fails instead of treating unrecognized output as an empty release", () => {
+    expect(() => readResolvedReleaseProjects("")).toThrow(
+      "Nx did not print its resolved release config",
+    );
   });
 });

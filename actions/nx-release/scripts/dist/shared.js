@@ -23754,7 +23754,7 @@ function extractTagEntriesFromPRBody(prBody) {
     return [];
   }
 }
-async function getNxProjectNames(targetName) {
+async function getNxProjectNames(targetName, failOnError = false) {
   try {
     const targetArgs = targetName ? ["--withTarget", targetName] : [];
     const { stdout } = await execFileAsync("npx", [
@@ -23767,20 +23767,13 @@ async function getNxProjectNames(targetName) {
     let jsonStart = stdout.indexOf('["');
     if (jsonStart === -1) jsonStart = stdout.indexOf("[]");
     if (jsonStart === -1) {
-      console.error(
-        "nx show projects: no JSON array found in stdout:",
-        stdout.slice(0, 300)
+      throw new Error(
+        `nx show projects: no JSON array found in stdout: ${stdout.slice(0, 300)}`
       );
-      return [];
     }
-    const parsed = JSON.parse(stdout.slice(jsonStart));
-    const result = StringArraySchema.safeParse(parsed);
-    if (!result.success) {
-      console.error("nx show projects: validation failed:", result.error);
-      return [];
-    }
-    return result.data;
+    return StringArraySchema.parse(JSON.parse(stdout.slice(jsonStart)));
   } catch (err) {
+    if (failOnError) throw err;
     console.error("getNxProjectNames failed:", err);
     return [];
   }
