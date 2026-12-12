@@ -10,14 +10,16 @@ Guidelines and architectural context for DevEx initiative development.
 
 ## Repository Map
 
-- `apps/` - Applications: [cli](apps/cli/), [dx-metrics](apps/dx-metrics/), [dx-metrics-import](apps/dx-metrics-import/), [harbor-bench](apps/harbor-bench/), [mcpserver](apps/mcpserver/), [opex-dashboard](apps/opex-dashboard/), [savemoney](apps/savemoney/), [website](apps/website/).
-- `packages/` - Libraries and Nx plugins: [azure-tracing](packages/azure-tracing/), [dx-metrics-core](packages/dx-metrics-core/), [dx-tasks](packages/dx-tasks/), [eslint-config](packages/eslint-config/), [nx-agent-plugins](packages/nx-agent-plugins-plugin/), [nx-docker](packages/nx-dx-docker-plugin/), [nx-dx](packages/nx-dx-plugin/), [nx-terraform](packages/nx-terraform-plugin/), [oxlint-config](packages/oxlint-config/), [pnpm-plugin-pagopa](packages/pnpm-plugin-pagopa/).
-- `plugins/` - Agent plugins published to the PagoPA DX marketplace (`azure/`, `padef/`, `project-management/`, `standards/`, `terraform/`, `tests/`, `typescript/`).
+- `apps/` - Applications (CLI, portals, MCP server, dashboards, documentation site).
+- `packages/` - Shared libraries, linter configs, and Nx plugins.
+- `plugins/` - Agent plugins published to the PagoPA DX marketplace.
 - `infra/modules/` - Opinionated, reusable Terraform modules for AWS and Azure.
 - `infra/resources/` - Environment-specific infrastructure organized by `<env>/` (alongside `infra/bootstrapper/`, `infra/core/`, `infra/policy/`, `infra/repository/`, and `infra/scripts/`).
 - `providers/` - Custom Terraform providers in Go (`azure/`, `aws/`).
 - `actions/` - Reusable GitHub Actions (composite and Node.js).
-- `containers/` - Custom container images (e.g. [self-hosted-runner](containers/self-hosted-runner/)).
+- `containers/` - Custom container images.
+
+To discover projects, targets, or dependencies, do not rely on a static list — use Nx (`pnpm nx show projects`, e.g. `-p "packages/*"`, `-p "apps/*"`, `-p "tag:terraform"`; `pnpm nx show project <name> --json`; or `pnpm nx graph --file=stdout --focus=<project>`). See the `nx-workspace` skill.
 
 ## Technical Stack & Workflows
 
