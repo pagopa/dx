@@ -34,6 +34,19 @@ override_data {
 run "github_environment_bootstrap_repository_defaults" {
   command = plan
 
+  override_resource {
+    target          = github_repository.this
+    override_during = plan
+    values = {
+      http_clone_url = "https://github.example.com/pagopa/dx-test-monorepo-starter-pack.git"
+    }
+  }
+
+  assert {
+    condition     = null_resource.pull_request_creation_policy.triggers.hostname == "github.example.com"
+    error_message = "The policy must target the repository host rather than the GitHub CLI default"
+  }
+
   assert {
     condition     = github_repository.this.name == "dx-test-monorepo-starter-pack"
     error_message = "The repository name is not correct"

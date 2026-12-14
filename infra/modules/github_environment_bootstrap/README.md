@@ -98,10 +98,10 @@ pull_request_creation_policy = "all"
 
 The GitHub provider does not expose this setting yet, so the module applies it
 through the [GitHub REST API](https://docs.github.com/en/rest/repos/repos#update-a-repository)
-using `gh`. Terraform must run with GitHub CLI installed and authenticated
-against the same host and repository as the GitHub provider, with repository
-administration write permission. Provider credentials are not automatically
-passed to `gh`.
+using `gh`. The command explicitly targets the host from the repository's HTTPS
+clone URL. Terraform must run with GitHub CLI installed and authenticated on
+that host with repository administration write permission. Provider credentials
+are not automatically passed to `gh`.
 
 The policy is applied after repository creation and reapplied when the configured
 policy or repository identity changes. Out-of-band changes are not detected by

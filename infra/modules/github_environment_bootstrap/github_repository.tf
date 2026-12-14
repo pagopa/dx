@@ -53,6 +53,7 @@ resource "github_repository_autolink_reference" "jira_board" {
 # The GitHub provider does not yet expose this repository setting.
 resource "null_resource" "pull_request_creation_policy" {
   triggers = {
+    hostname                     = regex("^https://([A-Za-z0-9.-]+)/", github_repository.this.http_clone_url)[0]
     repo                         = github_repository.this.full_name
     repository_id                = github_repository.this.repo_id
     pull_request_creation_policy = var.repository.pull_request_creation_policy
@@ -60,12 +61,13 @@ resource "null_resource" "pull_request_creation_policy" {
 
   provisioner "local-exec" {
     environment = {
+      GH_REPOSITORY_HOST    = self.triggers.hostname
       GH_REPOSITORY         = self.triggers.repo
       GH_PR_CREATION_POLICY = self.triggers.pull_request_creation_policy
     }
 
     command = <<-EOT
-      gh api --method PATCH "repos/$GH_REPOSITORY" \
+      gh api --hostname "$GH_REPOSITORY_HOST" --method PATCH "repos/$GH_REPOSITORY" \
         -H "X-GitHub-Api-Version: 2026-03-10" \
         -f pull_request_creation_policy="$GH_PR_CREATION_POLICY" \
         --silent
