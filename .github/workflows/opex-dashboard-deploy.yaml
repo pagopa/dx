@@ -30,14 +30,26 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # github.event.repository.fork describes the repository the workflow runs
+      # in, which is never a fork; compare the pull request source instead.
       - name: Check if running from fork
         env:
-          IS_FORK: ${{ github.event.repository.fork }}
+          EVENT_NAME: ${{ github.event_name }}
+          SOURCE_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          TARGET_REPOSITORY: ${{ github.repository }}
         run: |
-          if [ "$IS_FORK" = "true" ]; then
-            echo "::error::This workflow cannot be run from a forked repository"
-            exit 1
-          fi
+          case "$EVENT_NAME" in
+            pull_request | pull_request_target)
+              if [ -z "$SOURCE_REPOSITORY" ]; then
+                echo "::error::Cannot determine the pull request source repository, refusing to run"
+                exit 1
+              fi
+              if [ "$SOURCE_REPOSITORY" != "$TARGET_REPOSITORY" ]; then
+                echo "::error::This workflow cannot be run from a forked repository: ${SOURCE_REPOSITORY} is not ${TARGET_REPOSITORY}"
+                exit 1
+              fi
+              ;;
+          esac
 
       # The standard DX Node.js setup action cannot be used here
       # because it only runs on JavaScript projects with a configured package manager
