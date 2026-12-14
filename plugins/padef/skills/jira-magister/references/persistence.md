@@ -76,7 +76,8 @@ content. Change status, assignee, priority or estimates only when explicitly
 confirmed. Add a
 new traceability ID only when the source introduces new meaning. Reformat a
 legacy description only when explicitly confirmed.
-Apply the [execution contract](./issue-template.md#execution-contract) without
+Apply the [execution contract](./issue-template.md#execution-contract) (or, for
+a Bug, the [Bug description](./issue-template.md#bug-description)) without
 silently expanding the update to repair unrelated legacy gaps.
 
 ## Verification
@@ -87,7 +88,7 @@ Re-fetch every created or updated item and verify:
 - every confirmed dependency link, including direction and link type;
 - issue content conforms to [issue-contract.md](./issue-contract.md), and
   execution details and source traceability conform to
-  [issue-template.md](./issue-template.md);
+  [issue-template.md](./issue-template.md) (a Bug without a source needs none);
 - no duplicate issue was created, and error-task handling conforms to the
   contract;
 - the returned Jira keys and URLs are usable;
