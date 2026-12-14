@@ -822,7 +822,7 @@ function renderMentionDescription(container, useCase) {
     link.textContent = range.actor.name;
     link.setAttribute("aria-label", `Go to actor ${range.actor.name}`);
     link.addEventListener("click", () => {
-      showPage(false);
+      showPage("findings");
       const target = actorChecks.find(
         (entry) => entry.actor === range.actor,
       )?.row;
@@ -951,15 +951,22 @@ async function request(endpoint, input) {
   return result;
 }
 
-function showPage(archive) {
+const initiativesPage = document.querySelector("#initiatives-page");
+const showInitiatives = document.querySelector("#show-initiatives");
+function showPage(page) {
   finishEditing();
-  findingsPage.hidden = archive;
-  archivePage.hidden = !archive;
-  showFindings.setAttribute("aria-pressed", String(!archive));
-  showArchive.setAttribute("aria-pressed", String(archive));
+  for (const [name, element, button] of [
+    ["findings", findingsPage, showFindings],
+    ["archive", archivePage, showArchive],
+    ["initiatives", initiativesPage, showInitiatives],
+  ]) {
+    element.hidden = name !== page;
+    button.setAttribute("aria-pressed", String(name === page));
+  }
 }
-showFindings.addEventListener("click", () => showPage(false));
-showArchive.addEventListener("click", () => showPage(true));
+showFindings.addEventListener("click", () => showPage("findings"));
+showArchive.addEventListener("click", () => showPage("archive"));
+showInitiatives.addEventListener("click", () => showPage("initiatives"));
 addRepository.addEventListener("click", () => {
   snapshot.state.repositories.push({ fullName: "" });
   renderRepositories();

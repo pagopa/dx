@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 
+import { validLocation } from "./initiative-state.mjs";
 import { RequestError } from "./request-error.mjs";
 
 const assets = new Map([
@@ -16,6 +17,11 @@ const assets = new Map([
     "github-repository.mjs",
     ["github-repository.mjs", "text/javascript; charset=utf-8"],
   ],
+  [
+    "initiative-view.mjs",
+    ["initiative-view.mjs", "text/javascript; charset=utf-8"],
+  ],
+  ["initiatives.mjs", ["initiatives.mjs", "text/javascript; charset=utf-8"]],
   ["style.css", ["style.css", "text/css; charset=utf-8"]],
 ]);
 
@@ -24,6 +30,7 @@ export async function startServer(
   currentRepository,
   syncFromCode,
   findUseCases,
+  initiatives = {},
 ) {
   const prefix = `/${randomBytes(24).toString("hex")}/`;
   const server = createServer((request, response) => {
@@ -60,12 +67,24 @@ export async function startServer(
     let result;
     if (request.method === "GET" && path === "actors") {
       result = { ...(await actorState.read()), currentRepository };
+    } else if (request.method === "GET" && path === "initiatives") {
+      if (!initiatives.state)
+        throw new RequestError(503, "Initiatives are unavailable.");
+      result = {
+        ...(await initiatives.state.read()),
+        actions: {
+          import: typeof initiatives.importInitiative === "function",
+          refresh: typeof initiatives.refreshInitiative === "function",
+        },
+      };
     } else if (
       request.method === "POST" &&
       (path === "save-actors" ||
         path === "sync-code" ||
         path === "find-use-cases" ||
-        path === "generate-document")
+        path === "generate-document" ||
+        path === "import-initiative" ||
+        path === "refresh-initiative")
     ) {
       if (
         request.headers.origin !== origin ||
@@ -81,6 +100,11 @@ export async function startServer(
         result = await actorState.save(input);
       } else if (path === "generate-document") {
         result = await actorState.generateDocument(input);
+      } else if (
+        path === "import-initiative" ||
+        path === "refresh-initiative"
+      ) {
+        result = await submitInitiative(path, input);
       } else {
         const submit = path === "sync-code" ? syncFromCode : findUseCases;
         if (!submit)
@@ -100,6 +124,31 @@ export async function startServer(
     response.end(JSON.stringify(result));
   }
 
+  async function submitInitiative(path, input) {
+    const submit =
+      path === "import-initiative"
+        ? initiatives.importInitiative
+        : initiatives.refreshInitiative;
+    if (!initiatives.state || !submit)
+      throw new RequestError(503, "Initiative import is unavailable.");
+    if (
+      !input ||
+      !(input.revision === null || typeof input.revision === "string")
+    ) {
+      throw new RequestError(400, "A loaded initiative revision is required.");
+    }
+    if (path === "import-initiative")
+      return { messageId: await submit(importSources(input.sources)) };
+    const current = await initiatives.state.read();
+    if (
+      typeof input.id !== "string" ||
+      !current.state.initiatives.some((item) => item.id === input.id)
+    ) {
+      throw new RequestError(404, "Initiative not found. Reload the canvas.");
+    }
+    return { messageId: await submit(input.id) };
+  }
+
   await new Promise((resolve, reject) => {
     server.once("error", reject);
     server.listen(0, "127.0.0.1", resolve);
@@ -113,6 +162,24 @@ export async function startServer(
       }),
     url: `${origin}${prefix}`,
   };
+}
+
+function importSources(input) {
+  if (!Array.isArray(input) || input.length === 0 || input.length > 20) {
+    throw new RequestError(400, "Provide one to 20 sources, one per line.");
+  }
+  const sources = input.map((value) =>
+    typeof value === "string" ? value.trim() : value,
+  );
+  if (
+    sources.some((location) => !validLocation(location) || /[?#]/.test(location))
+  ) {
+    throw new RequestError(
+      400,
+      "Use Jira keys, repository-relative paths, or HTTPS links without credentials, query strings, or anchors.",
+    );
+  }
+  return [...new Set(sources)];
 }
 
 async function readInput(request) {

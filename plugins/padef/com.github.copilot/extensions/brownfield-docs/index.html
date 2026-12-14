@@ -6,6 +6,7 @@
     <title>Brownfield documentation</title>
     <link rel="stylesheet" href="./style.css" />
     <script type="module" src="./actors.mjs"></script>
+    <script type="module" src="./initiatives.mjs"></script>
   </head>
   <body>
     <main>
@@ -121,6 +122,14 @@
           aria-pressed="false"
         >
           Archive
+        </button>
+        <button
+          id="show-initiatives"
+          type="button"
+          class="secondary"
+          aria-pressed="false"
+        >
+          Initiatives
         </button>
       </nav>
       <div id="findings-page">
@@ -301,6 +310,80 @@
             </table>
           </div>
         </section>
+      </section>
+      <section
+        id="initiatives-page"
+        class="workflow-group"
+        aria-labelledby="initiatives-heading"
+        hidden
+      >
+        <header class="workflow-group-heading">
+          <h2 id="initiatives-heading">Initiatives</h2>
+          <p>
+            Follow a PADEF initiative from its PRD to the Jira backlog. Copilot
+            imports a read-only snapshot of its documents; Confluence and Jira
+            are never changed.
+          </p>
+        </header>
+        <div class="initiative-toolbar">
+          <label id="initiative-picker-label" hidden>
+            <span>Initiative</span>
+            <select id="initiative-picker"></select>
+          </label>
+          <div class="actions">
+            <button
+              id="refresh-initiative"
+              type="button"
+              class="secondary"
+              hidden
+              disabled
+            >
+              Refresh from sources
+            </button>
+            <button
+              id="import-initiative"
+              type="button"
+              aria-controls="initiative-import-form"
+              aria-expanded="false"
+              disabled
+            >
+              Import initiative
+            </button>
+          </div>
+        </div>
+        <form id="initiative-import-form" class="initiative-import" hidden>
+          <label for="initiative-import-sources">Initiative sources</label>
+          <p id="initiative-import-hint" class="section-description">
+            Add one Confluence or Jira link, Jira issue key, or repository path
+            per line. Copilot reads these sources without changing them.
+          </p>
+          <textarea
+            id="initiative-import-sources"
+            aria-describedby="initiative-import-hint"
+            rows="4"
+            maxlength="10020"
+            required
+          ></textarea>
+          <div class="actions">
+            <button id="initiative-import-cancel" class="secondary" type="button">
+              Cancel
+            </button>
+            <button id="initiative-import-submit" type="submit">Read sources</button>
+          </div>
+        </form>
+        <p
+          id="initiative-status"
+          class="section-action-status"
+          role="status"
+          aria-live="polite"
+        >
+          Loading initiatives...
+        </p>
+        <div id="initiative-view"></div>
+        <p class="initiative-path">
+          Stored in
+          <code id="initiative-path">docs/padef/initiatives.json</code>
+        </p>
       </section>
       <footer class="state-metadata" aria-label="State metadata">
         <dl>

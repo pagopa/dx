@@ -1,6 +1,6 @@
 # Brownfield documentation canvas
 
-A Copilot canvas contributed by the PADEF plugin for managing actors in persistent repository state.
+A Copilot canvas contributed by the PADEF plugin for managing actors in persistent repository state and viewing PADEF initiatives.
 
 Ask Copilot to open the **Brownfield documentation** canvas (`brownfield-docs`). GitHub repositories are editable in the global controls on both pages; Domain model contains Actors and Use cases.
 
@@ -11,6 +11,16 @@ Ask Copilot to open the **Brownfield documentation** canvas (`brownfield-docs`).
 Each newly inferred use case describes one functional requirement and its evidence-supported flow in plain language, without implementation details or use-case document headings. Inferred descriptions must be nonempty and contain at most five sentences. Existing descriptions and manual edits are not restricted by this limit.
 
 **Generate brownfield document** writes `docs/brownfield/brownfield.md` from the saved state, including only confirmed active actors and use cases in their saved order. It describes them as reviewed findings, not proposals, and lists source repositories and recorded commits. Older findings without recorded commits are flagged; configured repositories without recorded commits are not presented as inspected. It includes actor roles, or **Unspecified** when the role is not known. It replaces any existing file at that path. Generation is deterministic and does not change the state; save or resolve conflicting edits first.
+
+## Initiatives
+
+The **Initiatives** page shows a PADEF initiative from its PRD to the Jira backlog. A pipeline counts the PRD, DR/SRS, Use Case, and backlog documents with their recorded statuses, open questions, and declared gaps. Below it, a traceability tree lists each document under the one it refines, with links to Confluence, Jira, or repository files and to the brownfield use cases it covers. Linked use cases show whether they are confirmed, unconfirmed, archived, or missing from the domain model.
+
+In **Import initiative**, enter one Confluence or Jira link, Jira issue key (including an Epic), or repository-relative path per line and choose **Read sources**. Use canonical HTTPS links without query strings or anchors. Copilot reads the sources and saves a snapshot with the `save_initiative` canvas action; follow progress in the conversation. **Refresh from sources** re-reads the selected initiative's recorded sources. If a starting source cannot be read, it keeps the previous snapshot. Copilot never publishes, comments, transitions issues, or changes brownfield findings. It records statuses as written in the documents, without inferring approval or readiness, and links brownfield use cases only when they clearly describe the same actor goal. The snapshot does not update automatically.
+
+Standalone previews can display snapshots but cannot import or refresh them without a Copilot session. If the preview server has stopped, reopen the preview using its new URL after restarting it.
+
+Snapshots are stored in `docs/padef/initiatives.json`, separately from the brownfield state, with `schemaVersion: 1` and up to 100 initiatives. Each initiative has a lowercase slug `id`, a `title`, an optional `summary`, the `importedAt` timestamp set by the canvas, 1-20 `sources`, and up to 500 `documents`. A document has a stable `ref` (PRD or DR ID, Use Case ID, or Jira key), a `kind` (`prd`, `dr`, `useCase`, or `backlogItem`), a `title`, a `status`, and optional `location`, `parentRef`, `openQuestions`, `gaps`, and, for use cases, `brownfieldUseCaseIds`. Parents must follow PRD → DR/SRS → Use Case → backlog item; backlog items may also refine a DR/SRS or another backlog item. Locations must be https URLs without credentials or repository-relative paths. Saving the same `id` replaces that snapshot; saves use revisions, an exclusive lock, and atomic replacement. Do not store secrets or personal information in this file.
 
 ## Repository state
 

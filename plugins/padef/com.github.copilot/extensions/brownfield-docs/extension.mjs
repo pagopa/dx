@@ -1,12 +1,17 @@
 import { createCanvas, joinSession } from "@github/copilot-sdk/extension";
 // Registers the brownfield documentation canvas with the current Copilot session.
 
+import {
+  importInitiativePrompt,
+  refreshInitiativePrompt,
+} from "./initiative-prompt.mjs";
+import { documentKinds } from "./initiative-state.mjs";
 import { startServer } from "./server.mjs";
 import { findUseCasesPrompt, syncPrompt } from "./sync-prompt.mjs";
 import { createWorkspaceContext } from "./workspace-context.mjs";
 
 const instances = new Map();
-const session = await joinSession({
+await joinSession({
   canvases: [
     createCanvas({
       actions: [
@@ -167,9 +172,96 @@ const session = await joinSession({
           },
           name: "add_findings",
         },
+        {
+          description:
+            "Read stored PADEF initiative snapshots, their revision, and storage path.",
+          handler: async ({ instanceId }) =>
+            (await getInstance(instanceId)).initiativeState.read(),
+          name: "read_initiatives",
+        },
+        {
+          description:
+            "Create or replace one PADEF initiative snapshot (PRD, DR/SRS, use cases, backlog) using a revision.",
+          inputSchema: {
+            type: "object",
+            additionalProperties: false,
+            required: ["revision", "initiative"],
+            properties: {
+              revision: { type: ["string", "null"], pattern: "^[0-9a-f]{64}$" },
+              initiative: {
+                type: "object",
+                additionalProperties: false,
+                required: ["id", "title", "sources", "documents"],
+                properties: {
+                  id: { type: "string", pattern: "^[a-z0-9][a-z0-9-]{0,63}$" },
+                  title: { type: "string" },
+                  summary: { type: "string" },
+                  sources: {
+                    type: "array",
+                    minItems: 1,
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      required: ["label", "location"],
+                      properties: {
+                        label: { type: "string" },
+                        location: {
+                          type: "string",
+                          description: "https URL or repository-relative path.",
+                        },
+                      },
+                    },
+                  },
+                  documents: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      additionalProperties: false,
+                      required: ["ref", "kind", "title", "status"],
+                      properties: {
+                        ref: { type: "string" },
+                        kind: { type: "string", enum: documentKinds },
+                        title: { type: "string" },
+                        status: { type: "string" },
+                        location: { type: "string" },
+                        parentRef: { type: "string" },
+                        openQuestions: { type: "integer", minimum: 0 },
+                        gaps: { type: "array", items: { type: "string" } },
+                        brownfieldUseCaseIds: {
+                          type: "array",
+                          items: { type: "string" },
+                          uniqueItems: true,
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          handler: async ({ input, instanceId }) => {
+            const instance = await getInstance(instanceId);
+            const { state } = await instance.actorState.read();
+            const activeUseCaseIds = new Set(
+              (state.useCases ?? []).flatMap((item) => item.id ?? []),
+            );
+            for (const document of input.initiative.documents) {
+              const unknown = (document.brownfieldUseCaseIds ?? []).find(
+                (id) => !activeUseCaseIds.has(id),
+              );
+              if (unknown) {
+                throw new Error(
+                  `Brownfield use case "${unknown}" is not an active use case. Read the actors again and link only existing IDs.`,
+                );
+              }
+            }
+            return instance.initiativeState.saveInitiative(input);
+          },
+          name: "save_initiative",
+        },
       ],
       description:
-        "Manage code repositories, actors and use cases in persistent repository JSON state.",
+        "Manage code repositories, actors and use cases in persistent repository JSON state, and view PADEF initiatives from PRD to backlog.",
       displayName: "Brownfield documentation",
       id: "brownfield-docs",
       inputSchema: {
@@ -185,15 +277,26 @@ const session = await joinSession({
       open: async (ctx) => {
         if (!instances.has(ctx.instanceId)) {
           const pending = createWorkspaceContext(
-            ctx.session?.workingDirectory,
+            ctx.workingDirectory ?? ctx.session.workingDirectory,
           ).then(async (workspace) => ({
             ...workspace,
             server: await startServer(
               workspace.actorState,
               workspace.currentRepository,
-              () => session.send({ prompt: syncPrompt(ctx.instanceId) }),
+              () => ctx.session.send({ prompt: syncPrompt(ctx.instanceId) }),
               () =>
-                session.send({ prompt: findUseCasesPrompt(ctx.instanceId) }),
+                ctx.session.send({ prompt: findUseCasesPrompt(ctx.instanceId) }),
+              {
+                importInitiative: (sources) =>
+                  ctx.session.send({
+                    prompt: importInitiativePrompt(ctx.instanceId, sources),
+                  }),
+                refreshInitiative: (id) =>
+                  ctx.session.send({
+                    prompt: refreshInitiativePrompt(ctx.instanceId, id),
+                  }),
+                state: workspace.initiativeState,
+              },
             ),
           }));
           instances.set(ctx.instanceId, pending);

@@ -11,6 +11,17 @@ import { runInNewContext } from "node:vm";
 
 import { createActorState } from "./actor-state.mjs";
 import {
+  importInitiativePrompt,
+  refreshInitiativePrompt,
+} from "./initiative-prompt.mjs";
+import { createInitiativeState } from "./initiative-state.mjs";
+import {
+  brownfieldLinks,
+  documentTree,
+  stageSummaries,
+  statusTone,
+} from "./initiative-view.mjs";
+import {
   actorIsReferenced,
   availableActorRanges,
   labelRanges,
@@ -134,6 +145,8 @@ test("autosave serializes edits, waits for valid rows, and preserves conflicts",
       "archive-page",
       "show-findings",
       "show-archive",
+      "initiatives-page",
+      "show-initiatives",
       "use-cases-section",
       "repository-rows",
       "add-repository",
@@ -248,7 +261,7 @@ test("autosave serializes edits, waits for valid rows, and preserves conflicts",
   runInNewContext(
     (await readFile(new URL("./actors.mjs", import.meta.url), "utf8"))
       .replace(/import \{[\s\S]*?\} from "\.\/github-repository\.mjs";/, "")
-      .replace(/import \{[^\n]*\} from "\.\/actor-mentions\.mjs";/, ""),
+      .replace(/import \{[\s\S]*?\} from "\.\/actor-mentions\.mjs";/, ""),
     context,
   );
   await new Promise((resolve) => setImmediate(resolve));
@@ -582,8 +595,13 @@ test("autosave serializes edits, waits for valid rows, and preserves conflicts",
     elements.get("#archived-use-case-rows").children[0].children[0].textContent,
     /No removed/,
   );
+  elements.get("#show-initiatives").click();
+  assert.equal(elements.get("#initiatives-page").hidden, false);
+  assert.equal(elements.get("#archive-page").hidden, true);
+  assert.equal(elements.get("#show-initiatives")["aria-pressed"], "true");
   elements.get("#show-findings").click();
   assert.equal(elements.get("#archive-page").hidden, true);
+  assert.equal(elements.get("#initiatives-page").hidden, true);
   assert.equal(elements.get("#findings-page").hidden, false);
   await flushTimer();
   assert.deepEqual(submitted[6].state.sources, [
@@ -2412,4 +2430,338 @@ test("canvas serves only the actor table and validates save requests", async (t)
     ).status,
     415,
   );
+});
+
+function sampleInitiative(overrides = {}) {
+  return {
+    id: "appointments",
+    title: "Change appointments",
+    sources: [
+      { label: "PRD", location: "https://example.atlassian.net/wiki/x/1" },
+    ],
+    documents: [
+      {
+        ref: "UC-10",
+        kind: "useCase",
+        title: "Cancel",
+        status: "draft",
+        parentRef: "DR-1",
+      },
+      { ref: "PRD-1", kind: "prd", title: "PRD", status: "approved" },
+      {
+        ref: "UC-2",
+        kind: "useCase",
+        title: "Book",
+        status: "ready",
+        parentRef: "DR-1",
+        openQuestions: 2,
+        gaps: ["Error codes TBD"],
+        brownfieldUseCaseIds: ["case-1", "case-2", "gone"],
+      },
+      {
+        ref: "DR-1",
+        kind: "dr",
+        title: "Design",
+        status: "in review",
+        parentRef: "PRD-1",
+        location: "docs/design/dr.md",
+      },
+      {
+        ref: "ABC-1",
+        kind: "backlogItem",
+        title: "Epic",
+        status: "To Do",
+        parentRef: "UC-2",
+      },
+    ],
+    ...overrides,
+  };
+}
+
+test("initiative snapshots are replaced by ID with revision checks", async (t) => {
+  const path = join(await workspace(t), "docs/padef/initiatives.json");
+  const store = createInitiativeState(path);
+  assert.deepEqual(await store.read(), {
+    path,
+    revision: null,
+    state: { initiatives: [], schemaVersion: 1 },
+  });
+  const first = await store.saveInitiative({
+    revision: null,
+    initiative: sampleInitiative(),
+  });
+  const other = await store.saveInitiative({
+    revision: first.revision,
+    initiative: sampleInitiative({ id: "other", title: "Other" }),
+  });
+  await assert.rejects(
+    store.saveInitiative({
+      revision: first.revision,
+      initiative: sampleInitiative(),
+    }),
+    /changed since they were read/,
+  );
+  const replaced = await store.saveInitiative(
+    {
+      revision: other.revision,
+      initiative: sampleInitiative({ title: "Renamed" }),
+    },
+    new Date("2026-12-01T10:00:00Z"),
+  );
+  assert.deepEqual(
+    replaced.state.initiatives.map(({ id, title }) => [id, title]),
+    [
+      ["appointments", "Renamed"],
+      ["other", "Other"],
+    ],
+  );
+  assert.equal(
+    replaced.state.initiatives[0].importedAt,
+    "2026-12-01T10:00:00.000Z",
+  );
+  assert.deepEqual(await store.read(), replaced);
+  await assert.rejects(
+    store.saveInitiative({ revision: "abc", initiative: sampleInitiative() }),
+    /complete initiative revision/,
+  );
+});
+
+test("initiative validation rejects unsafe locations and broken traceability", async (t) => {
+  const store = createInitiativeState(
+    join(await workspace(t), "initiatives.json"),
+  );
+  const withDocument = (change) => {
+    const initiative = sampleInitiative();
+    initiative.documents = initiative.documents.map((item) =>
+      item.ref === "DR-1" ? { ...item, ...change } : item,
+    );
+    return { revision: null, initiative };
+  };
+  for (const [input, message] of [
+    [withDocument({ location: "/Users/me/dr.md" }), /location/],
+    [withDocument({ location: "../dr.md" }), /location/],
+    [withDocument({ location: "http://example.com/dr" }), /location/],
+    [
+      withDocument({ location: "https://user:token@example.com/dr" }),
+      /location/,
+    ],
+    [withDocument({ parentRef: "UC-2" }), /cannot be a child/],
+    [withDocument({ parentRef: "missing" }), /unknown parentRef/],
+    [
+      withDocument({ brownfieldUseCaseIds: ["case-1"] }),
+      /only from a use case/,
+    ],
+    [withDocument({ ref: "PRD-1" }), /duplicate document ref/],
+    [
+      { revision: null, initiative: sampleInitiative({ id: "Bad ID" }) },
+      /lowercase slug/,
+    ],
+    [
+      { revision: null, initiative: sampleInitiative({ sources: [] }) },
+      /sources/,
+    ],
+  ]) {
+    await assert.rejects(store.saveInitiative(input), message);
+  }
+  const cyclic = sampleInitiative();
+  cyclic.documents.push(
+    {
+      ref: "ABC-2",
+      kind: "backlogItem",
+      title: "A",
+      status: "To Do",
+      parentRef: "ABC-3",
+    },
+    {
+      ref: "ABC-3",
+      kind: "backlogItem",
+      title: "B",
+      status: "To Do",
+      parentRef: "ABC-2",
+    },
+  );
+  await assert.rejects(
+    store.saveInitiative({ revision: null, initiative: cyclic }),
+    /cyclic/,
+  );
+  assert.equal((await store.read()).revision, null);
+});
+
+test("initiative view summarizes stages and orders the traceability tree", () => {
+  const initiative = sampleInitiative();
+  const summaries = stageSummaries(initiative);
+  assert.deepEqual(
+    summaries.map(({ kind, count, openQuestions, gaps }) => [
+      kind,
+      count,
+      openQuestions,
+      gaps,
+    ]),
+    [
+      ["prd", 1, 0, 0],
+      ["dr", 1, 0, 0],
+      ["useCase", 2, 2, 1],
+      ["backlogItem", 1, 0, 0],
+    ],
+  );
+  const tree = documentTree(initiative);
+  assert.equal(tree.length, 1);
+  assert.equal(tree[0].document.ref, "PRD-1");
+  const dr = tree[0].children[0];
+  assert.deepEqual(
+    dr.children.map(({ document }) => document.ref),
+    ["UC-2", "UC-10"],
+  );
+  assert.equal(dr.children[0].children[0].document.ref, "ABC-1");
+  assert.deepEqual(
+    ["Approved", "In review", "Blocked", "unknown", "Draft"].map(statusTone),
+    ["done", "active", "blocked", "unknown", "draft"],
+  );
+  assert.deepEqual(
+    brownfieldLinks(initiative.documents[2], {
+      useCases: [{ id: "case-1", title: "Book visit", accepted: true }],
+      archivedUseCases: [{ id: "case-2", title: "Old" }],
+    }).map(({ state }) => state),
+    ["confirmed", "archived", "missing"],
+  );
+});
+
+test("initiative endpoints read state and dispatch import and refresh from the canvas only", async (t) => {
+  const directory = await workspace(t);
+  const initiatives = createInitiativeState(
+    join(directory, "initiatives.json"),
+  );
+  const saved = await initiatives.saveInitiative({
+    revision: null,
+    initiative: sampleInitiative(),
+  });
+  const calls = [];
+  const server = await startServer(
+    createActorState(join(directory, "state.json")),
+    "pagopa/dx",
+    undefined,
+    undefined,
+    {
+      importInitiative: async (sources) => {
+        calls.push(sources);
+        return "imported";
+      },
+      refreshInitiative: async (id) => {
+        calls.push(`refresh:${id}`);
+        return "refreshed";
+      },
+      state: initiatives,
+    },
+  );
+  t.after(() => server.close());
+  const origin = new URL(server.url).origin;
+  const post = (path, body, requestOrigin = origin) =>
+    fetch(`${server.url}${path}`, {
+      body: JSON.stringify(body),
+      headers: {
+        "Content-Type": "application/json",
+        Origin: requestOrigin,
+        "X-Canvas-Request": "1",
+      },
+      method: "POST",
+    });
+  assert.deepEqual(
+    await (await fetch(`${server.url}initiatives`)).json(),
+    { ...saved, actions: { import: true, refresh: true } },
+  );
+  for (const asset of ["initiatives.mjs", "initiative-view.mjs"]) {
+    assert.equal((await fetch(`${server.url}${asset}`)).status, 200);
+  }
+  assert.equal(
+    (await post("import-initiative", { revision: null }, "https://example.com"))
+      .status,
+    403,
+  );
+  assert.equal((await post("import-initiative", {})).status, 400);
+  for (const sources of [
+    [],
+    ["../private.md"],
+    ["https://example.atlassian.net/wiki/spaces/PADEF/pages/1?token=redacted"],
+  ]) {
+    assert.equal(
+      (await post("import-initiative", { revision: saved.revision, sources }))
+        .status,
+      400,
+    );
+  }
+  const sources = [
+    "https://example.atlassian.net/wiki/spaces/PADEF/pages/1",
+    "PADEF-116",
+    "docs/product/prd.md",
+  ];
+  assert.deepEqual(
+    await (
+      await post("import-initiative", {
+        revision: saved.revision,
+        sources: [sources[0], ` ${sources[1]} `, sources[2], sources[0]],
+      })
+    ).json(),
+    { messageId: "imported" },
+  );
+  assert.equal(
+    (
+      await post("refresh-initiative", {
+        revision: saved.revision,
+        id: "missing",
+      })
+    ).status,
+    404,
+  );
+  assert.deepEqual(
+    await (
+      await post("refresh-initiative", {
+        revision: saved.revision,
+        id: "appointments",
+      })
+    ).json(),
+    { messageId: "refreshed" },
+  );
+  assert.deepEqual(calls, [sources, "refresh:appointments"]);
+});
+
+test("initiative snapshots can be viewed without a Copilot session", async (t) => {
+  const directory = await workspace(t);
+  const state = createInitiativeState(join(directory, "initiatives.json"));
+  const saved = await state.saveInitiative({
+    revision: null,
+    initiative: sampleInitiative(),
+  });
+  const server = await startServer(
+    createActorState(join(directory, "state.json")),
+    "pagopa/dx",
+    undefined,
+    undefined,
+    { state },
+  );
+  t.after(() => server.close());
+
+  assert.deepEqual(await (await fetch(`${server.url}initiatives`)).json(), {
+    ...saved,
+    actions: { import: false, refresh: false },
+  });
+});
+
+test("initiative prompts target the canvas and stay read-only", () => {
+  const sources = ["PADEF-116", "docs/product/prd.md"];
+  const imported = importInitiativePrompt("canvas-1", sources);
+  const refreshed = refreshInitiativePrompt("canvas-1", "appointments");
+  for (const prompt of [imported, refreshed]) {
+    assert.match(prompt, /instance "canvas-1"/);
+    assert.match(prompt, /read_initiatives/);
+    assert.match(prompt, /save_initiative/);
+    assert.match(
+      prompt,
+      /Never create, edit, comment on, transition, or publish Confluence pages or Jira issues/,
+    );
+    assert.match(prompt, /Do not infer approval or readiness/);
+    assert.match(prompt, /personal data/);
+  }
+  assert.ok(imported.includes(JSON.stringify(sources)));
+  assert.match(refreshed, /leave the saved snapshot unchanged/);
+  assert.match(refreshed, /id "appointments"/);
 });
