@@ -4,11 +4,16 @@ Nx plugin for PagoPA DX workspaces.
 
 ## Workflow synchronization
 
-This repository registers `@pagopa/nx-dx:workflows` in
-`sync.globalGenerators` in `nx.json`. Run `pnpm nx sync` to regenerate the
-deployment workflow, including the deployable application choices.
-The generated workflow is named `_deploy.yaml`. Synchronization overwrites the
-workflow from the template.
+The workspace registers `@pagopa/nx-dx:workflows` in `sync.globalGenerators`
+in `nx.json`. Run `pnpm nx sync` to generate or refresh the deployment and
+release workflows. The deployment workflow includes the deployable application
+choices; the generated files are named `_deploy.yaml` and `_release.yaml` in
+the DX workspace, and `deploy.yaml` and `release.yaml` in consumer workspaces.
+Synchronization overwrites both workflows from the plugin templates.
+
+The release workflow calls `pagopa/dx/.github/workflows/release-v2.yaml@main`
+in consumer workspaces and requires the repository secrets `GH_APP_CLIENT_ID`
+and `GH_APP_KEY`.
 
 ## Nx Release for `project.json` projects
 

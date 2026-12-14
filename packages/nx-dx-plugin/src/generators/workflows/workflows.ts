@@ -32,20 +32,18 @@ export async function workflowGenerator(tree: Tree) {
       ? `$/.github/workflows/${workflowName}`
       : `pagopa/dx/.github/workflows/${workflowName}@main`;
 
-  if (apps.length > 0) {
-    generateFiles(
-      tree,
-      path.join(import.meta.dirname, "files"),
-      githubWorkflowsDir,
-      {
-        apps,
-        getWorkflowUses,
-        prefix,
-        tmpl: "",
-      },
-      { overwriteStrategy: OverwriteStrategy.Overwrite },
-    );
-  }
+  generateFiles(
+    tree,
+    path.join(import.meta.dirname, "files"),
+    githubWorkflowsDir,
+    {
+      apps,
+      getWorkflowUses,
+      prefix,
+      tmpl: "",
+    },
+    { overwriteStrategy: OverwriteStrategy.Overwrite },
+  );
 
   if (apps.length === 0) {
     tree.delete(path.join(githubWorkflowsDir, `${prefix}deploy.yaml`));

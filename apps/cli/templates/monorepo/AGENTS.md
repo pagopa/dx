@@ -14,9 +14,10 @@ out loud.
   needs belongs in the `catalog:` section of `pnpm-workspace.yaml`.
 - **Nx** infers each project's targets: `@nx/js/typescript`, `@nx/oxlint`
   and `@nx/vitest` for code, `@pagopa/nx-terraform` for `infra/**`,
-  `@pagopa/nx-docker` for `Dockerfile` projects. No `package.json` script
-  mirrors them, so `pnpm nx show projects` and `pnpm nx <target> --help` are
-  the source of truth for what a project can do.
+  `@pagopa/nx-docker` for `Dockerfile` projects, and `@pagopa/nx-dx` for
+  synchronized workflows. No `package.json` script mirrors them, so
+  `pnpm nx show projects` and `pnpm nx <target> --help` are the source of
+  truth for what a project can do.
 - **oxlint** is the linter, configured by the root `oxlint.config.ts` on top of
   the `@pagopa/oxlint-config` preset; `nx format:*` runs **oxfmt**.
 

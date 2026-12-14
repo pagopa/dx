@@ -192,6 +192,11 @@ fails.
 The workflow `copilot-setup-steps.yml` prepares the environment of the GitHub
 Copilot coding agent, as described in the setup section above.
 
+Run `pnpm nx sync` to generate or refresh the `release.yaml` workflow through
+`@pagopa/nx-dx:workflows`. It calls the DX `release-v2.yaml` workflow using its
+default `app-prod-cd` environment and requires the repository secrets
+`GH_APP_CLIENT_ID` and `GH_APP_KEY`.
+
 Terraform roots under `infra/` are Nx projects inferred by
 `@pagopa/nx-terraform`, which provides the `fmt`, `validate`, `trivy`, `docs`,
 `plan` and `apply` targets. Shared Terraform modules live in `_modules`

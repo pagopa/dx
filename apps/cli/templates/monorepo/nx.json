@@ -92,6 +92,9 @@
       "plugin": "@pagopa/nx-docker"
     }
   ],
+  "sync": {
+    "globalGenerators": ["@pagopa/nx-dx:workflows"]
+  },
   "pluginsConfig": {
     "@nx/js": {
       "projectsAffectedByDependencyUpdates": "auto"

@@ -167,7 +167,6 @@ describe("monorepo generator — DX validation pipeline", () => {
         plugin: "@pagopa/nx-docker",
       }),
     );
-
     // DX packages flow through pnpm's built-in `gh:` alias: the scaffold must
     // not commit an npmrc that routes scopes or embeds secrets. The token is
     // written at bootstrap time to a git-ignored `.npmrc`.
@@ -311,8 +310,8 @@ describe("monorepo generator — DX validation pipeline", () => {
   });
 });
 
-describe("monorepo generator — release workflow", () => {
-  it("ships the Nx release workflow without an npm environment", async () => {
+describe("monorepo generator — release workflow synchronization", () => {
+  it("leaves release workflow generation to the Nx sync plugin", async () => {
     const originalCwd = process.cwd();
     const tmpDir = await fs.mkdtemp(
       path.join(os.tmpdir(), "dx-cli-monorepo-release-test-"),
@@ -331,18 +330,19 @@ describe("monorepo generator — release workflow", () => {
       await plop.getGenerator(PLOP_MONOREPO_GENERATOR_NAME).runActions(payload);
       const generatedFiles = await readGeneratedFiles(
         path.join(tmpDir, payload.repoName),
-        [".github/workflows/release.yaml"],
+        ["nx.json"],
       );
-      const workflow = generatedFiles[".github/workflows/release.yaml"];
+      expect(JSON.parse(generatedFiles["nx.json"])).toMatchObject({
+        sync: {
+          globalGenerators: ["@pagopa/nx-dx:workflows"],
+        },
+      });
 
-      expect(workflow).toContain(
-        "uses: pagopa/dx/.github/workflows/release-v2.yaml@main",
-      );
-      expect(workflow).toContain(
-        "app-client-id: ${{ secrets.GH_APP_CLIENT_ID }}",
-      );
-      expect(workflow).toContain("app-private-key: ${{ secrets.GH_APP_KEY }}");
-      expect(workflow).not.toContain("environment:");
+      await expect(
+        fs.stat(
+          path.join(tmpDir, payload.repoName, ".github/workflows/release.yaml"),
+        ),
+      ).rejects.toMatchObject({ code: "ENOENT" });
     } finally {
       process.chdir(originalCwd);
       await cleanupTempDir(tmpDir);

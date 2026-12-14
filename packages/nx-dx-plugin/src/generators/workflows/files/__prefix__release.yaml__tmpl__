@@ -8,7 +8,7 @@ on:
       - ".nx/version-plans/**"
   workflow_dispatch:
 
-concurrency: $\{{ github.workflow }}-$\{{ github.ref }}
+concurrency: ${{ github.workflow }}-${{ github.ref }}
 
 jobs:
   release:
@@ -18,7 +18,7 @@ jobs:
       id-token: write
       packages: write
       pull-requests: write
-    uses: pagopa/dx/.github/workflows/release-v2.yaml@main
+    uses: <%= getWorkflowUses("release-v2.yaml") %>
     secrets:
-      app-client-id: $\{{ secrets.GH_APP_CLIENT_ID }}
-      app-private-key: $\{{ secrets.GH_APP_KEY }}
+      app-client-id: ${{ secrets.GH_APP_CLIENT_ID }}
+      app-private-key: ${{ secrets.GH_APP_KEY }}
