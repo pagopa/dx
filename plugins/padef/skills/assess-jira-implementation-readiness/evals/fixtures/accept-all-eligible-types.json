@@ -44,7 +44,7 @@
         "name": "Bug"
       },
       "issuelinks": [],
-      "description": "## Output\nA corrected behavior.\n## Source\n- dr: [Design Review](http://127.0.0.1:8787/ok)"
+      "description": "## Problem\nA corrected behavior.\n## Source\n- dr: [Design Review](http://127.0.0.1:8787/ok)"
     }
   }
 }
