@@ -20,7 +20,9 @@ describe("find-api-key.sh", () => {
     return run("bash", [join(actionDir, "find-api-key.sh")], {
       env: {
         ...process.env,
+        AZ_ARGS: join(dir, "az-args"),
         AZ_RESPONSE: join(dir, "azure-response.json"),
+        AZURE_CORE_OUTPUT: "none",
         FAIL_AZURE: String(failAzure),
         GITHUB_OUTPUT: join(dir, "github-output"),
         PATH: `${join(dir, "bin")}:${process.env.PATH}`,
@@ -41,6 +43,7 @@ if [[ "$FAIL_AZURE" == "true" ]]; then
   echo "Azure CLI failed" >&2
   exit 1
 fi
+printf '%s\\n' "$@" > "$AZ_ARGS"
 cat "$AZ_RESPONSE"
 `,
     );
@@ -58,6 +61,14 @@ cat "$AZ_RESPONSE"
     expect((await readFile(join(dir, "github-output"), "utf8")).trim()).toBe(
       "api_key=test-api-key",
     );
+  });
+
+  it("requests JSON despite the caller's Azure CLI output setting", async () => {
+    await findApiKey(JSON.stringify({ properties: { apiKey: "test-api-key" } }));
+
+    const args = (await readFile(join(dir, "az-args"), "utf8")).split("\n");
+    expect(args).toContain("--output");
+    expect(args).toContain("json");
   });
 
   it("fails without writing an output when the key is empty", async () => {
@@ -94,8 +105,10 @@ describe("release-azure-staticapp-v1 workflow", () => {
     expect(conditions).toHaveLength(2);
     const [build, deploy] = conditions;
     expect(build).toContain(originGuard);
+    expect(build).toContain("startsWith(github.event_name, 'pull_request')");
     expect(build).toContain("github.event.action != 'closed'");
     expect(deploy).toContain(originGuard);
+    expect(deploy).toContain("startsWith(github.event_name, 'pull_request')");
     expect(deploy).toContain("needs.build.result == 'success'");
   });
 

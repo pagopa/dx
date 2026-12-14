@@ -4,7 +4,8 @@ set -euo pipefail
 api_key="$(
   az staticwebapp secrets list \
     --name "$STATIC_WEB_APP_NAME" \
-    --resource-group "$RESOURCE_GROUP_NAME" |
+    --resource-group "$RESOURCE_GROUP_NAME" \
+    --output json |
     jq -er '.properties.apiKey | select(type == "string" and length > 0)'
 )"
 

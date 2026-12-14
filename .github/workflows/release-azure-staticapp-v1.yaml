@@ -87,7 +87,7 @@ env:
 jobs:
   build:
     name: Build Artifact
-    if: ${{ github.event_name != 'pull_request' || (github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository) }}
+    if: ${{ !startsWith(github.event_name, 'pull_request') || (github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository) }}
     # Fork PRs never run on private agents: their code is untrusted.
     runs-on: ${{ (startsWith(github.event_name, 'pull_request') && github.event.pull_request.head.repo.full_name != github.repository) && 'ubuntu-26.04' || (inputs.use_labels && inputs.use_private_agent && (inputs.override_labels != '' && inputs.override_labels || inputs.environment) || inputs.use_private_agent && 'self-hosted' || 'ubuntu-26.04') }}
     permissions:
@@ -140,7 +140,7 @@ jobs:
     needs: [build]
     # Allow preview cleanup on closed PRs even when the build job was skipped.
     # Note: !cancelled() blocks superseded runs.
-    if: ${{ always() && !cancelled() && !github.event.act && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && ((github.event_name == 'pull_request' && github.event.action == 'closed') || needs.build.result == 'success') }}
+    if: ${{ always() && !cancelled() && !github.event.act && (!startsWith(github.event_name, 'pull_request') || github.event.pull_request.head.repo.full_name == github.repository) && ((github.event_name == 'pull_request' && github.event.action == 'closed') || needs.build.result == 'success') }}
     environment: ${{ inputs.environment }}-${{ github.event_name == 'pull_request' && 'ci' || 'cd' }}
     permissions:
       id-token: write
