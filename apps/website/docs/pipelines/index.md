@@ -111,13 +111,13 @@ application deployment, and infrastructure automation.
 
 Moving from older workflows? Check our migration guides:
 
-- **[Legacy Workflows](../legacy/index.md)** - Information about deprecated
-  workflows
+- **[Migrating from Legacy Workflows](../legacy/index.md)** - Replacement
+  workflows and steps for repositories still using deprecated workflows
 
 :::warning **Legacy Content**
 
-The [legacy section](../legacy/index.md) contains deprecated workflows that are
-no longer maintained. New projects should use the current workflows documented
+The [legacy migration guide](../legacy/index.md) explains how to replace
+deprecated workflows. New projects should use the current workflows documented
 above.
 
 :::
