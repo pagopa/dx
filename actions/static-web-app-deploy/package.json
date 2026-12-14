@@ -18,7 +18,9 @@
           "^default",
           "{workspaceRoot}/.github/workflows/release-azure-staticapp-v1.yaml",
           {
-            "externalDependencies": ["vitest"]
+            "externalDependencies": [
+              "vitest"
+            ]
           },
           {
             "env": "CI"

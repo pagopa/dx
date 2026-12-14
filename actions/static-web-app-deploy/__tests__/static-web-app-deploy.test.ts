@@ -64,7 +64,9 @@ cat "$AZ_RESPONSE"
   });
 
   it("requests JSON despite the caller's Azure CLI output setting", async () => {
-    await findApiKey(JSON.stringify({ properties: { apiKey: "test-api-key" } }));
+    await findApiKey(
+      JSON.stringify({ properties: { apiKey: "test-api-key" } }),
+    );
 
     const args = (await readFile(join(dir, "az-args"), "utf8")).split("\n");
     expect(args).toContain("--output");
