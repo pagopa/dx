@@ -50,6 +50,29 @@ resource "github_repository_autolink_reference" "jira_board" {
   target_url_template = "https://pagopa.atlassian.net/browse/${each.value}-<num>"
 }
 
+# The GitHub provider does not yet expose this repository setting.
+resource "null_resource" "pull_request_creation_policy" {
+  triggers = {
+    repo                         = github_repository.this.full_name
+    repository_id                = github_repository.this.repo_id
+    pull_request_creation_policy = var.repository.pull_request_creation_policy
+  }
+
+  provisioner "local-exec" {
+    environment = {
+      GH_REPOSITORY         = self.triggers.repo
+      GH_PR_CREATION_POLICY = self.triggers.pull_request_creation_policy
+    }
+
+    command = <<-EOT
+      gh api --method PATCH "repos/$GH_REPOSITORY" \
+        -H "X-GitHub-Api-Version: 2026-03-10" \
+        -f pull_request_creation_policy="$GH_PR_CREATION_POLICY" \
+        --silent
+    EOT
+  }
+}
+
 resource "github_repository_vulnerability_alerts" "repository" {
   repository = github_repository.this.name
   enabled    = true

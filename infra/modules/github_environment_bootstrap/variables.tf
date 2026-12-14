@@ -5,6 +5,7 @@ variable "repository" {
     visibility                      = optional(string, "public")
     topics                          = list(string)
     default_branch_name             = optional(string, "main")
+    pull_request_creation_policy    = optional(string, "collaborators_only")
     reviewers_teams                 = list(string)
     infra_cd_policy_branches        = optional(set(string), ["main"])
     opex_cd_policy_branches         = optional(set(string), ["main"])
@@ -29,6 +30,7 @@ variable "repository" {
     GitHub Repository configuration with:
     - `name`, `description`, `topics`: repository metadata.
     - `default_branch_name`: the main integration branch (default: "main").
+    - `pull_request_creation_policy`: who can open pull requests, either "all" or "collaborators_only" (default: "collaborators_only").
     - `visibility`: repository visibility, either "public" or "private" (default: "public").
     - `reviewers_teams`: up to six distinct teams required to review and approve deployments.
     - `pull_request_bypassers`: users/teams allowed to merge without approval.
@@ -47,5 +49,10 @@ variable "repository" {
   validation {
     condition     = contains(["public", "private"], var.repository.visibility)
     error_message = "repository.visibility must be either \"public\" or \"private\"."
+  }
+
+  validation {
+    condition     = contains(["all", "collaborators_only"], var.repository.pull_request_creation_policy)
+    error_message = "repository.pull_request_creation_policy must be either \"all\" or \"collaborators_only\"."
   }
 }
