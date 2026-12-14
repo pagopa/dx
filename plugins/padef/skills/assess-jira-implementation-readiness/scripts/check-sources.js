@@ -11,11 +11,7 @@ import {
 
 export const REQUEST_TIMEOUT_MS = 10_000;
 
-const LOGIN_HOSTS = new Set([
-  "accounts.google.com",
-  "id.atlassian.com",
-  "login.microsoftonline.com",
-]);
+const LOGIN_HOSTS = new Set(["accounts.google.com", "id.atlassian.com"]);
 const LOGIN_PATH =
   /(^|[/_-])(log-?in|sign-?in|sign_in|sso|oauth2?|authorize)([/_.-]|$)/i;
 
