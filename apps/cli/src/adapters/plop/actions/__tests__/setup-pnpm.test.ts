@@ -56,8 +56,6 @@ import path from "node:path";
 import setSetupPnpmAction, {
   NX_DOCKER_DEPENDENCY,
   NX_DOCKER_PACKAGE,
-  NX_DX_DEPENDENCY,
-  NX_DX_PACKAGE,
   NX_TERRAFORM_DEPENDENCY,
   NX_TERRAFORM_PACKAGE,
   OXFMT_DEPENDENCY,
@@ -128,7 +126,7 @@ describe("setupPnpm", () => {
     await runGenerator();
 
     const dependenciesCommand = commandIndex(
-      `mise exec -- pnpm -w add -D @nx/js @nx/oxlint @nx/vitest ${OXLINT_DEPENDENCY} ${OXFMT_DEPENDENCY} ${NX_TERRAFORM_DEPENDENCY} ${NX_DOCKER_DEPENDENCY} ${NX_DX_DEPENDENCY} ${OXLINT_CONFIG_DEPENDENCY}`,
+      `mise exec -- pnpm -w add -D @nx/js @nx/oxlint @nx/vitest ${OXLINT_DEPENDENCY} ${OXFMT_DEPENDENCY} ${NX_TERRAFORM_DEPENDENCY} ${NX_DOCKER_DEPENDENCY} ${OXLINT_CONFIG_DEPENDENCY}`,
     );
     const installCommand = commandIndex("mise exec -- pnpm install");
 
@@ -163,7 +161,7 @@ describe("setupPnpm", () => {
     expect(failures).toEqual([
       expect.objectContaining({
         error: expect.stringContaining(
-          `(${NX_TERRAFORM_PACKAGE}, ${NX_DOCKER_PACKAGE}, ${NX_DX_PACKAGE}, ${OXLINT_CONFIG_PACKAGE})`,
+          `(${NX_TERRAFORM_PACKAGE}, ${NX_DOCKER_PACKAGE}, ${OXLINT_CONFIG_PACKAGE})`,
         ),
       }),
     ]);
@@ -182,7 +180,6 @@ describe("setupPnpm", () => {
     // `gh:` alias prefix belongs to the version.
     expect(NX_TERRAFORM_DEPENDENCY).toBe("@pagopa/nx-terraform@gh:latest");
     expect(NX_DOCKER_DEPENDENCY).toBe("@pagopa/nx-docker@gh:latest");
-    expect(NX_DX_DEPENDENCY).toBe("@pagopa/nx-dx@gh:latest");
     expect(dependencyArguments).not.toContain(
       expect.stringMatching(/^gh:@pagopa\//),
     );

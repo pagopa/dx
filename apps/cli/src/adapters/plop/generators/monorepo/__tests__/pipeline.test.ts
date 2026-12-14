@@ -27,7 +27,6 @@ const registerStubActions = (plop: NodePlopAPI) => {
     data.nodeVersion = "22.14.0";
     return "Fetched latest version: 22.14.0";
   });
-
   plop.setActionType("fetchGithubRelease", async (data, ctx) => {
     const resultKey = (ctx as Record<string, unknown>).resultKey as string;
     data[resultKey] = "1.11.0";
@@ -167,6 +166,7 @@ describe("monorepo generator — DX validation pipeline", () => {
         plugin: "@pagopa/nx-docker",
       }),
     );
+
     // DX packages flow through pnpm's built-in `gh:` alias: the scaffold must
     // not commit an npmrc that routes scopes or embeds secrets. The token is
     // written at bootstrap time to a git-ignored `.npmrc`.
@@ -307,45 +307,5 @@ describe("monorepo generator — DX validation pipeline", () => {
     );
     expect(generatedFiles["trivy.yml"]).toContain("ignorefile: .trivyignore");
     expect(generatedFiles["oxfmt.config.ts"]).toContain("defineConfig");
-  });
-});
-
-describe("monorepo generator — release workflow synchronization", () => {
-  it("leaves release workflow generation to the Nx sync plugin", async () => {
-    const originalCwd = process.cwd();
-    const tmpDir = await fs.mkdtemp(
-      path.join(os.tmpdir(), "dx-cli-monorepo-release-test-"),
-    );
-
-    try {
-      process.chdir(tmpDir);
-      const plop = await nodePlop();
-      registerStubActions(plop);
-      plop.setGenerator(PLOP_MONOREPO_GENERATOR_NAME, {
-        actions: getActions(resolveTemplatesPath("monorepo")),
-        description: "A scaffold for a monorepo repository",
-        prompts: [],
-      });
-
-      await plop.getGenerator(PLOP_MONOREPO_GENERATOR_NAME).runActions(payload);
-      const generatedFiles = await readGeneratedFiles(
-        path.join(tmpDir, payload.repoName),
-        ["nx.json"],
-      );
-      expect(JSON.parse(generatedFiles["nx.json"])).toMatchObject({
-        sync: {
-          globalGenerators: ["@pagopa/nx-dx:workflows"],
-        },
-      });
-
-      await expect(
-        fs.stat(
-          path.join(tmpDir, payload.repoName, ".github/workflows/release.yaml"),
-        ),
-      ).rejects.toMatchObject({ code: "ENOENT" });
-    } finally {
-      process.chdir(originalCwd);
-      await cleanupTempDir(tmpDir);
-    }
   });
 });

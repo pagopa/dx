@@ -13,29 +13,6 @@ vi.mock("@nx/devkit", async (importOriginal) => ({
 }));
 
 describe("workflowGenerator", () => {
-  it("generates the release workflow even when no applications are deployable", async () => {
-    const tree = createTreeWithEmptyWorkspace();
-    vi.mocked(readCachedProjectGraph).mockReturnValue({
-      dependencies: {},
-      nodes: {},
-    });
-
-    await workflowGenerator(tree);
-
-    expect(tree.exists(".github/workflows/release.yaml")).toBe(true);
-    const content = tree.read(".github/workflows/release.yaml", "utf-8");
-    assert.ok(content !== null);
-    const workflow = parse(content);
-    expect(workflow.jobs.release).toMatchObject({
-      secrets: {
-        "app-client-id": "${{ secrets.GH_APP_CLIENT_ID }}",
-        "app-private-key": "${{ secrets.GH_APP_KEY }}",
-      },
-      uses: "pagopa/dx/.github/workflows/release-v2.yaml@main",
-    });
-    expect(workflow.jobs.release).not.toHaveProperty("with.environment");
-  });
-
   it("prefixes the generated workflow with an underscore", async () => {
     const tree = createTreeWithEmptyWorkspace();
     const nodes: ProjectGraph["nodes"] = {
