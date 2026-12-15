@@ -5,14 +5,6 @@ module "azure_core_values" {
   core_state = local.core_state
 }
 
-# Keep the existing CAE subnet and user-assigned identity to avoid replacing
-# infrastructure as part of this module upgrade.
-resource "dx_available_subnet_cidr" "container_app" {
-  provider           = azuredx
-  virtual_network_id = module.azure_core_values.common_vnet.id
-  prefix_length      = 24
-}
-
 module "container_app_infra" {
   source  = "pagopa-dx/azure-container-app-environment/azurerm"
   version = "~> 5.0"
@@ -21,14 +13,12 @@ module "container_app_infra" {
   resource_group_name = module.azure_core_values.common_resource_group_name
   tags                = local.tags
 
-  virtual_network = {
-    name                = module.azure_core_values.common_vnet.name
-    resource_group_name = module.azure_core_values.network_resource_group_name
+  networking = {
+    virtual_network_id            = module.azure_core_values.common_vnet.id
+    public_network_access_enabled = true
   }
 
-  public_network_access_enabled = true
-  subnet_cidr                   = dx_available_subnet_cidr.container_app.cidr_block
-  log_analytics_workspace_id    = module.azure_core_values.common_log_analytics_workspace.id
+  log_analytics_workspace_id = module.azure_core_values.common_log_analytics_workspace.id
 }
 
 module "metrics_portal" {
@@ -52,11 +42,9 @@ module "metrics_portal" {
   key_vault_id = module.azure_core_values.common_key_vault.id
 
   # Container App specific inputs
-  container_app_env_id                              = module.container_app_infra.id
-  container_app_user_assigned_identity_id           = module.container_app_infra.user_assigned_identity.id
-  container_app_user_assigned_identity_principal_id = module.container_app_infra.user_assigned_identity.principal_id
-  container_app_image                               = "ghcr.io/pagopa/dx-metrics:latest"
-  log_analytics_workspace_id                        = module.azure_core_values.common_log_analytics_workspace.id
+  container_app_env_id       = module.container_app_infra.id
+  container_app_image        = "ghcr.io/pagopa/dx-metrics:latest"
+  log_analytics_workspace_id = module.azure_core_values.common_log_analytics_workspace.id
 
   network_resource_group_name = module.azure_core_values.network_resource_group_name
 }

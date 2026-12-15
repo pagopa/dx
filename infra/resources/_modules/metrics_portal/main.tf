@@ -21,7 +21,6 @@ module "container_app" {
   tags                = var.tags
 
   container_app_environment_id = var.container_app_env_id
-  user_assigned_identity_id    = var.container_app_user_assigned_identity_id
 
   deployment_strategy = "Incremental"
   use_case            = "default"
@@ -88,5 +87,5 @@ module "container_app" {
     }
   ]
 
-  depends_on = [module.postgres, module.container_app_key_vault_roles]
+  depends_on = [module.postgres]
 }
