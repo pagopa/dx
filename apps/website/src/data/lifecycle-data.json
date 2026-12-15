@@ -57,7 +57,7 @@
         },
         {
           "version": "~> 1.15",
-          "status": "maintenance",
+          "status": "eol",
           "supportedSince": "2025-04-01",
           "eolDate": "2026-10-30",
           "notes": "No longer tested or supported in DX modules"
@@ -177,16 +177,26 @@
       "vendorLifecycleUrl": "https://github.com/pnpm/pnpm/releases",
       "versions": [
         {
-          "version": "10.x",
+          "version": "12.x",
           "status": "active",
+          "notes": "Current active version"
+        },
+        {
+          "version": "11.x",
+          "status": "deprecated",
+          "notes": "No longer supported"
+        },
+        {
+          "version": "10.x",
+          "status": "deprecated",
           "supportedSince": "2025-01-01",
-          "notes": "Current major — pinned via Corepack in DX monorepos"
+          "notes": "No longer supported"
         },
         {
           "version": "9.x",
           "status": "eol",
           "eolDate": "2025-06-01",
-          "notes": "No longer supported in DX templates and workflows"
+          "notes": "No longer supported"
         }
       ]
     },
