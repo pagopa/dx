@@ -223,21 +223,31 @@ in Azure Key Vault. Configure a versionless Key Vault secret URI in
 references it from the registry configuration. The secret value is never an
 input to Terraform.
 
-Use a user-assigned managed identity for this configuration. Grant that
-identity the **Key Vault Secrets User** role on the vault before creating the
-Container App, so Azure can resolve the registry password during provisioning.
-The same identity must be passed to `user_assigned_identity_id`. The Key Vault
-secret must be provisioned separately, outside Terraform state.
+Use the DX `azure_role_assignments` module with `roles.secrets = "reader"` to
+grant the user-assigned managed identity read access to the vault's secrets
+before creating the Container App. Azure uses the same identity, passed to
+`user_assigned_identity_id`, to resolve the registry password during
+provisioning. Provision the Key Vault secret separately, outside Terraform
+state.
 
 For GHCR, use a GitHub PAT with the minimum `read:packages` permission and
 ensure its owner can read the package. Do not pass the PAT to Terraform, GitHub
 Actions, or the container as an environment variable.
 
 ```hcl
-resource "azurerm_role_assignment" "container_app_registry_secret_reader" {
-  scope                = data.azurerm_key_vault.shared.id
-  role_definition_name = "Key Vault Secrets User"
-  principal_id         = azurerm_user_assigned_identity.container_app.principal_id
+module "container_app_registry_secret_reader" {
+  source  = "pagopa-dx/azure-role-assignments/azurerm"
+  version = "~> 5.0"
+
+  principal_id    = azurerm_user_assigned_identity.container_app.principal_id
+  subscription_id = data.azurerm_subscription.current.subscription_id
+
+  key_vault = [{
+    name                = data.azurerm_key_vault.shared.name
+    resource_group_name = data.azurerm_key_vault.shared.resource_group_name
+    description         = "Allow the Container App to read registry credentials"
+    roles               = { secrets = "reader" }
+  }]
 }
 
 module "container_app" {
@@ -249,12 +259,12 @@ module "container_app" {
     ghcr = {
       server                       = "ghcr.io"
       username                     = "github-user-or-machine-account"
-      password_key_vault_secret_id = "https://my-kv.vault.azure.net/secrets/ghcr-pat"
+      password_key_vault_secret_id = "${trimsuffix(data.azurerm_key_vault.shared.vault_uri, "/")}/secrets/ghcr-pat"
     }
   }
 
   depends_on = [
-    azurerm_role_assignment.container_app_registry_secret_reader
+    module.container_app_registry_secret_reader
   ]
 
   # Include the module's other required configuration.

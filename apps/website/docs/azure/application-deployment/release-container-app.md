@@ -131,15 +131,16 @@ using the registry configuration already set on the Container App.
 
 Configure private registry authentication in the Container App's Terraform
 infrastructure. The
-[Azure Container App module](https://github.com/pagopa/dx/tree/main/infra/modules/azure_container_app)
+[Azure Container App module](https://github.com/pagopa/dx/blob/main/infra/modules/azure_container_app/README.md#private-container-registries)
 supports username-based private registries with a Key Vault-backed password.
 For GHCR:
 
 - Store a PAT with `read:packages` access to the image in Azure Key Vault.
 - Configure the module's `private_registries` input with `ghcr.io`, the
   username, and the versionless Key Vault secret URI.
-- Assign a user-assigned managed identity to the Container App and grant it
-  the **Key Vault Secrets User** role on the vault before provisioning.
+- Before provisioning, use the DX `azure_role_assignments` module to grant
+  the Container App's user-assigned managed identity `roles.secrets = "reader"`
+  on the vault.
 - Keep the PAT out of Terraform inputs/state, GitHub Actions secrets, and
   `revision copy` arguments.
 
