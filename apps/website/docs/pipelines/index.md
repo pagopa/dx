@@ -45,8 +45,9 @@ application deployment, and infrastructure automation.
   validation
 - **[Infrastructure Apply](../terraform/infra-apply.md)** - Safe infrastructure
   deployments
-- **[OpEx Dashboard Deployment](./opex-dashboard.md)** - Automatically generate
-  and deploy Azure Dashboards from OpenAPI specs
+- **[OpEx Dashboard Deployment](./opex-dashboard.md)** - Generate and deploy
+  Azure Dashboards from OpenAPI specs with Nx Terraform (the legacy workflow is
+  deprecated and will be removed on March 14, 2027)
 - **[Azure Login](../azure/iam/azure-login.md)** - Secure authentication to
   Azure
 - **[Generate Azure TLS Certificate](./release-azure-certificate.md)** - Create

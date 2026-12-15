@@ -54,9 +54,9 @@ jobs:
         run: |
           set -euo pipefail
 
-          # GitHub environments named `infra-<env>-cd` gate the Terraform
-          # apply for that environment. The paired `infra-<env>-ci`
-          # environment (no required reviewers) runs the preceding plan.
+          # GitHub environments named `infra-<env>-cd` or `opex-<env>-cd`
+          # gate the Terraform apply for that environment. Their paired
+          # `-ci` environment (no required reviewers) runs the plan.
           candidate_environments="$(
             gh api \
               --paginate \
@@ -64,23 +64,21 @@ jobs:
               "/repos/$GITHUB_REPOSITORY/environments?per_page=100" |
               jq --compact-output '
               [
-                .[].environments[]
-                | select(.name | test("^infra-.+-cd$"))
-                | (.name | capture("^infra-(?<env>.+)-cd$").env) as $env
-                | {
-                    "env-name": $env,
-                    "plan-github-environment": "infra-\($env)-ci",
-                    "apply-github-environment": .name
-                  }
+                .[].environments[].name
+                | select(test("^(infra|opex)-.+-cd$"))
+                | capture("^(infra|opex)-(?<env>.+)-cd$")
+                | .env
               ]
+              | unique
+              | map({ "env-name": . })
             '
           )"
 
           project_targets='[]'
           while IFS= read -r environment; do
             env_name="$(jq --raw-output '."env-name"' <<< "$environment")"
-            plan_env="$(jq --raw-output '."plan-github-environment"' <<< "$environment")"
-            apply_env="$(jq --raw-output '."apply-github-environment"' <<< "$environment")"
+            plan_env="infra-$env_name-ci"
+            apply_env="infra-$env_name-cd"
 
             # Manual runs plan every Terraform project for the environment;
             # other events only plan what Nx reports as affected.
@@ -113,6 +111,10 @@ jobs:
                 infra/bootstrapper/*)
                   project_plan_env="bootstrapper-$env_name-ci"
                   project_apply_env="bootstrapper-$env_name-cd"
+                  ;;
+                infra/opex/*)
+                  project_plan_env="opex-$env_name-ci"
+                  project_apply_env="opex-$env_name-cd"
                   ;;
                 infra/repository)
                   project_plan_env="bootstrapper-$env_name-ci"

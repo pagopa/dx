@@ -1,0 +1,422 @@
+import type { Tree } from "@nx/devkit";
+
+import { createHash } from "node:crypto";
+import { lstat } from "node:fs/promises";
+import * as path from "node:path";
+import { parse } from "yaml";
+
+import { packageOpexDashboard } from "./opex-dashboard-cli.js";
+
+const CONFIG_FILENAME = "config.yaml";
+const HCL_FILE_PATTERN = /\.(tf|tfvars)$/;
+const OPEX_ROOT = "infra/opex";
+const SUPPORTED_ENVIRONMENTS = new Set(["dev", "prod", "uat"]);
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isNotFoundError = (error: unknown): boolean =>
+  error instanceof Error && "code" in error && error.code === "ENOENT";
+
+const isSymlink = async (
+  root: string,
+  relativePath: string,
+): Promise<boolean> => {
+  try {
+    return (await lstat(path.join(root, relativePath))).isSymbolicLink();
+  } catch (error) {
+    if (isNotFoundError(error)) {
+      return false;
+    }
+    throw error;
+  }
+};
+
+const hasSymlinkComponent = async (
+  root: string,
+  relativePath: string,
+): Promise<boolean> => {
+  let currentPath = "";
+  for (const segment of relativePath.split("/").filter(Boolean)) {
+    currentPath = currentPath === "" ? segment : `${currentPath}/${segment}`;
+    if (await isSymlink(root, currentPath)) {
+      return true;
+    }
+  }
+  return false;
+};
+
+const isPathUnderOpex = (relativePath: string): boolean =>
+  relativePath === path.posix.normalize(relativePath) &&
+  relativePath.startsWith(`${OPEX_ROOT}/`) &&
+  relativePath
+    .split("/")
+    .every((segment) => segment !== "" && segment !== "." && segment !== "..");
+
+const hasControlCharacters = (value: string): boolean => {
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code <= 0x1f || code === 0x7f) {
+      return true;
+    }
+  }
+  return false;
+};
+
+const assertSafeConfigPath = (configPath: string): void => {
+  if (hasControlCharacters(configPath)) {
+    throw new Error(
+      `Invalid dashboard config path ${JSON.stringify(configPath)}: control characters are not allowed.`,
+    );
+  }
+};
+
+const assertSupportedEnvironment = (
+  configPath: string,
+  environment: string,
+): void => {
+  if (!SUPPORTED_ENVIRONMENTS.has(environment)) {
+    throw new Error(
+      `${configPath}: unsupported environment "${environment}". Supported environments are dev, uat, and prod.`,
+    );
+  }
+};
+
+const walkTreeFiles = async (
+  tree: Tree,
+  directory: string,
+  skipNames: ReadonlySet<string> = new Set(),
+): Promise<string[]> => {
+  if (
+    !tree.exists(directory) ||
+    (await hasSymlinkComponent(tree.root, directory))
+  ) {
+    return [];
+  }
+
+  const files: string[] = [];
+  const walk = async (currentDirectory: string): Promise<void> => {
+    for (const child of tree.children(currentDirectory)) {
+      if (skipNames.has(child)) {
+        continue;
+      }
+      const childPath = path.posix.join(currentDirectory, child);
+      if (await isSymlink(tree.root, childPath)) {
+        continue;
+      }
+      if (tree.isFile(childPath)) {
+        files.push(childPath);
+      } else {
+        await walk(childPath);
+      }
+    }
+  };
+
+  await walk(directory);
+  return files;
+};
+
+const findConfigPaths = async (tree: Tree): Promise<string[]> => {
+  const files = await walkTreeFiles(tree, ".opex");
+  return files
+    .filter((filePath) => path.posix.basename(filePath) === CONFIG_FILENAME)
+    .sort();
+};
+
+interface DashboardLayout {
+  readonly dashboardPath: string;
+  readonly environments: readonly string[];
+  readonly kind: "flat" | "multi";
+}
+
+const parseConfigLayout = (
+  configPath: string,
+  content: string,
+): DashboardLayout => {
+  let parsed: unknown;
+  try {
+    parsed = parse(content);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`Invalid YAML in ${configPath}: ${reason}`, {
+      cause: error,
+    });
+  }
+  if (!isRecord(parsed)) {
+    throw new Error(`${configPath} must contain a YAML mapping.`);
+  }
+
+  const relativeDirectory = path.posix.relative(
+    ".opex",
+    path.posix.dirname(configPath),
+  );
+  const segments =
+    relativeDirectory === ""
+      ? []
+      : relativeDirectory.split("/").filter(Boolean);
+
+  const terraform = parsed.terraform;
+  const environmentsConfig = isRecord(terraform)
+    ? terraform.environments
+    : undefined;
+  if (isRecord(environmentsConfig)) {
+    const entries = Object.entries(environmentsConfig);
+    for (const [environment, value] of entries) {
+      assertSupportedEnvironment(configPath, environment);
+      if (!isRecord(value)) {
+        throw new Error(
+          `${configPath}: terraform.environments.${environment} must be a mapping; omit the key to skip this environment.`,
+        );
+      }
+    }
+    const environments = entries.map(([environment]) => environment).sort();
+    if (environments.length === 0) {
+      throw new Error(
+        `${configPath}: terraform.environments must configure at least one environment.`,
+      );
+    }
+    if (relativeDirectory === "") {
+      throw new Error(
+        `${configPath}: expected a dashboard directory under .opex.`,
+      );
+    }
+    return {
+      dashboardPath: relativeDirectory,
+      environments,
+      kind: "multi",
+    };
+  }
+
+  if (isRecord(terraform) && "environments" in terraform) {
+    throw new Error(`${configPath}: terraform.environments must be a mapping.`);
+  }
+  if (
+    !isRecord(terraform) ||
+    typeof terraform.prefix !== "string" ||
+    typeof terraform.env_short !== "string"
+  ) {
+    throw new Error(
+      `${configPath}: flat layouts require a terraform section with prefix and env_short.`,
+    );
+  }
+  if (segments.length < 2) {
+    throw new Error(
+      `${configPath}: expected a dashboard directory and an environment directory under .opex.`,
+    );
+  }
+
+  const environment = segments.at(-1) ?? "";
+  assertSupportedEnvironment(configPath, environment);
+  return {
+    dashboardPath: segments.slice(0, -1).join("/"),
+    environments: [environment],
+    kind: "flat",
+  };
+};
+
+const generatedHeader = (configPath: string, content: string): string => {
+  assertSafeConfigPath(configPath);
+  const sourceHash = createHash("sha256").update(content).digest("hex");
+  return [
+    `# Generated by @pagopa/nx-dx from ${configPath}.`,
+    `# Source SHA256: ${sourceHash}.`,
+    "# Do not edit manually; run `pnpm nx sync` after changing the config.",
+    "",
+  ].join("\n");
+};
+
+const projectNameFor = (dashboardPath: string, environment: string): string => {
+  const dashboardName = dashboardPath.replaceAll("/", "-").replaceAll("_", "-");
+  return `opex-${dashboardName}-${environment}`;
+};
+
+const projectJsonFor = (dashboardPath: string, environment: string): string =>
+  `${JSON.stringify(
+    {
+      name: projectNameFor(dashboardPath, environment),
+      targets: {
+        init: {
+          options: {
+            args: ["-backend-config=backend.tfvars"],
+          },
+        },
+      },
+    },
+    null,
+    2,
+  )}\n`;
+
+const generatedMarker = "# Generated by @pagopa/nx-dx from ";
+
+const isGeneratedHcl = (content: string): boolean =>
+  content.startsWith(generatedMarker);
+
+const projectJsonForRoot = (projectRoot: string): null | string => {
+  const segments = path.posix.relative(OPEX_ROOT, projectRoot).split("/");
+  if (segments.length < 2 || segments.includes("..")) {
+    return null;
+  }
+  const environment = segments.pop() ?? "";
+  return projectJsonFor(segments.join("/"), environment);
+};
+
+interface DashboardProject {
+  readonly environment: string;
+  readonly root: string;
+}
+
+const projectsForLayout = (layout: DashboardLayout): DashboardProject[] =>
+  layout.environments.map((environment) => ({
+    environment,
+    root: path.posix.join(OPEX_ROOT, layout.dashboardPath, environment),
+  }));
+
+const targetPathsFor = (
+  layout: DashboardLayout,
+  configPath: string,
+  relativePath: string,
+  projects: readonly DashboardProject[],
+): string[] => {
+  if (layout.kind === "multi" && relativePath.startsWith("env/")) {
+    const [, environment, ...rest] = relativePath.split("/");
+    const project = projects.find(
+      (candidate) => candidate.environment === environment,
+    );
+    if (project === undefined || rest.length === 0) {
+      throw new Error(
+        `${configPath}: unexpected generated environment file ${relativePath}.`,
+      );
+    }
+    return [path.posix.join(project.root, rest.join("/"))];
+  }
+  return projects.map((project) => path.posix.join(project.root, relativePath));
+};
+
+const addExpectedFile = (
+  expectedFiles: Map<string, string>,
+  configPath: string,
+  targetPath: string,
+  content: string,
+): void => {
+  if (!isPathUnderOpex(targetPath)) {
+    throw new Error(
+      `${configPath}: generated file path escapes ${OPEX_ROOT}: ${targetPath}.`,
+    );
+  }
+  if (expectedFiles.has(targetPath)) {
+    throw new Error(
+      `Multiple dashboard configs generate the same file: ${targetPath}.`,
+    );
+  }
+  expectedFiles.set(targetPath, content);
+};
+
+const cleanupStaleFiles = async (
+  tree: Tree,
+  expectedFiles: ReadonlyMap<string, string>,
+): Promise<void> => {
+  const existingFiles = await walkTreeFiles(
+    tree,
+    OPEX_ROOT,
+    new Set([".terraform"]),
+  );
+
+  for (const filePath of existingFiles) {
+    if (expectedFiles.has(filePath)) {
+      continue;
+    }
+    const content = tree.read(filePath, "utf-8");
+    if (content === null) {
+      continue;
+    }
+    if (HCL_FILE_PATTERN.test(filePath)) {
+      if (isGeneratedHcl(content)) {
+        tree.delete(filePath);
+      }
+    } else if (path.posix.basename(filePath) === "project.json") {
+      const projectRoot = path.posix.dirname(filePath);
+      if (content === projectJsonForRoot(projectRoot)) {
+        tree.delete(filePath);
+      }
+    }
+  }
+};
+
+const writeExpectedFiles = async (
+  tree: Tree,
+  expectedFiles: ReadonlyMap<string, string>,
+): Promise<void> => {
+  const entries = [...expectedFiles.entries()].sort(([left], [right]) =>
+    left.localeCompare(right),
+  );
+  for (const [filePath, content] of entries) {
+    if (await hasSymlinkComponent(tree.root, filePath)) {
+      throw new Error(
+        `Refusing to write ${filePath}: path contains a symbolic link.`,
+      );
+    }
+    if (tree.read(filePath, "utf-8") !== content) {
+      tree.write(filePath, content);
+    }
+  }
+};
+
+export async function opexDashboardGenerator(tree: Tree): Promise<void> {
+  const configPaths = await findConfigPaths(tree);
+  const expectedFiles = new Map<string, string>();
+  const expectedProjects = new Set<string>();
+
+  for (const configPath of configPaths) {
+    assertSafeConfigPath(configPath);
+    const configContent = tree.read(configPath, "utf-8");
+    if (configContent === null) {
+      throw new Error(`Cannot read ${configPath}.`);
+    }
+    const layout = parseConfigLayout(configPath, configContent);
+    const files = await packageOpexDashboard({
+      configContent,
+      cwd: tree.root,
+      sourceConfigPath: configPath,
+    });
+    const projects = projectsForLayout(layout);
+    const header = generatedHeader(configPath, configContent);
+
+    for (const [relativePath, fileContent] of files) {
+      const content = HCL_FILE_PATTERN.test(relativePath)
+        ? `${header}${fileContent}`
+        : fileContent;
+      for (const targetPath of targetPathsFor(
+        layout,
+        configPath,
+        relativePath,
+        projects,
+      )) {
+        addExpectedFile(expectedFiles, configPath, targetPath, content);
+      }
+    }
+
+    for (const project of projects) {
+      const projectName = projectNameFor(
+        layout.dashboardPath,
+        project.environment,
+      );
+      if (expectedProjects.has(projectName)) {
+        throw new Error(
+          `Multiple dashboard configs generate the same project: ${projectName}.`,
+        );
+      }
+      expectedProjects.add(projectName);
+      addExpectedFile(
+        expectedFiles,
+        configPath,
+        `${project.root}/project.json`,
+        projectJsonFor(layout.dashboardPath, project.environment),
+      );
+    }
+  }
+
+  await cleanupStaleFiles(tree, expectedFiles);
+  await writeExpectedFiles(tree, expectedFiles);
+}
+
+export default opexDashboardGenerator;
