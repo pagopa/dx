@@ -21,18 +21,17 @@ no settled equivalent, keep the original and explain it once.
 Prefer active verbs and name the subject that acts. Unpack a stack of nouns
 into a clause with a subject and a verb, so the sentence says who does what.
 Replace praise and corporate filler with facts a reader can check: what the
-thing does, for whom, under which conditions, and with which limits. A hedging
-qualifier — appropriate, relevant, pertinent, adequate — names the criterion
-behind it or leaves the sentence. Keep the reason behind a decision and the
-trade-off it accepts; remove the advertising around it.
+thing does, for whom, under which conditions, and with which limits. Keep
+terms that have a precise meaning in context. A hedging qualifier —
+appropriate, relevant, pertinent, adequate — names the criterion behind it
+or leaves the sentence. Keep the reason behind a decision and the trade-off
+it accepts; remove the advertising around it.
 
 ## Cut the AI habits
 
 - No "not just X, but Y" framing.
 - No list that exists only to reach three items.
 - No rhetorical punchline questions such as "The result? ...".
-- No stock buzzwords such as "crucial", "seamless", "delve", "leverage",
-  "landscape", "robust", or "pivotal" — or their equivalents in other languages.
 - No closing paragraph that restates the point or adds a moral.
 - No default bold-headed bullet list when flowing prose carries the idea better.
 
@@ -59,7 +58,8 @@ nuance that lets someone act on the text.
 3. Delete hype, repeated introductions, and closing summaries.
 4. Find points or rules stated in more than one section: keep one statement or
    merge them into a single one, and flag any contradiction you cannot resolve.
-5. Verify every claim against a source or a measurement; turn anything
-   unverified into an explicit gap instead of a confident sentence.
+5. Check every claim against a source or measurement. State what's unverified.
+   When revising, compare with the original: preserve its facts, attributions,
+   and degree of certainty.
 6. Read the result as the intended reader. If a phrase would make that reader
    stop and wonder what it means, rewrite it.

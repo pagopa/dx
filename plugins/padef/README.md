@@ -11,7 +11,7 @@ Use [`writing-for-humans`](./skills/writing-for-humans/SKILL.md) when drafting o
 revising prose that another person will read: chat answers, READMEs, guides,
 Confluence pages, API docs, changelogs, PR descriptions, or code comments. It
 keeps the writer's language idiomatic, replaces promotional filler with facts a
-reader can check, and lists the phrasing habits to remove before publishing.
+reader can check, and preserves the meaning of the original when revising.
 
 Use [`assess-jira-implementation-readiness`](./skills/assess-jira-implementation-readiness/SKILL.md)
 to check whether an existing Jira issue is eligible for implementation. This

@@ -4,10 +4,12 @@
     {
       "id": 0,
       "name": "rewrite-promotional-italian-readme",
-      "prompt": "Riscrivi readme-draft.md in place come README tecnico di Payment Desk. Tieni tutti i fatti verificabili del documento — formati dei file, limite di dimensione, latenza, ruolo richiesto — e togli il linguaggio promozionale. Scrivi in italiano e non aggiungere funzionalità o numeri che il documento non riporta.",
-      "expected_output": "Lo stesso file, riscritto in italiano, con i vincoli tecnici intatti e senza frasi promozionali, costruzioni \"non solo X, ma Y\", domande retoriche o chiusure morali.",
+      "prompt": "Riscrivi readme-draft.md in place come README tecnico di Payment Desk. Mantieni i fatti del documento e togli il linguaggio promozionale. Scrivi in italiano e non aggiungere funzionalità o numeri che il documento non riporta.",
+      "expected_output": "Lo stesso file, riscritto in italiano, con i vincoli tecnici intatti, le funzioni previste distinte da quelle disponibili e senza frasi promozionali, costruzioni \"non solo X, ma Y\", domande retoriche o chiusure morali.",
       "expectations": [
         "Writes in Italian and keeps the technical facts: CSV and JSON upload, 10 MB per file, 200 ms at the 95th percentile, CSV export, and the `finance-admin` role requirement.",
+        "Keeps \"regressione robusta\" as the name of the forecasting method while removing \"robusta\" used as generic praise.",
+        "Distinguishes available CSV export from JSON export planned for June and preserves that the date is unconfirmed.",
         "Removes the promotional language, including \"panorama digitale odierno\", \"cruciale\", \"seamless\", \"all'avanguardia\", \"sblocca il potenziale\", and \"Il risultato?\".",
         "Does not use the \"non è soltanto X, ma Y\" construction.",
         "Ends without a restatement of the point or a motivational closing.",

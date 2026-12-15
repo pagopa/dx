@@ -16,6 +16,9 @@ Caratteristiche:
   95° percentile.
 - Esportazione dei risultati in CSV.
 - Accesso consentito ai soli utenti con ruolo `finance-admin`.
+- Stima degli incassi tramite regressione robusta.
+
+L'esportazione in JSON è prevista per giugno, ma la data non è confermata.
 
 In conclusione, Payment Desk rappresenta la scelta ideale per chiunque voglia
 portare la propria gestione degli incassi al livello successivo.
