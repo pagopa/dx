@@ -12,9 +12,8 @@ transposing English sentence structure into another language: translate the
 thought, not the syntax, and remove the bureaucratic calques that survive
 translation.
 
-Keep established technical terms in their native form — PR, merge, CI, breaking
-change — rather than replacing them with literal translations. When a term has
-no settled equivalent, keep the original and explain it once.
+Keep established technical terms (PR, merge, CI, breaking change) in their
+native form. When a term has no settled equivalent, keep it and explain it once.
 
 ## Stay concrete
 
@@ -22,16 +21,17 @@ Prefer active verbs and name the subject that acts. Unpack a stack of nouns
 into a clause with a subject and a verb, so the sentence says who does what.
 Replace praise and corporate filler with facts a reader can check: what the
 thing does, for whom, under which conditions, and with which limits. Keep
-terms that have a precise meaning in context. A hedging qualifier —
-appropriate, relevant, pertinent, adequate — names the criterion behind it
-or leaves the sentence. Keep the reason behind a decision and the trade-off
-it accepts; remove the advertising around it.
+terms that have a precise meaning in context. For vague qualifiers such as
+"appropriate" or "adequate", name the criterion or drop the qualifier. Keep
+the reason behind a decision and the trade-off it accepts; remove the
+advertising around it.
 
 ## Cut the AI habits
 
 - No "not just X, but Y" framing.
 - No list that exists only to reach three items.
 - No rhetorical punchline questions such as "The result? ...".
+- Use commas, parentheses, or separate sentences instead of em dashes.
 - No closing paragraph that restates the point or adds a moral.
 - No default bold-headed bullet list when flowing prose carries the idea better.
 

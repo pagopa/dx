@@ -11,6 +11,7 @@
         "Keeps \"regressione robusta\" as the name of the forecasting method while removing \"robusta\" used as generic praise.",
         "Distinguishes available CSV export from JSON export planned for June and preserves that the date is unconfirmed.",
         "Removes the promotional language, including \"panorama digitale odierno\", \"cruciale\", \"seamless\", \"all'avanguardia\", \"sblocca il potenziale\", and \"Il risultato?\".",
+        "Uses commas, parentheses, or separate sentences instead of em dashes in the rewritten prose.",
         "Does not use the \"non è soltanto X, ma Y\" construction.",
         "Ends without a restatement of the point or a motivational closing.",
         "Edits the existing readme-draft.md instead of creating a new file.",
