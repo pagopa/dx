@@ -660,6 +660,57 @@ describe("opexDashboardGenerator path and backend validation", () => {
       expect(mockExecFile).not.toHaveBeenCalled();
     },
   );
+
+  it.each(["modules", "_modules", "tests", "_tests", "examples", "example"])(
+    "rejects dashboard paths containing the reserved segment %s before running the CLI",
+    async (segment) => {
+      const tree = createTreeWithEmptyWorkspace();
+      tree.write(
+        `.opex/team/${segment}/config.yaml`,
+        [
+          "terraform:",
+          "  environments:",
+          "    prod:",
+          "      prefix: io",
+          '      env_short: "p"',
+          ...backendLines("      "),
+          "",
+        ].join("\n"),
+      );
+
+      await expect(opexDashboardGenerator(tree)).rejects.toThrow(
+        new RegExp(`must not contain reserved segment "${segment}"`),
+      );
+      expect(mockExecFile).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["modules", "_modules", "tests", "_tests", "examples", "example"])(
+    "rejects flat dashboard paths containing the reserved segment %s before running the CLI",
+    async (segment) => {
+      const tree = createTreeWithEmptyWorkspace();
+      tree.write(`.opex/${segment}/prod/config.yaml`, flatConfigContent);
+
+      await expect(opexDashboardGenerator(tree)).rejects.toThrow(
+        new RegExp(`must not contain reserved segment "${segment}"`),
+      );
+      expect(mockExecFile).not.toHaveBeenCalled();
+    },
+  );
+
+  it("allows dashboard path segments that only contain reserved words", async () => {
+    const tree = createTreeWithEmptyWorkspace();
+    const projectRoot = "infra/opex/modules-api/examples-dashboard/prod";
+    tree.write(
+      ".opex/modules-api/examples-dashboard/prod/config.yaml",
+      flatConfigContent,
+    );
+
+    await opexDashboardGenerator(tree);
+
+    expect(tree.exists(`${projectRoot}/main.tf`)).toBe(true);
+    expect(tree.exists(`${projectRoot}/project.json`)).toBe(true);
+  });
 });
 
 describe("opexDashboardGenerator filesystem safety", () => {

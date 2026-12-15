@@ -17,6 +17,16 @@ const REQUIRED_BACKEND_FIELDS = [
   "storage_account_name",
 ] as const;
 const SUPPORTED_ENVIRONMENTS = new Set(["dev", "prod", "uat"]);
+// @pagopa/nx-terraform treats "modules"/"_modules" roots as libraries and
+// ignores "tests"/"_tests"/"examples"/"example" roots during discovery.
+const RESERVED_DISCOVERY_SEGMENTS = new Set([
+  "_modules",
+  "_tests",
+  "example",
+  "examples",
+  "modules",
+  "tests",
+]);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -98,6 +108,14 @@ const assertDashboardPathNotReserved = (
   if (reservedSegment !== undefined) {
     throw new Error(
       `${configPath}: dashboard path "${dashboardPath}" must not contain reserved environment segment "${reservedSegment}".`,
+    );
+  }
+  const reservedDiscoverySegment = dashboardPath
+    .split("/")
+    .find((segment) => RESERVED_DISCOVERY_SEGMENTS.has(segment));
+  if (reservedDiscoverySegment !== undefined) {
+    throw new Error(
+      `${configPath}: dashboard path "${dashboardPath}" must not contain reserved segment "${reservedDiscoverySegment}".`,
     );
   }
 };

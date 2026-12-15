@@ -4,25 +4,29 @@ Nx plugin for PagoPA DX workspaces.
 
 ## Installation
 
-`@pagopa/nx-dx` is published to GitHub Packages and depends on
-`@pagopa/opex-dashboard`, which is published to npmjs. With pnpm 12+, install it
-through the `gh:` registry prefix without mapping the `@pagopa` scope to GitHub
-Packages, so `@pagopa/opex-dashboard` resolves from the default npmjs registry:
+`@pagopa/nx-dx` is published to GitHub Packages. Its `@pagopa/opex-dashboard`
+dependency is published to both GitHub Packages and npmjs, so installs work
+whether `@pagopa` resolves from GitHub Packages or npmjs.
+
+Configure the GitHub Packages scope and token in `.npmrc`:
+
+```ini
+@pagopa:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+```
+
+Then install the plugin:
+
+```bash
+pnpm add -D @pagopa/nx-dx
+```
+
+With pnpm 12+, installing through the `gh:` prefix without mapping the `@pagopa`
+scope also works because `@pagopa/opex-dashboard` is available on npmjs:
 
 ```bash
 pnpm add -D @pagopa/nx-dx@gh:latest
 ```
-
-Configure the GitHub Packages token in `.npmrc`:
-
-```ini
-//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
-```
-
-Consumers that route the whole `@pagopa` scope to GitHub Packages, such as npm
-or Yarn setups using `@pagopa:registry=https://npm.pkg.github.com`, cannot
-resolve the transitive `@pagopa/opex-dashboard` dependency until that package is
-also available from GitHub Packages.
 
 ## Workflow synchronization
 
