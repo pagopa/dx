@@ -27,15 +27,13 @@ const toVersion = (
 export default function setGetTerraformVersion(plop: NodePlopAPI) {
   plop.setActionType("getTerraformVersion", async (data) => {
     const misePath = path.join(process.cwd(), "mise.toml");
-    const miseConfig = await fs.readFile(misePath, "utf8").catch(
-      (error: NodeJS.ErrnoException) => {
+    const miseConfig = await fs
+      .readFile(misePath, "utf8")
+      .catch((error: NodeJS.ErrnoException) => {
         if (error.code !== "ENOENT") throw error;
         return "";
-      },
-    );
-    const parsed = miseConfigSchema.safeParse(
-      parse(miseConfig),
-    );
+      });
+    const parsed = miseConfigSchema.safeParse(parse(miseConfig));
     const miseTerraformVersion = parsed.success
       ? toVersion(parsed.data.tools.terraform)
       : "";

@@ -45,26 +45,25 @@ If you are already logged in, add the scope with:
 gh auth refresh --scopes read:packages
 ```
 
-### Login to pnpm
+### Configure GitHub Packages access
 
 Generated repositories depend on DX packages published to GitHub Packages.
-To check whether you are already logged in to the registry, run:
+To check whether your credentials are already configured, run:
 
 ```bash
 pnpm whoami --registry https://npm.pkg.github.com/
 ```
 
-If the check fails, log in with pnpm:
+If the check fails, create a `.npmrc` file in your project with your GitHub
+token (obtain it by running `gh auth token`):
 
 ```bash
-pnpm login --registry https://npm.pkg.github.com/
+install -m 600 /dev/null .npmrc
+printf '//npm.pkg.github.com/:_authToken=%s\n' "$(gh auth token)" > .npmrc
 ```
 
-Fill out the login prompts as follows:
-
-- **Username**: your GitHub username
-- **Password**: your GitHub token (obtain it by running `gh auth token`)
-- **Email**: your GitHub email
+The file contains a secret, so do not commit it; generated repositories ignore
+it in `.gitignore`.
 
 ### Login to Azure
 

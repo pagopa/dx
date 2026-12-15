@@ -47,14 +47,12 @@ describe("assertGitHubPackagesRegistryLogin", () => {
     );
   });
 
-  it("asks the user to log in when pnpm whoami exits unsuccessfully", async () => {
+  it("asks the user to configure GitHub Packages when pnpm whoami exits unsuccessfully", async () => {
     mocks.execa.mockResolvedValue({ exitCode: 1 });
 
     const error = await captureError(assertGitHubPackagesRegistryLogin());
 
-    expect(error.message).toContain(
-      `pnpm login --registry ${GITHUB_PACKAGES_REGISTRY}`,
-    );
+    expect(error.message).toContain("Create a project .npmrc");
     expect(error.message).toContain(GITHUB_PACKAGES_LOGIN_GUIDE_URL);
   });
 
@@ -65,7 +63,7 @@ describe("assertGitHubPackagesRegistryLogin", () => {
     const error = await captureError(assertGitHubPackagesRegistryLogin());
 
     expect(error.message).toContain(
-      "You are not logged in to GitHub Packages.",
+      "GitHub Packages credentials are not configured.",
     );
     expect(error.cause).toBe(spawnError);
   });

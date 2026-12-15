@@ -233,7 +233,7 @@ const trackMiseIsReady = (presenter: CommandPresenter) =>
 const mapGitHubPackagesLoginError = (cause: unknown): Error =>
   cause instanceof Error
     ? cause
-    : new Error("Failed to verify pnpm login to GitHub Packages.", { cause });
+    : new Error("Failed to verify GitHub Packages credentials.", { cause });
 
 /**
  * Checks the configured pnpm credentials before scaffolding the workspace.
