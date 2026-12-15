@@ -9,6 +9,8 @@
 // instead matches how `docker/metadata-action` recomputes tags as a
 // discrete CI step on every run (see dx/actions/docker-build-push).
 import { execFileSync, spawnSync } from "node:child_process";
+import { stat } from "node:fs/promises";
+import { resolve } from "node:path";
 import { z } from "zod/v4";
 
 import {
@@ -67,13 +69,13 @@ const getAnnotationLevels = (platform: string): string =>
  * monorepo-root context (`.`) and `{projectRoot}/Dockerfile`, per
  * RFC-DX-076's Option 4; projects can override either path independently.
  */
-export const runDockerCommand = (
+export const runDockerCommand = async (
   mode: "build" | "push",
   options: DockerRunOptions,
   workspaceRoot: string,
   npmConfigUserconfig?: string,
   releaseVersion?: string,
-): { readonly success: boolean } => {
+): Promise<{ readonly success: boolean }> => {
   const {
     contextPath,
     defaultBranch,
@@ -147,11 +149,35 @@ export const runDockerCommand = (
 
   dockerArgs.push("--provenance=false");
 
-  if (npmConfigUserconfig) {
+  const npmrcPath = npmConfigUserconfig?.trim();
+  if (npmrcPath) {
+    const npmrc = await stat(resolve(workspaceRoot, npmrcPath)).catch(
+      (error: unknown) => {
+        if (
+          error instanceof Error &&
+          "code" in error &&
+          (error.code === "ENOENT" || error.code === "ENOTDIR")
+        ) {
+          return undefined;
+        }
+        throw new Error(
+          `Could not check the configured npmrc at '${npmrcPath}'.`,
+          {
+            cause: error,
+          },
+        );
+      },
+    );
     // BuildKit reads the file as a secret, so the token never appears on the
     // command line or in an image layer. Dockerfiles opt in by mounting the
     // secret at the npmrc path used for the install.
-    dockerArgs.push("--secret", `id=npmrc,src=${npmConfigUserconfig}`);
+    if (npmrc?.isFile()) {
+      dockerArgs.push("--secret", `id=npmrc,src=${npmrcPath}`);
+    } else {
+      console.warn(
+        `[@pagopa/nx-docker] Configured npmrc path '${npmrcPath}' is missing or not a regular file; omitting the BuildKit npmrc secret.`,
+      );
+    }
   }
 
   if (mode === "push") {

@@ -5,6 +5,10 @@ const childProcessMocks = vi.hoisted(() => ({
   spawnSync: vi.fn(),
 }));
 
+const fsMocks = vi.hoisted(() => ({
+  stat: vi.fn(),
+}));
+
 const dockerImageMocks = vi.hoisted(() => ({
   computeImageTags: vi.fn(),
   getProjectSlug: vi.fn(),
@@ -18,6 +22,10 @@ const githubSummaryMocks = vi.hoisted(() => ({
 vi.mock("node:child_process", () => ({
   execFileSync: childProcessMocks.execFileSync,
   spawnSync: childProcessMocks.spawnSync,
+}));
+
+vi.mock("node:fs/promises", () => ({
+  stat: fsMocks.stat,
 }));
 
 vi.mock("../docker-image.ts", () => ({
@@ -46,27 +54,27 @@ const baseOptions: DockerRunOptions = {
   projectRoot: "apps/my-app",
 };
 
-describe("runDockerCommand", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
+beforeEach(() => {
+  vi.clearAllMocks();
+});
 
-  it("skips publishing in push mode when there are no CI-computed tags", () => {
+describe("runDockerCommand defaults", () => {
+  it("skips publishing in push mode when there are no CI-computed tags", async () => {
     dockerImageMocks.computeImageTags.mockReturnValue([]);
 
-    const result = runDockerCommand("push", baseOptions, "/workspace");
+    const result = await runDockerCommand("push", baseOptions, "/workspace");
 
     expect(result).toEqual({ success: true });
     expect(childProcessMocks.spawnSync).not.toHaveBeenCalled();
   });
 
-  it("builds locally with the untagged alias tag and a dev fallback tag", () => {
+  it("builds locally with the untagged alias tag and a dev fallback tag", async () => {
     dockerImageMocks.computeImageTags.mockReturnValue([]);
     dockerImageMocks.getProjectSlug.mockReturnValue("apps-my-app");
     childProcessMocks.execFileSync.mockReturnValue("abc1234\n");
     childProcessMocks.spawnSync.mockReturnValue({ status: 0 });
 
-    const result = runDockerCommand("build", baseOptions, "/workspace");
+    const result = await runDockerCommand("build", baseOptions, "/workspace");
 
     expect(result).toEqual({ success: true });
     const [command, args, spawnOptions] =
@@ -90,50 +98,93 @@ describe("runDockerCommand", () => {
     expect(args).not.toContain("--push");
     expect(githubSummaryMocks.summarizeDockerPush).not.toHaveBeenCalled();
   });
+});
 
-  it("forwards the configured npmrc as a BuildKit file secret", () => {
+describe("runDockerCommand npmrc secret", () => {
+  it("forwards the configured npmrc as a BuildKit file secret", async () => {
     dockerImageMocks.computeImageTags.mockReturnValue([]);
     childProcessMocks.execFileSync.mockReturnValue("abc1234\n");
     childProcessMocks.spawnSync.mockReturnValue({ status: 0 });
+    fsMocks.stat.mockResolvedValue({ isFile: () => true });
 
-    runDockerCommand(
+    await runDockerCommand(
       "build",
       baseOptions,
       "/workspace",
-      "/runner/temp/dx-npmrc",
+      "  config/dx-npmrc  ",
     );
 
     const [, args] = childProcessMocks.spawnSync.mock.calls[0];
     expect(args).toEqual(
-      expect.arrayContaining([
-        "--secret",
-        "id=npmrc,src=/runner/temp/dx-npmrc",
-      ]),
+      expect.arrayContaining(["--secret", "id=npmrc,src=config/dx-npmrc"]),
     );
+    expect(fsMocks.stat).toHaveBeenCalledWith("/workspace/config/dx-npmrc");
     expect(args.join(" ")).not.toContain("test-token");
+  });
+
+  it.each(["missing", "a directory"])(
+    "warns and omits the npmrc secret when the path is %s",
+    async (pathState) => {
+      dockerImageMocks.computeImageTags.mockReturnValue([]);
+      childProcessMocks.execFileSync.mockReturnValue("abc1234\n");
+      childProcessMocks.spawnSync.mockReturnValue({ status: 0 });
+      if (pathState === "missing") {
+        fsMocks.stat.mockRejectedValue(
+          Object.assign(new Error("not found"), { code: "ENOENT" }),
+        );
+      } else {
+        fsMocks.stat.mockResolvedValue({ isFile: () => false });
+      }
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+      await runDockerCommand("build", baseOptions, "/workspace", ".npmrc");
+
+      const [, args] = childProcessMocks.spawnSync.mock.calls[0];
+      expect(args).not.toContain("--secret");
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining("omitting the BuildKit npmrc secret"),
+      );
+      warn.mockRestore();
+    },
+  );
+
+  it("fails before running Docker when checking the npmrc path is denied", async () => {
+    dockerImageMocks.computeImageTags.mockReturnValue([]);
+    childProcessMocks.execFileSync.mockReturnValue("abc1234\n");
+    const error = Object.assign(new Error("permission denied"), {
+      code: "EACCES",
+    });
+    fsMocks.stat.mockRejectedValue(error);
+
+    await expect(
+      runDockerCommand("build", baseOptions, "/workspace", ".npmrc"),
+    ).rejects.toMatchObject({ cause: error });
+    expect(childProcessMocks.spawnSync).not.toHaveBeenCalled();
   });
 
   it.each([undefined, ""])(
     "passes no secret when NPM_CONFIG_USERCONFIG is %j",
-    (value) => {
+    async (value) => {
       dockerImageMocks.computeImageTags.mockReturnValue([]);
       childProcessMocks.execFileSync.mockReturnValue("abc1234\n");
       childProcessMocks.spawnSync.mockReturnValue({ status: 0 });
 
-      runDockerCommand("build", baseOptions, "/workspace", value);
+      await runDockerCommand("build", baseOptions, "/workspace", value);
 
       const [, args] = childProcessMocks.spawnSync.mock.calls[0];
       expect(args).not.toContain("--secret");
     },
   );
+});
 
-  it("uses context and Dockerfile paths configured for a project", () => {
+describe("runDockerCommand build and push options", () => {
+  it("uses context and Dockerfile paths configured for a project", async () => {
     dockerImageMocks.computeImageTags.mockReturnValue([]);
     dockerImageMocks.getProjectSlug.mockReturnValue("apps-my-app");
     childProcessMocks.execFileSync.mockReturnValue("abc1234\n");
     childProcessMocks.spawnSync.mockReturnValue({ status: 0 });
 
-    runDockerCommand(
+    await runDockerCommand(
       "build",
       {
         ...baseOptions,
@@ -154,12 +205,12 @@ describe("runDockerCommand", () => {
     expect(spawnOptions).toMatchObject({ cwd: "/workspace" });
   });
 
-  it("pushes every computed tag with index+manifest annotations", () => {
+  it("pushes every computed tag with index+manifest annotations", async () => {
     dockerImageMocks.computeImageTags.mockReturnValue(["main", "latest"]);
     childProcessMocks.execFileSync.mockReturnValue("abc1234\n");
     childProcessMocks.spawnSync.mockReturnValue({ status: 0 });
 
-    const result = runDockerCommand("push", baseOptions, "/workspace");
+    const result = await runDockerCommand("push", baseOptions, "/workspace");
 
     expect(result).toEqual({ success: true });
     const [, args] = childProcessMocks.spawnSync.mock.calls[0];
@@ -182,12 +233,12 @@ describe("runDockerCommand", () => {
     );
   });
 
-  it("uses manifest annotations for a single-platform push", () => {
+  it("uses manifest annotations for a single-platform push", async () => {
     dockerImageMocks.computeImageTags.mockReturnValue(["latest"]);
     childProcessMocks.execFileSync.mockReturnValue("abc1234\n");
     childProcessMocks.spawnSync.mockReturnValue({ status: 0 });
 
-    runDockerCommand(
+    await runDockerCommand(
       "push",
       { ...baseOptions, platform: "linux/amd64" },
       "/workspace",
@@ -200,12 +251,12 @@ describe("runDockerCommand", () => {
     );
   });
 
-  it("reports a failure and returns success: false when docker exits non-zero", () => {
+  it("reports a failure and returns success: false when docker exits non-zero", async () => {
     dockerImageMocks.computeImageTags.mockReturnValue(["main"]);
     childProcessMocks.execFileSync.mockReturnValue("abc1234\n");
     childProcessMocks.spawnSync.mockReturnValue({ status: 1 });
 
-    const result = runDockerCommand("push", baseOptions, "/workspace");
+    const result = await runDockerCommand("push", baseOptions, "/workspace");
 
     expect(result).toEqual({ success: false });
     expect(githubSummaryMocks.summarizeDockerFailure).toHaveBeenCalledWith(

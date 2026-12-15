@@ -149,6 +149,8 @@ RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \
 ```
 
 Without the variable, no secret is passed and the build runs as before.
+A missing path or one that does not point to a regular file is skipped with
+a warning. Other filesystem errors fail the target before Docker runs.
 
 ### Nx Release Behavior
 
