@@ -54,24 +54,28 @@ jobs:
         run: |
           set -euo pipefail
 
-          # GitHub environments named `infra-<env>-cd` or `opex-<env>-cd`
-          # gate the Terraform apply for that environment. Their paired
-          # `-ci` environment (no required reviewers) runs the plan.
-          candidate_environments="$(
+          repository_environments="$(
             gh api \
               --paginate \
               --slurp \
               "/repos/$GITHUB_REPOSITORY/environments?per_page=100" |
-              jq --compact-output '
-              [
-                .[].environments[].name
-                | select(test("^(infra|opex)-.+-cd$"))
-                | capture("^(infra|opex)-(?<env>.+)-cd$")
-                | .env
-              ]
-              | unique
-              | map({ "env-name": . })
-            '
+              jq --compact-output '[.[].environments[].name]'
+          )"
+
+          # GitHub environments named `infra-<env>-cd` or `opex-<env>-cd`
+          # gate the Terraform apply for that environment. Their paired
+          # `-ci` environment (no required reviewers) runs the plan.
+          candidate_environments="$(
+            jq --compact-output '
+            [
+              .[]
+              | select(test("^(infra|opex)-.+-cd$"))
+              | capture("^(infra|opex)-(?<env>.+)-cd$")
+              | .env
+            ]
+            | unique
+            | map({ "env-name": . })
+            ' <<< "$repository_environments"
           )"
 
           project_targets='[]'
@@ -121,6 +125,12 @@ jobs:
                   project_apply_env="bootstrapper-$env_name-cd"
                   ;;
               esac
+              # Only schedule projects whose matching apply environment exists,
+              # so a missing environment cannot be created without its approval gate.
+              if ! jq --exit-status --arg environment "$project_apply_env" \
+                'index($environment) != null' <<< "$repository_environments" > /dev/null; then
+                continue
+              fi
               project_targets="$(
                 jq --compact-output \
                   --arg env_name "$env_name" \

@@ -38,7 +38,7 @@ locals {
 }
 
 data "azurerm_resource_group" "this" {
-  name     = "${context.resource_group}"
+  name = "${context.resource_group}"
 }
 
 resource "azurerm_portal_dashboard" "this" {
@@ -85,7 +85,7 @@ ${Object.entries(context.endpoints)
       props.response_time_threshold ?? DEFAULT_RESPONSE_TIME_THRESHOLD;
 
     return `resource "azurerm_monitor_scheduled_query_rules_alert" "alarm_availability_${i}" {
-  name                = replace(join("_",split("/", "\${local.name}-availability @ ${fullPath}")), "/\\\\{|\\\\}/", "")
+  name                = replace(join("_", split("/", "\${local.name}-availability @ ${fullPath}")), "/\\\\{|\\\\}/", "")
   resource_group_name = data.azurerm_resource_group.this.name
   location            = data.azurerm_resource_group.this.location
 
@@ -117,7 +117,7 @@ ${availabilityQuery}
 }
 
 resource "azurerm_monitor_scheduled_query_rules_alert" "alarm_time_${i}" {
-  name                = replace(join("_",split("/", "\${local.name}-responsetime @ ${fullPath}")), "/\\\\{|\\\\}/", "")
+  name                = replace(join("_", split("/", "\${local.name}-responsetime @ ${fullPath}")), "/\\\\{|\\\\}/", "")
   resource_group_name = data.azurerm_resource_group.this.name
   location            = data.azurerm_resource_group.this.location
 

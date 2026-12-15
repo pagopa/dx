@@ -134,10 +134,11 @@ jobs:
 
               echo "affected-projects=true" >> "$GITHUB_OUTPUT"
 
-              # GitHub environments named `infra-<env>-ci` or
-              # `bootstrapper-<env>-ci` define which credentials and runner labels
-              # are used for Terraform plans. `<env>` may contain dashes
-              # (e.g. `ced-prod`), so only the fixed prefix and suffix are stripped.
+              # GitHub environments named `infra-<env>-ci`,
+              # `bootstrapper-<env>-ci` or `opex-<env>-ci` define which
+              # credentials and runner labels are used for Terraform plans.
+              # `<env>` may contain dashes (e.g. `ced-prod`), so only the fixed
+              # prefix and suffix are stripped.
               candidate_environments="$(
                 gh api \
                   --paginate \
@@ -146,10 +147,10 @@ jobs:
                   jq --compact-output '
                   [
                     .[].environments[]
-                    | select(.name | test("^(infra|bootstrapper)-.+-ci$"))
+                    | select(.name | test("^(infra|bootstrapper|opex)-.+-ci$"))
                     | {
                         "github-environment": .name,
-                        "env-name": (.name | capture("^(infra|bootstrapper)-(?<env>.+)-ci$").env)
+                        "env-name": (.name | capture("^(infra|bootstrapper|opex)-(?<env>.+)-ci$").env)
                       }
                   ]
                 '
@@ -161,13 +162,16 @@ jobs:
                 github_environment="$(jq --raw-output '."github-environment"' <<< "$environment")"
 
                 # Bootstrapper environments plan only their bootstrapper project
-                # (plus `repository` in prod); infra environments plan the other
-                # Terraform apps tagged for the environment. The same exclusion is
-                # used here and by the plan job, so no job is started for nothing.
+                # (plus `repository` in prod); OpEx environments plan only the
+                # OpEx projects for the environment; infra environments plan the
+                # other Terraform apps tagged for the environment. The same
+                # exclusion is used here and by the plan job, so no job is
+                # started for nothing.
                 case "$github_environment" in
                   bootstrapper-prod-ci) exclude="*,!bootstrapper-${env_name},!repository" ;;
                   bootstrapper-*) exclude="*,!bootstrapper-${env_name}" ;;
-                  *) exclude="!tag:env:${env_name},bootstrapper-*,repository" ;;
+                  opex-*) exclude="*,!directory:infra/opex/**/${env_name}" ;;
+                  *) exclude="!tag:env:${env_name},bootstrapper-*,repository,directory:infra/opex/**" ;;
                 esac
 
                 affected_projects="$(
