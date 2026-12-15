@@ -292,19 +292,6 @@ workflow can manage it.
   configuration before running the release workflow to deploy the private
   image. A healthy public revision does not verify private registry access.
 
-To push to GHCR, the caller's `GITHUB_TOKEN` needs `packages: write` and the
-caller repository needs write access to the package. If an existing package
-does not already grant that access through repository inheritance, add the
-caller repository with **Write** under **Package settings → Manage Actions
-access**. The Container App uses a separate Key Vault-backed credential with
-`read:packages` access.
-
-To verify the initial pull in UAT, use an existing private GHCR image and a
-read-only credential already stored in the dedicated Key Vault. Apply the
-configuration using the image's exact tag and confirm that the first revision
-is running and healthy. A successful Terraform plan alone does not verify
-image pull or startup.
-
 ## Usage Example
 
 A complete usage example can be found in the [example/complete](https://github.com/pagopa-dx/terraform-azurerm-azure-container-app/tree/main/examples/complete) directory.
