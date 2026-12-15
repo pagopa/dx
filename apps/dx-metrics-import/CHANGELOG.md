@@ -1,3 +1,9 @@
+## 0.1.25 (2026-12-15)
+
+### 🩹 Fixes
+
+- Bump dependencies ([#2641](https://github.com/pagopa/dx/pull/2641))
+
 ## 0.1.24 (2026-12-09)
 
 ### 🩹 Fixes
