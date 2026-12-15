@@ -272,17 +272,6 @@ module "container_app" {
 }
 ```
 
-`private_registries` is a map keyed by a lowercase alphanumeric name with
-optional hyphens. The key generates the Container App secret name
-`registry-<key>`. Each entry requires a registry hostname, username, and
-versionless Key Vault secret URI. Registry hostnames must be unique, and a
-server cannot be configured in both `private_registries` and the existing
-`acr_registry` input.
-
-If an existing app uses `acr_registry` with its system-assigned identity,
-adding `user_assigned_identity_id` switches ACR pulls to that user-assigned
-identity. Grant it pull access to ACR before applying the change.
-
 ## Initial Provisioning
 
 Azure must be able to pull `containers[0].image` to create the first revision.
