@@ -22,7 +22,12 @@ const runExecutor: PromiseExecutor<DockerPushExecutorInput> = async (
     return { success: false };
   }
 
-  return runDockerCommand("push", parseResult.data, context.root);
+  return runDockerCommand(
+    "push",
+    parseResult.data,
+    context.root,
+    process.env.NPM_CONFIG_USERCONFIG,
+  );
 };
 
 export default runExecutor;

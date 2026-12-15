@@ -110,7 +110,13 @@ export const releasePublishExecutor = async (
     return { success: true };
   }
 
-  return runDockerCommand("push", options, context.root, release.version);
+  return runDockerCommand(
+    "push",
+    options,
+    context.root,
+    process.env.NPM_CONFIG_USERCONFIG,
+    release.version,
+  );
 };
 
 export default releasePublishExecutor;
