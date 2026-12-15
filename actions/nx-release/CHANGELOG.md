@@ -1,3 +1,13 @@
+## 0.3.17 (2026-12-15)
+
+### 🩹 Fixes
+
+- Document how Docker publishes use the npmrc configured by `setup-npm-registry`. ([#2640](https://github.com/pagopa/dx/pull/2640))
+
+### ❤️ Thank You
+
+- Luca Cavallaro
+
 ## 0.3.16 (2026-10-21)
 
 ### 🩹 Fixes

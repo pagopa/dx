@@ -1,3 +1,19 @@
+## 0.6.6 (2026-12-15)
+
+### 🚀 Features
+
+- Add the writing-for-humans skill to PADEF ([#2619](https://github.com/pagopa/dx/pull/2619))
+
+### 🩹 Fixes
+
+- Describe Bugs in `jira-magister` with a `Problem` section and optional Consequences, Expected behavior, Reproduction and Occurrences subsections, and make `Source` optional for them ([#2631](https://github.com/pagopa/dx/pull/2631))
+- Align readiness criteria with Bug descriptions and optional sources ([#2632](https://github.com/pagopa/dx/pull/2632))
+
+### ❤️ Thank You
+
+- Andrea Grillo
+- Danilo Spinelli @gunzip
+
 ## 0.6.5 (2026-12-04)
 
 ### 🚀 Features

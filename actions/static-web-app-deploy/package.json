@@ -1,6 +1,6 @@
 {
   "name": "static-web-app-deploy",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
   "description": "Deploy to Azure Static Web Apps with a narrowly scoped API key",
   "type": "module",

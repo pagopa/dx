@@ -1,3 +1,13 @@
+## 0.22.32 (2026-12-15)
+
+### 🩹 Fixes
+
+- Update supported tooling versions ([#2649](https://github.com/pagopa/dx/pull/2649))
+
+### ❤️ Thank You
+
+- Andrea Grillo
+
 ## 0.22.31 (2026-12-04)
 
 ### 🩹 Fixes

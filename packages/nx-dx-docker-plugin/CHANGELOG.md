@@ -1,3 +1,20 @@
+## 0.1.11 (2026-12-15)
+
+### 🚀 Features
+
+- Forward the file configured by `setup-npm-registry` to Docker builds and publishes as the `npmrc` BuildKit secret when `NPM_CONFIG_USERCONFIG` is set, so Dockerfiles can install packages from GitHub Packages. ([#2640](https://github.com/pagopa/dx/pull/2640))
+
+  To use it, mount the secret at the npmrc path on the install step:
+
+  ```dockerfile
+  RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \
+      pnpm install --frozen-lockfile
+  ```
+
+### ❤️ Thank You
+
+- Luca Cavallaro
+
 ## 0.1.10 (2026-11-18)
 
 ### 🩹 Fixes
