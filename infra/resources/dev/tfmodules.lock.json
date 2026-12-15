@@ -2,8 +2,8 @@
   "lockFileVersion": 2,
   "modules": {
     "azure_core_values": {
-      "hash": "1d5b6f9e6cf0a6b87bee4bc49c37b5d9345a7c954a059be8d5af924dbddade8f",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-core-values-exporter/azurerm/2.0.3"
+      "hash": "3655768ea7df0efe5fe54e220301cba6907f7cf615a12de8b8ae734d024b7c8f",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-core-values-exporter/azurerm/3.0.0"
     },
     "aws_core_values": {
       "hash": "0b0382e62cb494712dc15f925b93828bb79958347f2e53a42adb1ea7f6a247bb",
