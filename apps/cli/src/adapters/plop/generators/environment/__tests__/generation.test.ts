@@ -962,6 +962,34 @@ describe("environment generator — file generation (no init)", () => {
 });
 
 describe("environment generator — legacy Terraform version", () => {
+  it("falls back to .terraform-version when mise.toml is missing", async () => {
+    await withGeneratedEnvironment(
+      {
+        files: { ".terraform-version": "1.15.0\n" },
+        generateCore: true,
+        mockCloudAccountService: createMockCloudAccountService(
+          mockTerraformBackend,
+          true,
+        ),
+        mockGitHubService: createMockGitHubService(),
+        payload,
+        prepareRepository: async (root) => {
+          await fs.rm(path.join(root, "mise.toml"));
+        },
+      },
+      async (root) => {
+        const generatedFiles = await readGeneratedFiles(root, [
+          `infra/bootstrapper/${payload.env.name}/providers.tf`,
+          `infra/core/${payload.env.name}/providers.tf`,
+        ]);
+
+        for (const content of Object.values(generatedFiles)) {
+          expect(content).toContain('required_version = ">= 1.15.0"');
+        }
+      },
+    );
+  });
+
   it("falls back to .terraform-version when mise.toml has no Terraform entry", async () => {
     await withGeneratedEnvironment(
       {
