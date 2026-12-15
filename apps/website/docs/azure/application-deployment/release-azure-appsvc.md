@@ -81,52 +81,6 @@ const nextConfig: NextConfig = {
 export default nextConfig;
 ```
 
-### Auto-approve staging slot deployments
-
-When the web app has a `staging` slot, the workflow will first deploy the
-artifact to it and then swap it with the production slot.
-
-This deployment requires an approval that can be automated by using a GitHub Bot
-user with the appropriate permissions.
-
-This feature is enabled by default, but you can disable it by setting the
-`disable_auto_staging_deploy` input to `true`.
-
-#### Enabling Auto-Approval
-
-To use the Auto-Approval for staging slot deployments, you need a PAT with
-required permissions stored in your GitHub repository.
-
-1. Ask your _Engineering Leader_ to create a Personal Access Token (PAT) with
-   the following permissions to your repository:
-
-   | Permission   | Access Level   |
-   | ------------ | -------------- |
-   | Actions      | Read           |
-   | Contents     | Read           |
-   | Deployments  | Read and write |
-   | Environments | Read           |
-
-   The PAT should be associated with a user (e.g., `pagopa-bot`) that has
-   permission to approve deployments in the repository.
-
-2. Edit the bootstrap module (`./infra/bootstrapper`) to add the PAT as Github
-   Repository Secret, via Terraform. The secret must be named
-   `GH_TOKEN_DEPLOYMENT_APPROVAL`.
-
-   ```hcl
-   data "azurerm_key_vault_secret" "gh_token_deployment_approval" {
-     name         = "gh-token-deployment-approval"
-     key_vault_id = module.core_values.common_key_vault.id
-   }
-
-   resource "github_actions_secret" "gh_token_deployment_approval" {
-     repository       = var.repository.name
-     secret_name      = "GH_TOKEN_DEPLOYMENT_APPROVAL"
-     plaintext_value  = data.azurerm_key_vault_secret.gh_token_deployment_approval.value
-   }
-   ```
-
 ### Canary deployments
 
 This workflow supports canary deployments by executing the `canary-monitor.sh`
@@ -209,65 +163,29 @@ jobs:
 
 ##### From `web_app_deploy.yaml` and `function_app_deploy.yaml`
 
-1. Replace workflow referenced in the `uses` key with the new
-   `release-azure-appsvc-v1.yaml` workflow.
+1. Change the workflow reference to
+   `release-azure-appsvc-v1.yaml`.
+2. For Function Apps, rename `function_app_name` to `web_app_name`. Azure uses
+   “web app” for both App Service and Function App resources.
+3. Remove `use_staging_slot` and the legacy
+   `auto_deploy_to_staging`/`disable_auto_staging_deploy` inputs. The new
+   workflow detects whether a staging slot exists and no longer supports
+   automatic approval.
 
-   ```yaml
-   deploy_app:
-     // highlight-next-line
-     uses: pagopa/dx/.github/workflows/function_app_deploy.yaml@main
-     name: Deploy My App
-     with:
-       workspace_name: "my-app"
-       environment: "app-prod"
-       resource_group_name: "my-resource-group"
-       function_app_name: "my-app-func-01"
-       use_staging_slot: true
-   ```
+Configure required reviewers on `${environment}-cd`. When a staging slot
+exists, the workflow pauses for approval before deploying to staging and again
+before swapping to production. Without a staging slot, it pauses once before
+deploying directly to production.
 
-2. Remove the `use_staging_slot` input (the new workflow calls azure at runtime
-   to check if the staging slot is available).
+The migrated workflow call should look like this:
 
-   ```yaml
-   deploy_app:
-     uses: pagopa/dx/.github/workflows/release-azure-appsvc-v1.yaml@main
-     name: Deploy My App
-     with:
-       workspace_name: "my-app"
-       environment: "app-prod"
-       resource_group_name: "my-resource-group"
-       function_app_name: "my-app-func-01"
-   ```
-
-3. Replace the `function_app_name` input with `web_app_name`. The term `web_app`
-   is used by Azure to refer to both App Services and Function Apps.
-
-   ```yaml
-   deploy_app:
-     uses: pagopa/dx/.github/workflows/release-azure-appsvc-v1.yaml@main
-     name: Deploy My App
-     with:
-       workspace_name: "my-app"
-       environment: "app-prod"
-       resource_group_name: "my-resource-group"
-       // highlight-next-line
-       web_app_name: "my-app-func-01"
-   ```
-
-4. Disable the auto-approval of staging slot deployments by setting the
-   `disable_auto_staging_deploy` input to `true`. This settings can disabled
-   once you configure the [Auto-Approval](#enabling-auto-approval) for staging
-   slot deployments.
-
-   ```yaml
-   deploy_app:
-     uses: pagopa/dx/.github/workflows/release-azure-appsvc-v1.yaml@main
-     name: Deploy My App
-     with:
-       workspace_name: "my-app"
-       environment: "app-prod"
-       resource_group_name: "my-resource-group"
-       web_app_name: "my-app-func-01"
-       // highlight-next-line
-       disable_auto_staging_deploy: true
-   ```
+```yaml
+deploy_app:
+  uses: pagopa/dx/.github/workflows/release-azure-appsvc-v1.yaml@main
+  name: Deploy My App
+  with:
+    workspace_name: "my-app"
+    environment: "app-prod"
+    resource_group_name: "my-resource-group"
+    web_app_name: "my-app-func-01"
+```
