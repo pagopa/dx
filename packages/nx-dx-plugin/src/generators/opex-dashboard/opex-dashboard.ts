@@ -4,18 +4,26 @@ import { createHash } from "node:crypto";
 import { lstat } from "node:fs/promises";
 import * as path from "node:path";
 import { parse } from "yaml";
+import { z } from "zod/v4";
 
 import { packageOpexDashboard } from "./opex-dashboard-cli.js";
 
 const CONFIG_FILENAME = "config.yaml";
 const HCL_FILE_PATTERN = /\.(tf|tfvars)$/;
 const OPEX_ROOT = "infra/opex";
-const REQUIRED_BACKEND_FIELDS = [
-  "container_name",
-  "key",
-  "resource_group_name",
-  "storage_account_name",
-] as const;
+const nonEmptyStringSchema = z.string().trim().min(1);
+const backendSchema = z.object({
+  container_name: nonEmptyStringSchema,
+  key: nonEmptyStringSchema,
+  resource_group_name: nonEmptyStringSchema,
+  storage_account_name: nonEmptyStringSchema,
+});
+const REQUIRED_BACKEND_FIELDS = Object.keys(backendSchema.shape);
+const mappingSchema = z.record(z.string(), z.unknown());
+const flatTerraformSchema = z.object({
+  env_short: z.string(),
+  prefix: z.string(),
+});
 const SUPPORTED_ENVIRONMENTS = new Set(["dev", "prod", "uat"]);
 // @pagopa/nx-terraform treats "modules"/"_modules" roots as libraries and
 // ignores "tests"/"_tests"/"examples"/"example" roots during discovery.
@@ -27,9 +35,6 @@ const RESERVED_DISCOVERY_SEGMENTS = new Set([
   "modules",
   "tests",
 ]);
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const isNotFoundError = (error: unknown): boolean =>
   error instanceof Error && "code" in error && error.code === "ENOENT";
@@ -125,20 +130,26 @@ const assertCompleteBackend = (
   backendPath: string,
   backend: unknown,
 ): void => {
-  if (!isRecord(backend)) {
+  const backendMapping = mappingSchema.safeParse(backend);
+  if (!backendMapping.success) {
     throw new Error(
       `${configPath}: ${backendPath} is required and must define ${REQUIRED_BACKEND_FIELDS.join(", ")}.`,
     );
   }
-  const invalidFields = REQUIRED_BACKEND_FIELDS.filter((field) => {
-    const value = backend[field];
-    return typeof value !== "string" || value.trim() === "";
-  });
-  if (invalidFields.length > 0) {
-    throw new Error(
-      `${configPath}: ${backendPath} must define non-empty values for ${invalidFields.join(", ")}.`,
-    );
+  const parsedBackend = backendSchema.safeParse(backendMapping.data);
+  if (parsedBackend.success) {
+    return;
   }
+  const invalidFields = [
+    ...new Set(
+      parsedBackend.error.issues.flatMap((issue) =>
+        typeof issue.path[0] === "string" ? [issue.path[0]] : [],
+      ),
+    ),
+  ];
+  throw new Error(
+    `${configPath}: ${backendPath} must define non-empty values for ${invalidFields.join(", ")}.`,
+  );
 };
 
 const walkTreeFiles = async (
@@ -201,7 +212,8 @@ const parseConfigLayout = (
       cause: error,
     });
   }
-  if (!isRecord(parsed)) {
+  const document = mappingSchema.safeParse(parsed);
+  if (!document.success) {
     throw new Error(`${configPath} must contain a YAML mapping.`);
   }
 
@@ -214,24 +226,24 @@ const parseConfigLayout = (
       ? []
       : relativeDirectory.split("/").filter(Boolean);
 
-  const terraform = parsed.terraform;
-  const environmentsConfig = isRecord(terraform)
-    ? terraform.environments
+  const terraformMapping = mappingSchema.safeParse(document.data.terraform);
+  const environmentsConfig = terraformMapping.success
+    ? mappingSchema.safeParse(terraformMapping.data.environments)
     : undefined;
-  if (isRecord(environmentsConfig)) {
-    const entries = Object.entries(environmentsConfig);
-    const validatedEntries: [string, Record<string, unknown>][] = [];
-    for (const [environment, value] of entries) {
-      assertSupportedEnvironment(configPath, environment);
-      if (!isRecord(value)) {
-        throw new Error(
-          `${configPath}: terraform.environments.${environment} must be a mapping; omit the key to skip this environment.`,
-        );
-      }
-      validatedEntries.push([environment, value]);
-    }
-    const environments = entries.map(([environment]) => environment).sort();
-    if (environments.length === 0) {
+  if (environmentsConfig?.success) {
+    const configuredEnvironments = Object.entries(environmentsConfig.data).map(
+      ([environment, environmentConfig]) => {
+        assertSupportedEnvironment(configPath, environment);
+        const parsedEnvironment = mappingSchema.safeParse(environmentConfig);
+        if (!parsedEnvironment.success) {
+          throw new Error(
+            `${configPath}: terraform.environments.${environment} must be a mapping; omit the key to skip this environment.`,
+          );
+        }
+        return { backend: parsedEnvironment.data.backend, environment };
+      },
+    );
+    if (configuredEnvironments.length === 0) {
       throw new Error(
         `${configPath}: terraform.environments must configure at least one environment.`,
       );
@@ -242,31 +254,32 @@ const parseConfigLayout = (
       );
     }
     assertDashboardPathNotReserved(configPath, relativeDirectory);
-    for (const [environment, value] of validatedEntries) {
+    for (const { backend, environment } of configuredEnvironments) {
       assertCompleteBackend(
         configPath,
         `terraform.environments.${environment}.backend`,
-        value.backend,
+        backend,
       );
     }
     return {
       dashboardPath: relativeDirectory,
-      environments,
+      environments: configuredEnvironments
+        .map(({ environment }) => environment)
+        .sort(),
       kind: "multi",
     };
   }
 
-  if (isRecord(terraform) && "environments" in terraform) {
+  if (terraformMapping.success && "environments" in terraformMapping.data) {
     throw new Error(`${configPath}: terraform.environments must be a mapping.`);
   }
-  if (
-    !isRecord(terraform) ||
-    typeof terraform.prefix !== "string" ||
-    typeof terraform.env_short !== "string"
-  ) {
-    throw new Error(
-      `${configPath}: flat layouts require a terraform section with prefix and env_short.`,
-    );
+  const flatLayoutError = `${configPath}: flat layouts require a terraform section with prefix and env_short.`;
+  if (!terraformMapping.success) {
+    throw new Error(flatLayoutError);
+  }
+  const terraform = terraformMapping.data;
+  if (!flatTerraformSchema.safeParse(terraform).success) {
+    throw new Error(flatLayoutError);
   }
   if (segments.length < 2) {
     throw new Error(
@@ -302,10 +315,10 @@ const projectNameFor = (dashboardPath: string, environment: string): string => {
   return `opex-${dashboardName}-${environment}`;
 };
 
-const projectJsonFor = (dashboardPath: string, environment: string): string =>
+const projectJsonFor = (projectName: string): string =>
   `${JSON.stringify(
     {
-      name: projectNameFor(dashboardPath, environment),
+      name: projectName,
       targets: {
         init: {
           options: {
@@ -323,25 +336,39 @@ const generatedMarker = "# Generated by @pagopa/nx-dx from ";
 const isGeneratedHcl = (content: string): boolean =>
   content.startsWith(generatedMarker);
 
+interface DashboardProject {
+  readonly environment: string;
+  readonly name: string;
+  readonly projectJson: string;
+  readonly root: string;
+}
+
+const dashboardProjectFor = (
+  dashboardPath: string,
+  environment: string,
+): DashboardProject => {
+  const name = projectNameFor(dashboardPath, environment);
+  return {
+    environment,
+    name,
+    projectJson: projectJsonFor(name),
+    root: path.posix.join(OPEX_ROOT, dashboardPath, environment),
+  };
+};
+
+const projectsForLayout = (layout: DashboardLayout): DashboardProject[] =>
+  layout.environments.map((environment) =>
+    dashboardProjectFor(layout.dashboardPath, environment),
+  );
+
 const projectJsonForRoot = (projectRoot: string): null | string => {
   const segments = path.posix.relative(OPEX_ROOT, projectRoot).split("/");
   if (segments.length < 2 || segments.includes("..")) {
     return null;
   }
   const environment = segments.pop() ?? "";
-  return projectJsonFor(segments.join("/"), environment);
+  return dashboardProjectFor(segments.join("/"), environment).projectJson;
 };
-
-interface DashboardProject {
-  readonly environment: string;
-  readonly root: string;
-}
-
-const projectsForLayout = (layout: DashboardLayout): DashboardProject[] =>
-  layout.environments.map((environment) => ({
-    environment,
-    root: path.posix.join(OPEX_ROOT, layout.dashboardPath, environment),
-  }));
 
 const targetPathsFor = (
   layout: DashboardLayout,
@@ -383,6 +410,16 @@ const addExpectedFile = (
   expectedFiles.set(targetPath, content);
 };
 
+const isOwnedGeneratedFile = (filePath: string, content: string): boolean => {
+  if (HCL_FILE_PATTERN.test(filePath)) {
+    return isGeneratedHcl(content);
+  }
+  if (path.posix.basename(filePath) === "project.json") {
+    return content === projectJsonForRoot(path.posix.dirname(filePath));
+  }
+  return false;
+};
+
 const cleanupStaleFiles = async (
   tree: Tree,
   expectedFiles: ReadonlyMap<string, string>,
@@ -398,39 +435,25 @@ const cleanupStaleFiles = async (
       continue;
     }
     const content = tree.read(filePath, "utf-8");
-    if (content === null) {
-      continue;
-    }
-    if (HCL_FILE_PATTERN.test(filePath)) {
-      if (isGeneratedHcl(content)) {
-        tree.delete(filePath);
-      }
-    } else if (path.posix.basename(filePath) === "project.json") {
-      const projectRoot = path.posix.dirname(filePath);
-      if (content === projectJsonForRoot(projectRoot)) {
-        tree.delete(filePath);
-      }
+    if (content !== null && isOwnedGeneratedFile(filePath, content)) {
+      tree.delete(filePath);
     }
   }
 };
 
-const isOwnedGeneratedFile = (filePath: string, content: string): boolean => {
-  if (HCL_FILE_PATTERN.test(filePath)) {
-    return isGeneratedHcl(content);
-  }
-  if (path.posix.basename(filePath) === "project.json") {
-    return content === projectJsonForRoot(path.posix.dirname(filePath));
-  }
-  return false;
-};
+type ExpectedFileEntry = readonly [filePath: string, content: string];
+
+const sortedExpectedEntries = (
+  expectedFiles: ReadonlyMap<string, string>,
+): ExpectedFileEntry[] =>
+  [...expectedFiles.entries()].sort(([left], [right]) =>
+    left.localeCompare(right),
+  );
 
 const assertExpectedFilesWritable = async (
   tree: Tree,
-  expectedFiles: ReadonlyMap<string, string>,
+  entries: readonly ExpectedFileEntry[],
 ): Promise<void> => {
-  const entries = [...expectedFiles.entries()].sort(([left], [right]) =>
-    left.localeCompare(right),
-  );
   for (const [filePath, content] of entries) {
     if (await hasSymlinkComponent(tree.root, filePath)) {
       throw new Error(
@@ -452,11 +475,8 @@ const assertExpectedFilesWritable = async (
 
 const writeExpectedFiles = async (
   tree: Tree,
-  expectedFiles: ReadonlyMap<string, string>,
+  entries: readonly ExpectedFileEntry[],
 ): Promise<void> => {
-  const entries = [...expectedFiles.entries()].sort(([left], [right]) =>
-    left.localeCompare(right),
-  );
   for (const [filePath, content] of entries) {
     if (tree.read(filePath, "utf-8") !== content) {
       tree.write(filePath, content);
@@ -499,28 +519,25 @@ export async function opexDashboardGenerator(tree: Tree): Promise<void> {
     }
 
     for (const project of projects) {
-      const projectName = projectNameFor(
-        layout.dashboardPath,
-        project.environment,
-      );
-      if (expectedProjects.has(projectName)) {
+      if (expectedProjects.has(project.name)) {
         throw new Error(
-          `Multiple dashboard configs generate the same project: ${projectName}.`,
+          `Multiple dashboard configs generate the same project: ${project.name}.`,
         );
       }
-      expectedProjects.add(projectName);
+      expectedProjects.add(project.name);
       addExpectedFile(
         expectedFiles,
         configPath,
         `${project.root}/project.json`,
-        projectJsonFor(layout.dashboardPath, project.environment),
+        project.projectJson,
       );
     }
   }
 
-  await assertExpectedFilesWritable(tree, expectedFiles);
+  const entries = sortedExpectedEntries(expectedFiles);
+  await assertExpectedFilesWritable(tree, entries);
   await cleanupStaleFiles(tree, expectedFiles);
-  await writeExpectedFiles(tree, expectedFiles);
+  await writeExpectedFiles(tree, entries);
 }
 
 export default opexDashboardGenerator;
