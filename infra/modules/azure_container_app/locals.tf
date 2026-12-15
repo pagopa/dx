@@ -39,6 +39,10 @@ locals {
     var.user_assigned_identity_id == null ? "System" : var.user_assigned_identity_id
   )
 
+  private_registry_secret_names = [
+    for name in keys(var.private_registries) : "registry-${name}"
+  ]
+
   key_vault_secret_ids_by_name = {
     for environment_variable in flatten([
       for container in var.containers : container.environment_variables

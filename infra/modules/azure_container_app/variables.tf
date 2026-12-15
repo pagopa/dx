@@ -261,6 +261,37 @@ variable "acr_registry" {
   description = "Indicates the Azure Container Registry to pull images from. Use this variable only if the registry service is an Azure Container Registry. Value must match the registry specified in the image name."
 }
 
+variable "private_registries" {
+  type = map(object({
+    server                       = string
+    username                     = string
+    password_key_vault_secret_id = string
+  }))
+
+  default     = {}
+  nullable    = false
+  description = "Private container registries authenticated with a username and a versionless Azure Key Vault secret URI. A user-assigned managed identity is required."
+
+  validation {
+    condition = alltrue([
+      for name, registry in var.private_registries :
+      length(name) <= 244 &&
+      can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", name)) &&
+      can(regex("^[a-z0-9.-]+(:[0-9]+)?$", registry.server)) &&
+      trimspace(registry.username) != "" &&
+      can(regex("^https://[a-z0-9-]+\\.vault\\.azure\\.net/secrets/[a-zA-Z0-9-]+$", registry.password_key_vault_secret_id))
+    ])
+    error_message = "Each private registry must have a lowercase alphanumeric/hyphen key, a hostname server without a scheme or path, a non-empty username, and a versionless Azure Key Vault secret URI."
+  }
+
+  validation {
+    condition = length(distinct([
+      for registry in values(var.private_registries) : registry.server
+    ])) == length(var.private_registries)
+    error_message = "Each private registry server must be unique."
+  }
+}
+
 variable "autoscaler" {
   type = object({
     replicas = optional(object({

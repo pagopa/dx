@@ -122,6 +122,35 @@ attempts automatic approval by default using the `GH_TOKEN_DEPLOYMENT_APPROVAL`
 repository secret. If automatic approval fails or `enable_auto_deploy` is
 `false`, a pending approval must be granted manually.
 
+### Private Container Images
+
+The reusable workflow does not pass registry credentials to
+`az containerapp revision copy`. In **Multiple** revision mode, the command
+copies the current revision and replaces its image; Azure pulls that image
+using the registry configuration already set on the Container App.
+
+Configure private registry authentication in the Container App's Terraform
+infrastructure. The
+[Azure Container App module](https://github.com/pagopa/dx/tree/main/infra/modules/azure_container_app)
+supports username-based private registries with a Key Vault-backed password.
+For GHCR:
+
+- Store a PAT with `read:packages` access to the image in Azure Key Vault.
+- Configure the module's `private_registries` input with `ghcr.io`, the
+  username, and the versionless Key Vault secret URI.
+- Assign a user-assigned managed identity to the Container App and grant it
+  the **Key Vault Secrets User** role on the vault before provisioning.
+- Keep the PAT out of Terraform inputs/state, GitHub Actions secrets, and
+  `revision copy` arguments.
+
+The first image must be published before the initial Terraform apply: Azure
+must pull the configured image to create the Container App revision. The
+reusable workflow's build job publishes to GHCR using the caller repository's
+`GITHUB_TOKEN` with `packages: write`. That push permission is separate from
+the Container App's Key Vault-backed pull credential. If
+`docker_image_tag` is supplied to skip the build, ensure that image and tag
+already exist and are accessible to the Container App.
+
 ### Staging URL
 
 In **Multiple** mode, test the healthy candidate at this stable URL, even when

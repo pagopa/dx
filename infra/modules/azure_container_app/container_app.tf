@@ -28,6 +28,24 @@ resource "azurerm_container_app" "this" {
     }
   }
 
+  dynamic "registry" {
+    for_each = var.private_registries
+    content {
+      server               = registry.value.server
+      username             = registry.value.username
+      password_secret_name = "registry-${registry.key}"
+    }
+  }
+
+  dynamic "secret" {
+    for_each = var.private_registries
+    content {
+      name                = "registry-${secret.key}"
+      key_vault_secret_id = secret.value.password_key_vault_secret_id
+      identity            = local.container_app_secret_identity
+    }
+  }
+
   dynamic "secret" {
     for_each = {
       for name, key_vault_secret_ids in local.key_vault_secret_ids_by_name :
@@ -194,6 +212,21 @@ resource "azurerm_container_app" "this" {
   }
 
   lifecycle {
+    precondition {
+      condition     = length(var.private_registries) == 0 || var.user_assigned_identity_id != null
+      error_message = "A user_assigned_identity_id must be provided when private_registries are configured so Key Vault access is available during Container App provisioning."
+    }
+
+    precondition {
+      condition     = var.acr_registry == null || !contains([for registry in values(var.private_registries) : registry.server], lower(var.acr_registry))
+      error_message = "A registry server cannot be configured in both acr_registry and private_registries."
+    }
+
+    precondition {
+      condition     = length(setintersection(toset(local.private_registry_secret_names), toset(keys(local.key_vault_secret_ids_by_name)))) == 0
+      error_message = "Generated private registry secret names must not collide with Key Vault-backed environment variable secret names."
+    }
+
     precondition {
       condition     = alltrue([for key_vault_secret_ids in values(local.key_vault_secret_ids_by_name) : length(toset(key_vault_secret_ids)) == 1])
       error_message = "Environment variables with the same normalized name must use the same Key Vault secret URI."

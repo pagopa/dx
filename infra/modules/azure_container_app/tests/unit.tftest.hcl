@@ -188,6 +188,72 @@ run "container_app_user_assigned_identity" {
   }
 }
 
+run "container_app_private_registry_uses_key_vault_secret" {
+  command = plan
+
+  variables {
+    user_assigned_identity_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-test"
+    private_registries = {
+      ghcr = {
+        server                       = "ghcr.io"
+        username                     = "github-actions"
+        password_key_vault_secret_id = "https://kv-test.vault.azure.net/secrets/ghcr-pat"
+      }
+      dockerhub = {
+        server                       = "registry-1.docker.io"
+        username                     = "docker-user"
+        password_key_vault_secret_id = "https://kv-test.vault.azure.net/secrets/docker-pat"
+      }
+    }
+  }
+
+  assert {
+    condition = contains([
+      for registry in azurerm_container_app.this.registry :
+      registry.server if registry.username == "github-actions" && registry.password_secret_name == "registry-ghcr"
+    ], "ghcr.io")
+    error_message = "Private registry authentication must use a generated Container App secret reference"
+  }
+
+  assert {
+    condition     = length(azurerm_container_app.this.registry) == 2
+    error_message = "Each configured private registry must create a registry entry"
+  }
+
+  assert {
+    condition = contains([
+      for secret in azurerm_container_app.this.secret :
+      secret.key_vault_secret_id if secret.name == "registry-ghcr"
+    ], "https://kv-test.vault.azure.net/secrets/ghcr-pat")
+    error_message = "The generated registry secret must reference the configured Key Vault secret"
+  }
+
+  assert {
+    condition = contains([
+      for secret in azurerm_container_app.this.secret :
+      secret.key_vault_secret_id if secret.name == "registry-dockerhub"
+    ], "https://kv-test.vault.azure.net/secrets/docker-pat")
+    error_message = "Each private registry must reference its own Key Vault secret"
+  }
+}
+
+run "container_app_acr_registry_keeps_managed_identity_authentication" {
+  command = plan
+
+  variables {
+    acr_registry              = "myregistry.azurecr.io"
+    user_assigned_identity_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-test"
+  }
+
+  assert {
+    condition = contains([
+      for registry in azurerm_container_app.this.registry :
+      registry.server if registry.identity == var.user_assigned_identity_id
+    ], "myregistry.azurecr.io")
+    error_message = "The existing ACR configuration must continue using managed identity"
+  }
+}
+
 # System-assigned only: null user_assigned_identity_id
 run "container_app_system_assigned_only" {
   command = plan

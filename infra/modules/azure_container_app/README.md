@@ -215,6 +215,75 @@ containers = [{
 }]
 ```
 
+## Private Container Registries
+
+The module supports private registries using a username and a password stored
+in Azure Key Vault. Configure a versionless Key Vault secret URI in
+`private_registries`; the module creates a native Container App secret and
+references it from the registry configuration. The secret value is never an
+input to Terraform.
+
+Use a user-assigned managed identity for this configuration. Grant that
+identity the **Key Vault Secrets User** role on the vault before creating the
+Container App, so Azure can resolve the registry password during provisioning.
+The same identity must be passed to `user_assigned_identity_id`. The Key Vault
+secret must be provisioned separately, outside Terraform state.
+
+For GHCR, use a GitHub PAT with the minimum `read:packages` permission and
+ensure its owner can read the package. Do not pass the PAT to Terraform, GitHub
+Actions, or the container as an environment variable.
+
+```hcl
+resource "azurerm_role_assignment" "container_app_registry_secret_reader" {
+  scope                = data.azurerm_key_vault.shared.id
+  role_definition_name = "Key Vault Secrets User"
+  principal_id         = azurerm_user_assigned_identity.container_app.principal_id
+}
+
+module "container_app" {
+  source = "pagopa-dx/azure-container-app/azurerm"
+
+  user_assigned_identity_id = azurerm_user_assigned_identity.container_app.id
+
+  private_registries = {
+    ghcr = {
+      server                       = "ghcr.io"
+      username                     = "github-user-or-machine-account"
+      password_key_vault_secret_id = "https://my-kv.vault.azure.net/secrets/ghcr-pat"
+    }
+  }
+
+  depends_on = [
+    azurerm_role_assignment.container_app_registry_secret_reader
+  ]
+
+  # Include the module's other required configuration.
+}
+```
+
+`private_registries` is a map keyed by a lowercase alphanumeric name with
+optional hyphens. The key generates the Container App secret name
+`registry-<key>`. Each entry requires a registry hostname, username, and
+versionless Key Vault secret URI. Registry hostnames must be unique, and a
+server cannot be configured in both `private_registries` and the existing
+`acr_registry` input. The existing `acr_registry` Managed Identity
+configuration remains unchanged.
+
+## Initial Provisioning and Reusable Deployments
+
+The image referenced by the Container App must exist before its initial
+provisioning. Publish the first image to the private registry before applying
+the infrastructure; Terraform creates a revision that Azure must be able to
+pull. The DX reusable Container App release workflow can then copy the active
+revision with a new image. `az containerapp revision copy` uses the registry
+configuration already attached to the Container App and does not need registry
+credentials as command arguments.
+
+The application repository's GitHub Actions token needs permission to publish
+the image (`packages: write`). This is separate from the pull credential used
+by the Container App; the Container App only needs the Key Vault-backed
+registry configuration and `read:packages` access.
+
 ## Usage Example
 
 A complete usage example can be found in the [example/complete](https://github.com/pagopa-dx/terraform-azurerm-azure-container-app/tree/main/examples/complete) directory.
