@@ -235,6 +235,14 @@ run "container_app_private_registry_uses_key_vault_secret" {
     ], "https://kv-test.vault.azure.net/secrets/docker-pat")
     error_message = "Each private registry must reference its own Key Vault secret"
   }
+
+  assert {
+    condition = alltrue([
+      for secret in azurerm_container_app.this.secret :
+      secret.identity == var.user_assigned_identity_id
+    ])
+    error_message = "Every registry secret must use the user-assigned identity to resolve its Key Vault reference"
+  }
 }
 
 run "container_app_acr_registry_keeps_managed_identity_authentication" {

@@ -124,10 +124,9 @@ repository secret. If automatic approval fails or `enable_auto_deploy` is
 
 ### Private Container Images
 
-The reusable workflow does not pass registry credentials to
-`az containerapp revision copy`. In **Multiple** revision mode, the command
-copies the current revision and replaces its image; Azure pulls that image
-using the registry configuration already set on the Container App.
+The reusable workflow copies an existing revision with
+`az containerapp revision copy`. Azure pulls the new image using the registry
+configuration already set on the Container App.
 
 Configure private registry authentication in the Container App's Terraform
 infrastructure. The
@@ -135,22 +134,28 @@ infrastructure. The
 supports username-based private registries with a Key Vault-backed password.
 For GHCR:
 
-- Store a PAT with `read:packages` access to the image in Azure Key Vault.
+- Store a GitHub personal access token (classic) with `read:packages` access to
+  the image in a Key Vault dedicated to the application and environment.
 - Configure the module's `private_registries` input with `ghcr.io`, the
   username, and the versionless Key Vault secret URI.
 - Before provisioning, use the DX `azure_role_assignments` module to grant
   the Container App's user-assigned managed identity `roles.secrets = "reader"`
-  on the vault.
+  on the dedicated vault. This grants read access to all secrets in that vault.
 - Keep the PAT out of Terraform inputs/state, GitHub Actions secrets, and
   `revision copy` arguments.
 
-The first image must be published before the initial Terraform apply: Azure
-must pull the configured image to create the Container App revision. The
-reusable workflow's build job publishes to GHCR using the caller repository's
-`GITHUB_TOKEN` with `packages: write`. That push permission is separate from
-the Container App's Key Vault-backed pull credential. If
-`docker_image_tag` is supplied to skip the build, ensure that image and tag
-already exist and are accessible to the Container App.
+The workflow needs an active revision. Before the initial Terraform apply,
+[publish the private image in a standalone build or start with a compatible public image](https://github.com/pagopa/dx/blob/main/infra/modules/azure_container_app/README.md#initial-provisioning).
+If starting with a public image, apply the private registry configuration
+before deploying the private image.
+
+The reusable workflow's build job publishes to GHCR using the caller repository's
+`GITHUB_TOKEN` with `packages: write`. For an existing package, if the caller
+repository does not already have write access through repository inheritance,
+grant it **Write** in [**Package settings → Manage Actions access**](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility#ensuring-workflow-access-to-your-package).
+That push permission is separate from the Container App's Key Vault-backed
+pull credential. If `docker_image_tag` is supplied to skip the build, ensure
+that image and tag already exist and are accessible to the Container App.
 
 ### Staging URL
 

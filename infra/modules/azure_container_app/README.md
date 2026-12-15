@@ -223,16 +223,17 @@ in Azure Key Vault. Configure a versionless Key Vault secret URI in
 references it from the registry configuration. The secret value is never an
 input to Terraform.
 
-Use the DX `azure_role_assignments` module with `roles.secrets = "reader"` to
-grant the user-assigned managed identity read access to the vault's secrets
-before creating the Container App. Azure uses the same identity, passed to
-`user_assigned_identity_id`, to resolve the registry password during
-provisioning. Provision the Key Vault secret separately, outside Terraform
-state.
+Use a dedicated Key Vault for the application and environment. The DX
+`azure_role_assignments` module grants `roles.secrets = "reader"` at vault
+scope, so only store secrets there that the application identity is allowed
+to read. Grant access before creating the Container App. Azure uses the same
+identity, passed to `user_assigned_identity_id`, to resolve the registry
+password during provisioning. Provision the Key Vault secret separately,
+outside Terraform state.
 
-For GHCR, use a GitHub PAT with the minimum `read:packages` permission and
-ensure its owner can read the package. Do not pass the PAT to Terraform, GitHub
-Actions, or the container as an environment variable.
+For GHCR, use a GitHub personal access token (classic) with `read:packages`
+and ensure its owner can read the package. Do not pass this pull token to
+Terraform, GitHub Actions, or the container as an environment variable.
 
 ```hcl
 module "container_app_registry_secret_reader" {
@@ -243,8 +244,8 @@ module "container_app_registry_secret_reader" {
   subscription_id = data.azurerm_subscription.current.subscription_id
 
   key_vault = [{
-    name                = data.azurerm_key_vault.shared.name
-    resource_group_name = data.azurerm_key_vault.shared.resource_group_name
+    name                = data.azurerm_key_vault.registry_credentials.name
+    resource_group_name = data.azurerm_key_vault.registry_credentials.resource_group_name
     description         = "Allow the Container App to read registry credentials"
     roles               = { secrets = "reader" }
   }]
@@ -259,7 +260,7 @@ module "container_app" {
     ghcr = {
       server                       = "ghcr.io"
       username                     = "github-user-or-machine-account"
-      password_key_vault_secret_id = "${trimsuffix(data.azurerm_key_vault.shared.vault_uri, "/")}/secrets/ghcr-pat"
+      password_key_vault_secret_id = "${trimsuffix(data.azurerm_key_vault.registry_credentials.vault_uri, "/")}/secrets/ghcr-pat"
     }
   }
 
@@ -276,23 +277,44 @@ optional hyphens. The key generates the Container App secret name
 `registry-<key>`. Each entry requires a registry hostname, username, and
 versionless Key Vault secret URI. Registry hostnames must be unique, and a
 server cannot be configured in both `private_registries` and the existing
-`acr_registry` input. The existing `acr_registry` Managed Identity
-configuration remains unchanged.
+`acr_registry` input.
 
-## Initial Provisioning and Reusable Deployments
+If an existing app uses `acr_registry` with its system-assigned identity,
+adding `user_assigned_identity_id` switches ACR pulls to that user-assigned
+identity. Grant it pull access to ACR before applying the change.
 
-The image referenced by the Container App must exist before its initial
-provisioning. Publish the first image to the private registry before applying
-the infrastructure; Terraform creates a revision that Azure must be able to
-pull. The DX reusable Container App release workflow can then copy the active
-revision with a new image. `az containerapp revision copy` uses the registry
-configuration already attached to the Container App and does not need registry
-credentials as command arguments.
+## Initial Provisioning
 
-The application repository's GitHub Actions token needs permission to publish
-the image (`packages: write`). This is separate from the pull credential used
-by the Container App; the Container App only needs the Key Vault-backed
-registry configuration and `read:packages` access.
+Azure must be able to pull `containers[0].image` to create the first revision.
+Terraform ignores changes to that image on subsequent applies so the release
+workflow can manage it.
+
+- **Start with the private image.** Run a standalone GitHub Actions workflow
+  using the [DX Docker Build and Push action](https://github.com/pagopa/dx/blob/main/actions/docker-build-push/README.md#github-container-registry-default).
+  No Container App is needed for that build. Use the same GHCR image name as
+  `docker_image_name` in the release workflow, then set `containers[0].image`
+  to the published image and its exact tag before applying.
+- **Start with a public image.** Explicitly set `containers[0].image` to a
+  public image that works with the configured port and probes. For example,
+  `mcr.microsoft.com/k8se/quickstart:latest` serves HTTP on port `80` and responds
+  at `/`. Set `containers[0].name` explicitly so the name does not change
+  when you update the configured image. If GHCR credentials are not ready, omit
+  `private_registries` on the first apply, then add and apply the registry
+  configuration before running the release workflow to deploy the private
+  image. A healthy public revision does not verify private registry access.
+
+To push to GHCR, the caller's `GITHUB_TOKEN` needs `packages: write` and the
+caller repository needs write access to the package. If an existing package
+does not already grant that access through repository inheritance, add the
+caller repository with **Write** under **Package settings → Manage Actions
+access**. The Container App uses a separate Key Vault-backed credential with
+`read:packages` access.
+
+To verify the initial pull in UAT, use an existing private GHCR image and a
+read-only credential already stored in the dedicated Key Vault. Apply the
+configuration using the image's exact tag and confirm that the first revision
+is running and healthy. A successful Terraform plan alone does not verify
+image pull or startup.
 
 ## Usage Example
 
@@ -342,6 +364,7 @@ No modules.
 | <a name="input_deployment_strategy"></a> [deployment\_strategy](#input\_deployment\_strategy) | The strategy for new deployments.<br/>With `Incremental`, the new version the gradually deployed until it reaches the 100% of the traffic.<br/>Optionally, you can provide a script to monitor specific APIs during this phase and using automatic rollbacks in case of issues.<br/>With `Latest`, the new version immediately replaces the previous one as soon as it becomes responsive and required number of replicas are provisioned, with no gradual deployment. | `string` | `"Incremental"` | no |
 | <a name="input_environment"></a> [environment](#input\_environment) | Values which are used to generate resource names and location short names. They are all mandatory except for domain, which should not be used only in the case of a resource used by multiple domains. | <pre>object({<br/>    prefix          = string<br/>    env_short       = string<br/>    location        = string<br/>    domain          = optional(string)<br/>    app_name        = string<br/>    instance_number = string<br/>  })</pre> | n/a | yes |
 | <a name="input_log_analytics_workspace_id"></a> [log\_analytics\_workspace\_id](#input\_log\_analytics\_workspace\_id) | The ID of the Log Analytics workspace to send diagnostics to.<br/>Mandatory for use cases other than 'development'. | `string` | `null` | no |
+| <a name="input_private_registries"></a> [private\_registries](#input\_private\_registries) | Private container registries authenticated with a username and a versionless Azure Key Vault secret URI. A user-assigned managed identity is required. | <pre>map(object({<br/>    server                       = string<br/>    username                     = string<br/>    password_key_vault_secret_id = string<br/>  }))</pre> | `{}` | no |
 | <a name="input_resource_group_name"></a> [resource\_group\_name](#input\_resource\_group\_name) | The name of the Azure Resource Group where the resources will be deployed. | `string` | n/a | yes |
 | <a name="input_size"></a> [size](#input\_size) | Container app memory and cpu sizes. For allowed values consult table at https://learn.microsoft.com/en-us/azure/container-apps/containers#allocations. If not set, it will be determined by the use\_case. | <pre>object({<br/>    cpu    = number<br/>    memory = string<br/>  })</pre> | `null` | no |
 | <a name="input_tags"></a> [tags](#input\_tags) | A map of tags to assign to the resources. | `map(any)` | n/a | yes |
