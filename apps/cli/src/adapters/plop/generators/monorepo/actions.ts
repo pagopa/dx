@@ -2,14 +2,6 @@ import path from "node:path";
 
 const getActions = (templatesPath: string) => [
   {
-    type: "getNodeVersion",
-  },
-  {
-    repository: { name: "terraform", owner: "hashicorp" },
-    resultKey: "terraformVersion",
-    type: "fetchGithubRelease",
-  },
-  {
     abortOnFail: true,
     base: templatesPath,
     destination: "{{repoName}}",
@@ -18,17 +10,10 @@ const getActions = (templatesPath: string) => [
     type: "addMany",
   },
   {
-    path: "{{repoName}}/.gitignore",
-    transform: (content: string) =>
-      content
-        .trimEnd()
-        .concat(
-          "\n# Terraform lock files for modules\n**/modules/**/.terraform.lock.hcl\n**/_modules/**/.terraform.lock.hcl\n",
-        ),
-    type: "modify",
+    type: "setupWorkspaceTools",
   },
   {
-    type: "setupPnpm",
+    type: "formatGeneratedCode",
   },
 ];
 

@@ -23,16 +23,11 @@ import { Payload, PLOP_MONOREPO_GENERATOR_NAME } from "../index.js";
 
 /** Stubs for the custom action types that call external services. */
 const registerStubActions = (plop: NodePlopAPI) => {
-  plop.setActionType("getNodeVersion", async (data) => {
-    data.nodeVersion = "22.14.0";
-    return "Fetched latest version: 22.14.0";
-  });
-  plop.setActionType("fetchGithubRelease", async (data, ctx) => {
-    const resultKey = (ctx as Record<string, unknown>).resultKey as string;
-    data[resultKey] = "1.11.0";
-    return `Fetched latest version: 1.11.0`;
-  });
-  plop.setActionType("setupPnpm", async () => "Monorepo bootstrapped");
+  plop.setActionType(
+    "setupWorkspaceTools",
+    async () => "Workspace tools installed",
+  );
+  plop.setActionType("formatGeneratedCode", async () => "Formatted");
 };
 
 const payload: Payload = {
@@ -89,7 +84,7 @@ const lintGeneratedFile =
     });
 
 /**
- * Mirrors the `oxlint` and `@pagopa/oxlint-config` packages that `setup-pnpm`
+ * Mirrors the `oxlint` and `@pagopa/oxlint-config` packages that `setup-workspace-tools`
  * installs: the generated configuration imports both of them.
  */
 const linkOxlintDependencies = async (
@@ -193,15 +188,15 @@ describe("monorepo generator — DX validation pipeline", () => {
           plugin: "@nx/oxlint",
         }),
       ]),
-      // `--fix` is a CLI argument of the Oxlint executor: the target defaults
-      // carry it for local runs and drop it in the read-only CI configuration.
+      // `fix` is an option of the Oxlint executor: the target defaults enable
+      // it for local runs and disable it in the read-only CI configuration.
       targetDefaults: {
         lint: expect.arrayContaining([
           expect.objectContaining({
-            configurations: { ci: { args: "" } },
+            configurations: { ci: { fix: false } },
             dependsOn: ["^build"],
             filter: { plugin: "@nx/oxlint" },
-            options: { args: "--fix" },
+            options: { fix: true },
           }),
         ]),
       },

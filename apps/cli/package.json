@@ -60,6 +60,7 @@
     "ora": "^9.4.1",
     "replace-in-file": "^8.4.0",
     "semver": "catalog:",
+    "smol-toml": "1.9.0",
     "web-tree-sitter": "^0.27.0",
     "yaml": "^2.9.1",
     "zod": "catalog:"

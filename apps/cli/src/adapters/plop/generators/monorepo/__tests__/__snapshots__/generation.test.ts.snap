@@ -310,9 +310,6 @@ terraform.rc
 # \`dx init\` and must never be committed.
 .npmrc
 .tflint.d/
-# Terraform lock files for modules
-**/modules/**/.terraform.lock.hcl
-**/_modules/**/.terraform.lock.hcl
 ",
 }
 `;
@@ -326,15 +323,6 @@ exports[`monorepo generator — file generation > materializes repository metada
   "license": "UNLICENSED",
   "type": "module"
 }
-",
-}
-`;
-
-exports[`monorepo generator — file generation > propagates action outputs into generated version files 1`] = `
-{
-  ".node-version": "24.22.0
-",
-  ".terraform-version": "1.11.0
 ",
 }
 `;
