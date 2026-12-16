@@ -192,32 +192,3 @@ deploy_app:
     resource_group_name: "my-resource-group"
     web_app_name: "my-app-func-01"
 ```
-
-##### Keeping `web_app_deploy.yaml`
-
-You can keep the existing workflow reference and `use_staging_slot` setting.
-Remove `auto_deploy_to_staging` from `with` if present. The workflow still
-accepts it for compatibility, but it no longer has any effect.
-
-Previously, with staging enabled, the workflow deployed and swapped in one
-job after a single approval. Setting `auto_deploy_to_staging: true` instead
-auto-approved the staging job and left the swap for manual approval. Now
-`use_staging_slot` determines the job layout:
-
-- `true` (default): `deploy_staging` deploys to the `staging` slot after
-  approval. Then `deploy_prod` waits for a separate approval before swapping
-  staging into production.
-- `false`: `deploy_prod` waits for one approval and deploys directly to
-  production. It skips both staging and the swap.
-
-```yaml
-deploy_app:
-  uses: pagopa/dx/.github/workflows/web_app_deploy.yaml@main
-  name: Deploy My App
-  with:
-    workspace_name: "my-app"
-    environment: "app-prod"
-    resource_group_name: "my-resource-group"
-    web_app_name: "my-app-web-01"
-    use_staging_slot: true
-```
