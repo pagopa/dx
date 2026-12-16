@@ -6,7 +6,7 @@ describe("migrateWorkflow", () => {
   const sha = "testsha";
   const migrate = migrateWorkflow(sha);
 
-  it("adds disable_auto_staging_deploy under with for web_app_deploy", () => {
+  it("does not add the deprecated approval input for web_app_deploy", () => {
     const input = `
 jobs:
   deploy:
@@ -16,10 +16,10 @@ jobs:
       use_staging_slot: true
 `;
     const output = migrate(input, "workflow.yaml");
-    expect(output).toContain("disable_auto_staging_deploy: true");
+    expect(output).not.toContain("disable_auto_staging_deploy:");
   });
 
-  it("adds disable_auto_staging_deploy under with for function_app_deploy", () => {
+  it("does not add the deprecated approval input for function_app_deploy", () => {
     const input = `
 jobs:
   deploy:
@@ -29,7 +29,20 @@ jobs:
       use_staging_slot: true
 `;
     const output = migrate(input, "workflow.yaml");
-    expect(output).toContain("disable_auto_staging_deploy: true");
+    expect(output).not.toContain("disable_auto_staging_deploy:");
+  });
+
+  it("removes auto_deploy_to_staging when migrating web_app_deploy", () => {
+    const input = `
+jobs:
+  deploy:
+    uses: pagopa/dx/.github/workflows/web_app_deploy.yaml@main
+    with:
+      web_app_name: my-app
+      auto_deploy_to_staging: true
+`;
+    const output = migrate(input, "workflow.yaml");
+    expect(output).not.toContain("auto_deploy_to_staging:");
   });
 
   it("renames function_app_name to web_app_name", () => {
