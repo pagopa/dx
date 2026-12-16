@@ -94,11 +94,6 @@ const addEnvironmentCommandOptionsSchema = z
     account: z
       .array(z.string().trim().min(1, "Cloud account id cannot be empty"))
       .optional(),
-    businessUnit: z
-      .string()
-      .trim()
-      .min(1, "Business unit cannot be empty")
-      .optional(),
     clientId: z.string().trim().min(1, "Client id cannot be empty").optional(),
     costCenter: costCenterSchema.optional(),
     domain: workspaceSchema.shape.domain.optional(),
@@ -108,11 +103,6 @@ const addEnvironmentCommandOptionsSchema = z
       .min(1, "Installation id cannot be empty")
       .optional(),
     location: z.array(locationOptionSchema).optional(),
-    managementTeam: z
-      .string()
-      .trim()
-      .min(1, "Management team cannot be empty")
-      .optional(),
     name: environmentSchema.shape.name.optional(),
     owner: ownerSchema.optional(),
     prefix: environmentSchema.shape.prefix.optional(),
@@ -192,9 +182,7 @@ const buildBaseEnvironmentInitialAnswers = (
   };
 
   const tags = {
-    ...(options.businessUnit && { BusinessUnit: options.businessUnit }),
     ...(options.costCenter && { CostCenter: options.costCenter }),
-    ...(options.managementTeam && { ManagementTeam: options.managementTeam }),
     ...(options.owner && { Owner: options.owner }),
   };
 
@@ -480,6 +468,37 @@ const addEnvironmentAction = (
       ),
     );
 
+const withRunnerAppOptions = (command: Command): Command => {
+  const options = [
+    ["id", "runner-app-id", "runnerAppId", "GitHub Runner App ID"],
+    ["client-id", "client-id", "clientId", "GitHub Runner App Client ID"],
+    [
+      "installation-id",
+      "installation-id",
+      "installationId",
+      "GitHub Runner App Installation ID",
+    ],
+    [
+      "private-key-path",
+      "private-key-path",
+      "privateKeyPath",
+      "Path to a local GitHub Runner App private key file",
+    ],
+  ] as const;
+
+  for (const [suffix, legacy, field, description] of options) {
+    const option = (name: string) =>
+      Object.assign(new Option(`--${name} <${suffix}>`, description), {
+        attributeName: () => field,
+      });
+
+    command.addOption(option(`gh-app-runner-${suffix}`));
+    command.addOption(option(legacy).hideHelp());
+  }
+
+  return command;
+};
+
 export const makeAddCommand = (
   requireGitHubAuth: GitHubAuthFactory,
   env: CliEnv,
@@ -488,7 +507,7 @@ export const makeAddCommand = (
     .name("add")
     .description("Add a new component to your workspace")
     .addCommand(
-      new Command("environment")
+      withRunnerAppOptions(new Command("environment"))
         .description("Add a new deployment environment")
         .addOption(
           new Option(
@@ -510,39 +529,12 @@ export const makeAddCommand = (
         )
         .addOption(new Option("--prefix <prefix>", "Environment prefix"))
         .addOption(new Option("--domain <domain>", "Workspace domain"))
-        .addOption(
-          new Option("--business-unit <business-unit>", "Business unit tag"),
-        )
         .addOption(new Option("--cost-center <cost-center>", "Cost center tag"))
-        .addOption(
-          new Option(
-            "--management-team <management-team>",
-            "Management team tag",
-          ),
-        )
         .addOption(new Option("--owner <owner>", "Owner tag"))
         .addOption(
           new Option(
             "-y, --yes",
             "Confirm environment initialization without prompting",
-          ),
-        )
-        .addOption(
-          new Option("--runner-app-id <runner-app-id>", "GitHub Runner App ID"),
-        )
-        .addOption(
-          new Option("--client-id <client-id>", "GitHub Runner App Client ID"),
-        )
-        .addOption(
-          new Option(
-            "--installation-id <installation-id>",
-            "GitHub Runner App Installation ID",
-          ),
-        )
-        .addOption(
-          new Option(
-            "--private-key-path <private-key-path>",
-            "Path to a local GitHub Runner App private key file",
           ),
         )
         .action(async function (options: unknown) {

@@ -44,7 +44,7 @@ const mapCommand = (cmd: Command): CommandSpec => ({
   description: cmd.description(),
   name: cmd.name(),
   options: cmd.options
-    .filter((opt) => !INTERNAL_FLAGS.has(opt.long ?? ""))
+    .filter((opt) => !opt.hidden && !INTERNAL_FLAGS.has(opt.long ?? ""))
     .map(mapOption),
 });
 
