@@ -22,10 +22,18 @@ change.
 
 :::
 
-The replacements in this guide are Gen1 workflows, compatible with Turborepo
-and Changesets. Migrating to Nx is not required to leave a legacy workflow. If
-your repository already uses Nx, see the Gen2 workflows in
-[DX Workflows](../pipelines/index.md).
+Many migrations take a quick edit to the caller: replace the `uses:` reference
+and update the inputs listed in the migration table. `use-azure-appsvc`
+automates the App Service changes, and `use-pnpm` converts npm or Yarn
+repositories to pnpm. `legacy_deploy_pipelines.yaml` and
+`release-terraform-legacy-v1.yaml` can need larger workspace or layout changes,
+and `legacy_publish_sdk.yaml` has no direct replacement.
+
+The replacement workflows in this guide work with Turborepo and Changesets.
+Migrating to Nx is not required to leave a legacy workflow: stay on these
+workflows until your team decides to move the repository to Nx. Nx workflows
+are documented in [DX Workflows](../pipelines/index.md) and on their dedicated
+pages.
 
 ## npm and Yarn are deprecated
 
@@ -49,14 +57,14 @@ Every match is a workflow caller to update.
 
 ## Migration table
 
-| Legacy workflow                                                                                                                 | Replacement                                                                                                             | What changes for the caller                                                                                                                                                                                                                                                                                                                                                                                                       | Documentation                                                                       |
-| ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| [`web_app_deploy.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/web_app_deploy.yaml)                           | [`release-azure-appsvc-v1.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/release-azure-appsvc-v1.yaml) | Replace `uses`. Remove `use_staging_slot` and, if present, `auto_deploy_to_staging`. Keep `workspace_name`, `environment`, `resource_group_name`, and `web_app_name`. Set `disable_auto_staging_deploy: true` until auto-approval is configured. Give the job `contents: read`, `id-token: write`, and `attestations: write` permissions.                                                                                         | [Deploy Azure App Service](../azure/application-deployment/release-azure-appsvc.md) |
-| [`function_app_deploy.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/function_app_deploy.yaml)                 | [`release-azure-appsvc-v1.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/release-azure-appsvc-v1.yaml) | Apply the same changes as `web_app_deploy.yaml`, and rename `function_app_name` to `web_app_name`.                                                                                                                                                                                                                                                                                                                                | [Deploy Azure App Service](../azure/application-deployment/release-azure-appsvc.md) |
-| [`legacy_deploy_pipelines.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/legacy_deploy_pipelines.yaml)         | [`release-azure-appsvc-v1.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/release-azure-appsvc-v1.yaml) | Replace `uses`. Rename `app_name` to `web_app_name`, add `workspace_name`, and remove `health_check_path` and `use_staging_slot`. The target workflow expects a Turborepo workspace with a `build` script and the environment bootstrap. If the repository is not a monorepo yet, plan the workspace migration first.                                                                                                             | [Deploy Azure App Service](../azure/application-deployment/release-azure-appsvc.md) |
-| [`legacy_code_review.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/legacy_code_review.yaml)                   | [`js_code_review.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/js_code_review.yaml)                   | Replace `uses`. Define a `code-review` script in the root `package.json` (for example `turbo run typecheck lint:check format:check test:coverage`) in place of the fixed `build`, `lint`, `lint-api`, `generate`, and `test:coverage` steps. Keep `secrets: inherit` if you use Codecov. DX workflows require pnpm; convert the repository first if it still uses Yarn or npm.                                                    | [Reviewing TypeScript Code](../typescript/code-review.md)                           |
-| [`legacy_publish_sdk.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/legacy_publish_sdk.yaml)                   | No direct replacement                                                                                                   | Remove the caller if SDK publishing is no longer used. If you publish with Changesets, move to [`release-v1.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/release-v1.yaml): add `.changeset/config.json`, define root `version` and `release` scripts, and pass `secrets.github-token`. Otherwise keep a repository-local workflow; the shared workflow does not accept the legacy inputs.                      | [Release with Changesets](../pipelines/release.md)                                  |
-| [`release-terraform-legacy-v1.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/release-terraform-legacy-v1.yaml) | [`infra_apply.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/infra_apply.yaml)                         | Replace `uses`. Use `base_path` instead of `dir` and `environment` instead of `azure_environment`. Move Terraform projects to `<base_path>/<environment>` and remove the `terraform.sh`/`env/<azure_environment>` layout and `ARTIFACT_ENC_KEY`. Set `use_private_agent: true` if you relied on the legacy default (`infra_apply` defaults to `false`). Use `override_github_environment` if the GitHub environment name differs. | [Deploying Infrastructure Changes](../terraform/infra-apply.md)                     |
+| Legacy workflow                                                                                                                 | Replacement                                                                                                             | What changes for the caller                                                                                                                                                                                                                                                                                                                                                                                                       | Documentation                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| [`web_app_deploy.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/web_app_deploy.yaml)                           | [`release-azure-appsvc-v1.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/release-azure-appsvc-v1.yaml) | Migrate the caller to `release-azure-appsvc-v1.yaml` using the [Migration Guide](../azure/application-deployment/release-azure-appsvc.md#migration-guide). Also remove `auto_deploy_to_staging` if present and give the job `contents: read`, `id-token: write`, and `attestations: write` permissions.                                                                                                                           | [Deploy Azure App Service: Migration Guide](../azure/application-deployment/release-azure-appsvc.md#migration-guide) |
+| [`function_app_deploy.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/function_app_deploy.yaml)                 | [`release-azure-appsvc-v1.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/release-azure-appsvc-v1.yaml) | Both this workflow and `web_app_deploy.yaml` must migrate to `release-azure-appsvc-v1.yaml`. Follow the same [Migration Guide](../azure/application-deployment/release-azure-appsvc.md#migration-guide) and grant the same job permissions.                                                                                                                                                                                       | [Deploy Azure App Service: Migration Guide](../azure/application-deployment/release-azure-appsvc.md#migration-guide) |
+| [`legacy_deploy_pipelines.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/legacy_deploy_pipelines.yaml)         | No direct replacement                                                                                                   | There is no direct replacement or supported migration path. Remove the caller if it is no longer needed, or find an alternative workflow on your own; see [DX Workflows](../pipelines/index.md).                                                                                                                                                                                                                                  | [DX Workflows](../pipelines/index.md)                                                                                |
+| [`legacy_code_review.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/legacy_code_review.yaml)                   | [`js_code_review.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/js_code_review.yaml)                   | Replace `uses`. Define a `code-review` script in the root `package.json` (for example `turbo run typecheck lint:check format:check test:coverage`) in place of the fixed `build`, `lint`, `lint-api`, `generate`, and `test:coverage` steps. Keep `secrets: inherit` if you use Codecov. DX workflows require pnpm; convert the repository first if it still uses Yarn or npm.                                                    | [Reviewing TypeScript Code](../typescript/code-review.md)                                                            |
+| [`legacy_publish_sdk.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/legacy_publish_sdk.yaml)                   | No direct replacement                                                                                                   | There is no direct replacement or supported migration path. Remove the caller if SDK publishing is no longer used, or find an alternative workflow on your own; see [DX Workflows](../pipelines/index.md).                                                                                                                                                                                                                        | [DX Workflows](../pipelines/index.md)                                                                                |
+| [`release-terraform-legacy-v1.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/release-terraform-legacy-v1.yaml) | [`infra_apply.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/infra_apply.yaml)                         | Replace `uses`. Use `base_path` instead of `dir` and `environment` instead of `azure_environment`. Move Terraform projects to `<base_path>/<environment>` and remove the `terraform.sh`/`env/<azure_environment>` layout and `ARTIFACT_ENC_KEY`. Set `use_private_agent: true` if you relied on the legacy default (`infra_apply` defaults to `false`). Use `override_github_environment` if the GitHub environment name differs. | [Deploying Infrastructure Changes](../terraform/infra-apply.md)                                                      |
 
 ## Codemods
 
@@ -69,10 +77,17 @@ npx @pagopa/dx-cli codemod apply use-azure-appsvc
 npx @pagopa/dx-cli codemod apply use-pnpm
 ```
 
-`use-azure-appsvc` rewrites callers of `web_app_deploy.yaml` and
-`function_app_deploy.yaml` to `release-azure-appsvc-v1.yaml`, including the input
-and permission changes above. `use-pnpm` converts a Yarn or npm repository to
-pnpm and updates its workflow references.
+`use-azure-appsvc` only rewrites callers of `web_app_deploy.yaml` and
+`function_app_deploy.yaml` to `release-azure-appsvc-v1.yaml`. It removes
+`use_staging_slot`, renames `function_app_name` to `web_app_name`, sets
+`disable_auto_staging_deploy: true`, and adds the required job permissions. It
+does not remove `auto_deploy_to_staging` or migrate `legacy_` workflows.
+
+`use-pnpm` converts a Yarn or npm repository to pnpm, imports the existing
+lockfile, rewrites workspace configuration, and updates workflow references. It
+updates `js_code_review.yaml` callers and rewrites App Service callers to
+`release-azure-appsvc-v1.yaml`. It does not migrate `legacy_` workflows or
+`release-terraform-legacy-v1.yaml`.
 
 The command reference, the full codemod list, and safety notes are in the
 [DX CLI documentation](../dx-cli/usage.md). The pnpm migration steps are also
@@ -80,22 +95,11 @@ described in the [announcement blog post](https://dx.pagopa.it/blog/migrating-to
 
 ## Workflows that remain supported
 
-Gen1 workflows remain supported for repositories that use Turborepo or
+The workflows below remain supported for repositories that use Turborepo or
 Changesets. This includes `js_code_review`, `infra_plan`, `infra_apply`,
 `release-azure-appsvc-v1`, `release-azure-containerapp-v1`,
 `release-terraform-bootstrapper-v1`, `release-v1`, and the specialist workflows
 (TLS certificates, drift detection, OpEx dashboards, and Azure Static Web Apps).
-
-## Next generation (Gen2) workflows
-
-The next generation of DX workflows requires an Nx workspace. You do not need to
-migrate to Gen2 now: stay on Gen1 until your team decides to move the repository
-to Nx. These are the Gen2 workflows, for reference:
-
-- [`validate-v2.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/validate-v2.yaml) - validation, code review, and static analysis
-- [`release-v2.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/release-v2.yaml) - release with Nx
-- [`release-terraform-v1.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/release-terraform-v1.yaml) - Terraform apply and bootstrapper
-- [`deploy-v1.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/deploy-v1.yaml) - application deployment
 
 Two legacy workflows have no known callers in the `pagopa` organization and are
 also being removed: `release-azure-staticassets-v1.yaml` and
