@@ -109,6 +109,14 @@ See [Installation](./requirements.md) for GitHub sign-in instructions.
   **Key Vault Secrets User**). Otherwise, get the credentials from a
   [GitHub App administrator](../monorepository-setup.mdx#step-2--retrieve-the-required-values).
 
+The `validate-v2` workflow plans `infra/repository` using the Azure managed
+identity for the `bootstrapper-prod-ci` GitHub environment. If repository state
+is stored outside the production subscription, ask the destination subscription
+owner to grant that identity **Storage Blob Data Contributor** on the repository
+state container if it doesn't already have access. Verify the grant with a CI
+plan for `infra/repository`. A successful local `dx add environment` verifies
+your Azure account's access, not the CI identity's.
+
 ### How do I add an environment for another tenant?
 
 Use a tenant-qualified name when one monorepo needs separate deployment
