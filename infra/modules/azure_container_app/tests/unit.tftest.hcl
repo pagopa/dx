@@ -78,6 +78,14 @@ run "container_app_default_configuration" {
   }
 
   assert {
+    condition = (
+      azurerm_container_app.this.template[0].container[0].image == "nginx:latest" &&
+      azurerm_container_app.this.ingress[0].target_port == 8080
+    )
+    error_message = "An explicit primary image must retain the existing default port"
+  }
+
+  assert {
     condition     = azurerm_container_app.this.template[0].termination_grace_period_seconds == 30
     error_message = "Termination grace period must be 30 seconds"
   }
@@ -85,6 +93,35 @@ run "container_app_default_configuration" {
   assert {
     condition     = azurerm_container_app.this.revision_mode == "Multiple"
     error_message = "Default revision mode must be Multiple"
+  }
+}
+
+run "container_app_bootstraps_without_primary_image" {
+  command = plan
+
+  variables {
+    containers = [{
+      name = "app"
+      liveness_probe = {
+        path = "/"
+      }
+    }]
+  }
+
+  assert {
+    condition = (
+      azurerm_container_app.this.template[0].container[0].name == "app" &&
+      azurerm_container_app.this.template[0].container[0].image == "mcr.microsoft.com/k8se/quickstart:latest"
+    )
+    error_message = "The primary container must use the bootstrap image without changing its configured name"
+  }
+
+  assert {
+    condition = (
+      azurerm_container_app.this.ingress[0].target_port == 80 &&
+      azurerm_container_app.this.template[0].container[0].liveness_probe[0].port == 80
+    )
+    error_message = "Ingress and probes must use the bootstrap image's HTTP port by default"
   }
 }
 
@@ -185,6 +222,80 @@ run "container_app_user_assigned_identity" {
       "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-test"
     )
     error_message = "identity_ids must include the provided user-assigned identity"
+  }
+}
+
+run "container_app_private_registry_uses_key_vault_secret" {
+  command = plan
+
+  variables {
+    user_assigned_identity_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-test"
+    private_registries = {
+      ghcr = {
+        server                       = "ghcr.io"
+        username                     = "github-actions"
+        password_key_vault_secret_id = "https://kv-test.vault.azure.net/secrets/ghcr-pat"
+      }
+      dockerhub = {
+        server                       = "registry-1.docker.io"
+        username                     = "docker-user"
+        password_key_vault_secret_id = "https://kv-test.vault.azure.net/secrets/docker-pat"
+      }
+    }
+  }
+
+  assert {
+    condition = contains([
+      for registry in azurerm_container_app.this.registry :
+      registry.server if registry.username == "github-actions" && registry.password_secret_name == "registry-ghcr"
+    ], "ghcr.io")
+    error_message = "Private registry authentication must use a generated Container App secret reference"
+  }
+
+  assert {
+    condition     = length(azurerm_container_app.this.registry) == 2
+    error_message = "Each configured private registry must create a registry entry"
+  }
+
+  assert {
+    condition = contains([
+      for secret in azurerm_container_app.this.secret :
+      secret.key_vault_secret_id if secret.name == "registry-ghcr"
+    ], "https://kv-test.vault.azure.net/secrets/ghcr-pat")
+    error_message = "The generated registry secret must reference the configured Key Vault secret"
+  }
+
+  assert {
+    condition = contains([
+      for secret in azurerm_container_app.this.secret :
+      secret.key_vault_secret_id if secret.name == "registry-dockerhub"
+    ], "https://kv-test.vault.azure.net/secrets/docker-pat")
+    error_message = "Each private registry must reference its own Key Vault secret"
+  }
+
+  assert {
+    condition = alltrue([
+      for secret in azurerm_container_app.this.secret :
+      secret.identity == var.user_assigned_identity_id
+    ])
+    error_message = "Every registry secret must use the user-assigned identity to resolve its Key Vault reference"
+  }
+}
+
+run "container_app_acr_registry_keeps_managed_identity_authentication" {
+  command = plan
+
+  variables {
+    acr_registry              = "myregistry.azurecr.io"
+    user_assigned_identity_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-test"
+  }
+
+  assert {
+    condition = contains([
+      for registry in azurerm_container_app.this.registry :
+      registry.server if registry.identity == var.user_assigned_identity_id
+    ], "myregistry.azurecr.io")
+    error_message = "The existing ACR configuration must continue using managed identity"
   }
 }
 

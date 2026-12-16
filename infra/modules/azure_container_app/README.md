@@ -215,6 +215,95 @@ containers = [{
 }]
 ```
 
+## Private Container Registries
+
+The module supports private registries using a username and a password stored
+in Azure Key Vault. Configure a versionless Key Vault secret URI in
+`private_registries`; the module creates a native Container App secret and
+references it from the registry configuration. The secret value is never an
+input to Terraform.
+
+Use a dedicated Key Vault for the application and environment. The DX
+`azure_role_assignments` module grants `roles.secrets = "reader"` at vault
+scope, so only store secrets there that the application identity is allowed
+to read. Grant access before creating the Container App. Azure uses the same
+identity, passed to `user_assigned_identity_id`, to resolve the registry
+password during provisioning. Provision the Key Vault secret separately,
+outside Terraform state.
+
+For GHCR, use a GitHub personal access token (classic) with `read:packages`
+and ensure its owner can read the package. Do not pass this pull token to
+Terraform, GitHub Actions, or the container as an environment variable.
+
+```hcl
+module "container_app_registry_secret_reader" {
+  source  = "pagopa-dx/azure-role-assignments/azurerm"
+  version = "~> 5.0"
+
+  principal_id    = azurerm_user_assigned_identity.container_app.principal_id
+  subscription_id = data.azurerm_subscription.current.subscription_id
+
+  key_vault = [{
+    name                = data.azurerm_key_vault.registry_credentials.name
+    resource_group_name = data.azurerm_key_vault.registry_credentials.resource_group_name
+    description         = "Allow the Container App to read registry credentials"
+    roles               = { secrets = "reader" }
+  }]
+}
+
+module "container_app" {
+  source = "pagopa-dx/azure-container-app/azurerm"
+
+  user_assigned_identity_id = azurerm_user_assigned_identity.container_app.id
+
+  private_registries = {
+    ghcr = {
+      server                       = "ghcr.io"
+      username                     = "github-user-or-machine-account"
+      password_key_vault_secret_id = "${trimsuffix(data.azurerm_key_vault.registry_credentials.vault_uri, "/")}/secrets/ghcr-pat"
+    }
+  }
+
+  depends_on = [
+    module.container_app_registry_secret_reader
+  ]
+
+  # Include the module's other required configuration.
+}
+```
+
+## Initial Provisioning
+
+Azure must be able to pull the primary container's image to create the first revision.
+Terraform ignores changes to that image on subsequent applies so the release
+workflow can manage it. Choose **one of two alternatives for the first
+revision**, based on the image you want to use at the initial Terraform apply:
+
+1. **Private image:** Run a standalone GitHub Actions workflow using the
+   [DX Docker Build and Push action](https://github.com/pagopa/dx/blob/main/actions/docker-build-push/README.md#github-container-registry-default).
+   No Container App is needed for that build. Use the same GHCR image name as
+   `docker_image_name` in the release workflow, then set `containers[0].image`
+   to the published image and its exact tag. Configure `private_registries`,
+   its Key Vault secret, and the authorized identity before applying.
+2. **Public bootstrap image:** Omit `containers[0].image` to use
+   `mcr.microsoft.com/k8se/quickstart:latest`, which serves HTTP on port `80`
+   at `/`. With the default image, leave `container_port` unset or set it to `80`.
+   When you supply an image, the port defaults to `8080` and can be overridden.
+   Set `containers[0].name` to the application container name and configure a
+   liveness probe at `/` for Quickstart.
+   The bootstrap and application images must work with the same port and
+   probes because `revision copy` preserves those settings. If Quickstart is
+   incompatible, set `containers[0].image` to a compatible public image or
+   start with the private image instead. Configure the registry and Key Vault
+   access before running the release workflow, which can build and push the
+   first private image. Sidecars still require explicit images.
+
+The public bootstrap revision initially receives 100% of application traffic.
+Do not expose it to production users; a healthy public revision also does not
+verify that Azure can pull the private image. If no public image matches the
+private application's port and probes, publish the private image first instead
+of applying temporary port or probe settings.
+
 ## Usage Example
 
 A complete usage example can be found in the [example/complete](https://github.com/pagopa-dx/terraform-azurerm-azure-container-app/tree/main/examples/complete) directory.
@@ -257,12 +346,13 @@ No modules.
 | <a name="input_authentication"></a> [authentication](#input\_authentication) | Azure Managed Authentication (EasyAuth) configuration using Microsoft Entra ID. When set, enables authentication on the Container App. client\_id identifies the application registration configured for Easy Auth. allowed\_callers\_client\_ids is optional: when omitted, no caller-application allowlist is configured; when set, it must contain one or more caller Application (client) IDs (for example, the APIM managed identity client ID from its service principal, not the service principal object ID), and only those callers are allowed. client\_secret\_key\_vault\_id is optional and, when set, must be an Azure Key Vault secret URI; the module automatically adds it to the Container App secrets. unauthenticated\_client\_action controls how unauthenticated requests are handled, defaults to RedirectToLoginPage, and accepts RedirectToLoginPage, AllowAnonymous, Return401, or Return403. | <pre>object({<br/>    azure_active_directory = object({<br/>      client_id                     = string<br/>      tenant_id                     = string<br/>      client_secret_key_vault_id    = optional(string)<br/>      allowed_callers_client_ids    = optional(list(string))<br/>      unauthenticated_client_action = optional(string, "RedirectToLoginPage")<br/>    })<br/>  })</pre> | `null` | no |
 | <a name="input_autoscaler"></a> [autoscaler](#input\_autoscaler) | Autoscaler configuration. It includes minimum and maximum replicas, and a list of scalers for Azure Queue, HTTP calls and Custom scaling rules. Custom scalers are available on Keda website at https://keda.sh/docs/latest/scalers/ | <pre>object({<br/>    replicas = optional(object({<br/>      minimum = number<br/>      maximum = number<br/>    }), null)<br/><br/>    azure_queue_scalers = optional(list(object({<br/>      queue_name   = string<br/>      queue_length = number<br/><br/>      authentication = object({<br/>        secret_name       = string<br/>        trigger_parameter = string<br/>      })<br/>    })), [])<br/><br/>    http_scalers = optional(list(object({<br/>      name                = string<br/>      concurrent_requests = number,<br/>    })), [])<br/><br/>    custom_scalers = optional(list(object({<br/>      name             = string<br/>      custom_rule_type = string<br/>      metadata         = map(string),<br/><br/>      authentication = optional(object({<br/>        secret_name       = string<br/>        trigger_parameter = string<br/>      }))<br/>    })), [])<br/>  })</pre> | `null` | no |
 | <a name="input_container_app_environment_id"></a> [container\_app\_environment\_id](#input\_container\_app\_environment\_id) | The ID of the Azure Container App Environment where the container app will be deployed. | `string` | n/a | yes |
-| <a name="input_container_port"></a> [container\_port](#input\_container\_port) | The port on which the container app will listen for incoming traffic. | `number` | `8080` | no |
-| <a name="input_containers"></a> [containers](#input\_containers) | List of containers and related settings to be deployed in the same Container App.<br/>The second and subsequent containers in the list will be deployed as sidecars.<br/>Each container must specify an image, and can optionally specify a name (if not provided, a name will be generated from the image name), ordered environment variables, and liveness, readiness and startup probes. Environment variable values that are Azure Key Vault secret URIs, with an optional secret version, are configured as Container App secret references. The generated secret name is the environment variable name lowercased with underscores replaced by hyphens. The Container App identity must be authorized to read the referenced Key Vault secrets.<br/>Probes are used by Azure to determine container health status and to automatically restart it if necessary.<br/>For more details on probe configuration, refer to https://learn.microsoft.com/en-us/azure/container-apps/containers#probes. | <pre>list(object({<br/>    image = string<br/>    name  = optional(string, "")<br/>    environment_variables = optional(list(object({<br/>      name  = string<br/>      value = string<br/>    })), [])<br/><br/>    liveness_probe = object({<br/>      failure_count_threshold = optional(number, 3)<br/>      header = optional(object({<br/>        name  = string<br/>        value = string<br/>      }))<br/>      initial_delay    = optional(number, 30)<br/>      interval_seconds = optional(number, 10)<br/>      path             = string<br/>      timeout          = optional(number, 5)<br/>      transport        = optional(string, "HTTP")<br/>    })<br/><br/>    readiness_probe = optional(object({<br/>      failure_count_threshold = optional(number, 10)<br/>      header = optional(object({<br/>        name  = string<br/>        value = string<br/>      }))<br/>      interval_seconds        = optional(number, 10)<br/>      initial_delay           = optional(number, 30)<br/>      path                    = string<br/>      success_count_threshold = optional(number, 3)<br/>      timeout                 = optional(number, 5)<br/>      transport               = optional(string, "HTTP")<br/>    }), null)<br/><br/>    startup_probe = optional(object({<br/>      failure_count_threshold = optional(number, 10)<br/>      header = optional(object({<br/>        name  = string<br/>        value = string<br/>      }))<br/>      interval_seconds = optional(number, 10)<br/>      path             = string<br/>      timeout          = optional(number, 5)<br/>      transport        = optional(string, "HTTP")<br/>    }), null)<br/>  }))</pre> | n/a | yes |
+| <a name="input_container_port"></a> [container\_port](#input\_container\_port) | The port on which the container app will listen for incoming traffic. The default bootstrap image requires port 80, which can be omitted. With an explicit primary image, the port defaults to 8080. | `number` | `null` | no |
+| <a name="input_containers"></a> [containers](#input\_containers) | List of containers and related settings to be deployed in the same Container App.<br/>The second and subsequent containers in the list will be deployed as sidecars.<br/>The first container defaults to mcr.microsoft.com/k8se/quickstart:latest when its image is omitted. Sidecars must specify an image.<br/>Each container can optionally specify a name (if not provided, a name will be generated from the image name), ordered environment variables, and readiness and startup probes. A liveness probe is required. Environment variable values that are Azure Key Vault secret URIs, with an optional secret version, are configured as Container App secret references. The generated secret name is the environment variable name lowercased with underscores replaced by hyphens. The Container App identity must be authorized to read the referenced Key Vault secrets.<br/>Probes are used by Azure to determine container health status and to automatically restart it if necessary.<br/>For more details on probe configuration, refer to https://learn.microsoft.com/en-us/azure/container-apps/containers#probes. | <pre>list(object({<br/>    image = optional(string)<br/>    name  = optional(string, "")<br/>    environment_variables = optional(list(object({<br/>      name  = string<br/>      value = string<br/>    })), [])<br/><br/>    liveness_probe = object({<br/>      failure_count_threshold = optional(number, 3)<br/>      header = optional(object({<br/>        name  = string<br/>        value = string<br/>      }))<br/>      initial_delay    = optional(number, 30)<br/>      interval_seconds = optional(number, 10)<br/>      path             = string<br/>      timeout          = optional(number, 5)<br/>      transport        = optional(string, "HTTP")<br/>    })<br/><br/>    readiness_probe = optional(object({<br/>      failure_count_threshold = optional(number, 10)<br/>      header = optional(object({<br/>        name  = string<br/>        value = string<br/>      }))<br/>      interval_seconds        = optional(number, 10)<br/>      initial_delay           = optional(number, 30)<br/>      path                    = string<br/>      success_count_threshold = optional(number, 3)<br/>      timeout                 = optional(number, 5)<br/>      transport               = optional(string, "HTTP")<br/>    }), null)<br/><br/>    startup_probe = optional(object({<br/>      failure_count_threshold = optional(number, 10)<br/>      header = optional(object({<br/>        name  = string<br/>        value = string<br/>      }))<br/>      interval_seconds = optional(number, 10)<br/>      path             = string<br/>      timeout          = optional(number, 5)<br/>      transport        = optional(string, "HTTP")<br/>    }), null)<br/>  }))</pre> | n/a | yes |
 | <a name="input_custom_domain"></a> [custom\_domain](#input\_custom\_domain) | Custom domain configuration for the container app. Provide 'certificate\_id' to use a pre-uploaded azurerm\_container\_app\_environment\_certificate, or 'dns' to auto-provision an Azure-managed certificate (CNAME and TXT records are created automatically). At least one of 'certificate\_id' or 'dns' must be specified. | <pre>object({<br/>    host_name      = string<br/>    certificate_id = optional(string)<br/>    dns = optional(object({<br/>      zone_name                = string<br/>      zone_resource_group_name = string<br/>    }))<br/>  })</pre> | `null` | no |
 | <a name="input_deployment_strategy"></a> [deployment\_strategy](#input\_deployment\_strategy) | The strategy for new deployments.<br/>With `Incremental`, the new version the gradually deployed until it reaches the 100% of the traffic.<br/>Optionally, you can provide a script to monitor specific APIs during this phase and using automatic rollbacks in case of issues.<br/>With `Latest`, the new version immediately replaces the previous one as soon as it becomes responsive and required number of replicas are provisioned, with no gradual deployment. | `string` | `"Incremental"` | no |
 | <a name="input_environment"></a> [environment](#input\_environment) | Values which are used to generate resource names and location short names. They are all mandatory except for domain, which should not be used only in the case of a resource used by multiple domains. | <pre>object({<br/>    prefix          = string<br/>    env_short       = string<br/>    location        = string<br/>    domain          = optional(string)<br/>    app_name        = string<br/>    instance_number = string<br/>  })</pre> | n/a | yes |
 | <a name="input_log_analytics_workspace_id"></a> [log\_analytics\_workspace\_id](#input\_log\_analytics\_workspace\_id) | The ID of the Log Analytics workspace to send diagnostics to.<br/>Mandatory for use cases other than 'development'. | `string` | `null` | no |
+| <a name="input_private_registries"></a> [private\_registries](#input\_private\_registries) | Private container registries authenticated with a username and a versionless Azure Key Vault secret URI. A user-assigned managed identity is required. | <pre>map(object({<br/>    server                       = string<br/>    username                     = string<br/>    password_key_vault_secret_id = string<br/>  }))</pre> | `{}` | no |
 | <a name="input_resource_group_name"></a> [resource\_group\_name](#input\_resource\_group\_name) | The name of the Azure Resource Group where the resources will be deployed. | `string` | n/a | yes |
 | <a name="input_size"></a> [size](#input\_size) | Container app memory and cpu sizes. For allowed values consult table at https://learn.microsoft.com/en-us/azure/container-apps/containers#allocations. If not set, it will be determined by the use\_case. | <pre>object({<br/>    cpu    = number<br/>    memory = string<br/>  })</pre> | `null` | no |
 | <a name="input_tags"></a> [tags](#input\_tags) | A map of tags to assign to the resources. | `map(any)` | n/a | yes |

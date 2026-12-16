@@ -13,7 +13,7 @@ resource "azurerm_container_app" "this" {
   ingress {
     allow_insecure_connections = false
     external_enabled           = !var.allow_access_from_environment_only
-    target_port                = var.container_port
+    target_port                = local.container_port
     traffic_weight {
       percentage      = 100
       latest_revision = true
@@ -25,6 +25,24 @@ resource "azurerm_container_app" "this" {
     content {
       server   = registry.value
       identity = local.container_app_secret_identity
+    }
+  }
+
+  dynamic "registry" {
+    for_each = var.private_registries
+    content {
+      server               = registry.value.server
+      username             = registry.value.username
+      password_secret_name = "registry-${registry.key}"
+    }
+  }
+
+  dynamic "secret" {
+    for_each = var.private_registries
+    content {
+      name                = "registry-${secret.key}"
+      key_vault_secret_id = secret.value.password_key_vault_secret_id
+      identity            = local.container_app_secret_identity
     }
   }
 
@@ -97,10 +115,10 @@ resource "azurerm_container_app" "this" {
     }
 
     dynamic "container" {
-      for_each = var.containers
+      for_each = local.containers
       content {
         # get the name from the image if not set according to formats: registry.name/org/name:sha-value - nginix:latest
-        name   = container.value.name == "" ? split(":", split("/", container.value.image)[length(split("/", container.value.image)) - 1])[0] : container.value.name
+        name   = container.value.name == "" && container.value.image != null ? split(":", split("/", container.value.image)[length(split("/", container.value.image)) - 1])[0] : container.value.name
         image  = container.value.image
         cpu    = local.cpu_size
         memory = local.memory_size
@@ -125,7 +143,7 @@ resource "azurerm_container_app" "this" {
           for_each = container.value.liveness_probe == null ? [] : [container.value.liveness_probe]
 
           content {
-            port                    = var.container_port
+            port                    = local.container_port
             transport               = liveness_probe.value.transport
             failure_count_threshold = liveness_probe.value.failure_count_threshold
             initial_delay           = liveness_probe.value.initial_delay
@@ -148,7 +166,7 @@ resource "azurerm_container_app" "this" {
           for_each = container.value.readiness_probe == null ? [] : [container.value.readiness_probe]
 
           content {
-            port                    = var.container_port
+            port                    = local.container_port
             transport               = readiness_probe.value.transport
             failure_count_threshold = readiness_probe.value.failure_count_threshold
             interval_seconds        = readiness_probe.value.interval_seconds
@@ -172,7 +190,7 @@ resource "azurerm_container_app" "this" {
           for_each = container.value.startup_probe == null ? [] : [container.value.startup_probe]
 
           content {
-            port                    = var.container_port
+            port                    = local.container_port
             transport               = startup_probe.value.transport
             failure_count_threshold = startup_probe.value.failure_count_threshold
             interval_seconds        = startup_probe.value.interval_seconds
@@ -194,6 +212,21 @@ resource "azurerm_container_app" "this" {
   }
 
   lifecycle {
+    precondition {
+      condition     = length(var.private_registries) == 0 || var.user_assigned_identity_id != null
+      error_message = "A user_assigned_identity_id must be provided when private_registries are configured so Key Vault access is available during Container App provisioning."
+    }
+
+    precondition {
+      condition     = var.acr_registry == null || !contains([for registry in values(var.private_registries) : registry.server], lower(var.acr_registry))
+      error_message = "A registry server cannot be configured in both acr_registry and private_registries."
+    }
+
+    precondition {
+      condition     = length(setintersection(toset(local.private_registry_secret_names), toset(keys(local.key_vault_secret_ids_by_name)))) == 0
+      error_message = "Generated private registry secret names must not collide with Key Vault-backed environment variable secret names."
+    }
+
     precondition {
       condition     = alltrue([for key_vault_secret_ids in values(local.key_vault_secret_ids_by_name) : length(toset(key_vault_secret_ids)) == 1])
       error_message = "Environment variables with the same normalized name must use the same Key Vault secret URI."

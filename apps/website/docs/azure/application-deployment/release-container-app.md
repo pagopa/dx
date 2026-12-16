@@ -122,6 +122,48 @@ attempts automatic approval by default using the `GH_TOKEN_DEPLOYMENT_APPROVAL`
 repository secret. If automatic approval fails or `enable_auto_deploy` is
 `false`, a pending approval must be granted manually.
 
+### Private Container Images
+
+The reusable workflow copies an existing revision with
+`az containerapp revision copy`. Azure pulls the new image using the registry
+configuration already set on the Container App.
+
+Configure private registry authentication in the Container App's Terraform
+infrastructure. The
+[Azure Container App module](https://github.com/pagopa/dx/blob/main/infra/modules/azure_container_app/README.md#private-container-registries)
+supports username-based private registries with a Key Vault-backed password.
+For GHCR:
+
+- Store a GitHub personal access token (classic) with `read:packages` access to
+  the image in a Key Vault dedicated to the application and environment.
+- Configure the module's `private_registries` input with `ghcr.io`, the
+  username, and the versionless Key Vault secret URI.
+- Before provisioning, use the DX `azure_role_assignments` module to grant
+  the Container App's user-assigned managed identity `roles.secrets = "reader"`
+  on the dedicated vault. This grants read access to all secrets in that vault.
+- Keep the PAT out of Terraform inputs/state, GitHub Actions secrets, and
+  `revision copy` arguments.
+
+The workflow needs an active revision. For the first Terraform apply, choose
+one of [two bootstrap paths](https://github.com/pagopa/dx/blob/main/infra/modules/azure_container_app/README.md#initial-provisioning)
+based on the image for that revision: publish the private image first with a
+standalone build, or omit `containers[0].image` to start with the public Azure
+Quickstart image (HTTP on port `80` at `/`). You can also supply a compatible
+public bootstrap image explicitly.
+With a public image, apply the private registry configuration before the
+workflow builds and deploys the private image. Do not expose a public
+bootstrap revision to production users. The public image must work with the
+private image's port and health probes, since `revision copy` preserves those
+settings.
+
+The reusable workflow's build job publishes to GHCR using the caller repository's
+`GITHUB_TOKEN` with `packages: write`. For an existing package, if the caller
+repository does not already have write access through repository inheritance,
+grant it **Write** in [**Package settings → Manage Actions access**](https://docs.github.com/en/packages/learn-github-packages/configuring-a-packages-access-control-and-visibility#ensuring-workflow-access-to-your-package).
+That push permission is separate from the Container App's Key Vault-backed
+pull credential. If `docker_image_tag` is supplied to skip the build, ensure
+that image and tag already exist and are accessible to the Container App.
+
 ### Staging URL
 
 In **Multiple** mode, test the healthy candidate at this stable URL, even when

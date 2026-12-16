@@ -38,6 +38,47 @@ mock_provider "azapi" {}
 mock_provider "dx" {}
 mock_provider "time" {}
 
+run "bootstrap_image_rejects_incompatible_port" {
+  command = plan
+
+  variables {
+    container_port = 8080
+    containers     = [{ name = "app", liveness_probe = { path = "/" } }]
+  }
+
+  expect_failures = [var.container_port]
+}
+
+run "bootstrap_image_accepts_explicit_port_80" {
+  command = plan
+
+  variables {
+    container_port = 80
+    containers     = [{ name = "app", liveness_probe = { path = "/" } }]
+  }
+}
+
+run "explicit_image_accepts_custom_port" {
+  command = plan
+
+  variables {
+    container_port = 3000
+  }
+}
+
+run "sidecar_requires_an_image" {
+  command = plan
+
+  variables {
+    containers = [
+      { name = "app", liveness_probe = { path = "/" } },
+      { name = "sidecar", liveness_probe = { path = "/" } },
+    ]
+  }
+
+  expect_failures = [var.containers]
+}
+
 # --- use_case validation ---
 
 run "invalid_use_case" {
@@ -208,6 +249,213 @@ run "log_analytics_required_for_non_development_use_case" {
 
   expect_failures = [
     var.log_analytics_workspace_id,
+  ]
+}
+
+# --- private registry validation ---
+
+run "private_registry_requires_user_assigned_identity" {
+  command = plan
+
+  variables {
+    private_registries = {
+      ghcr = {
+        server                       = "ghcr.io"
+        username                     = "github-actions"
+        password_key_vault_secret_id = "https://kv-test.vault.azure.net/secrets/ghcr-pat"
+      }
+    }
+  }
+
+  expect_failures = [
+    azurerm_container_app.this,
+  ]
+}
+
+run "private_registry_rejects_invalid_server" {
+  command = plan
+
+  variables {
+    user_assigned_identity_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-test"
+    private_registries = {
+      ghcr = {
+        server                       = "https://ghcr.io/org"
+        username                     = "github-actions"
+        password_key_vault_secret_id = "https://kv-test.vault.azure.net/secrets/ghcr-pat"
+      }
+    }
+  }
+
+  expect_failures = [
+    var.private_registries,
+  ]
+}
+
+run "private_registry_rejects_invalid_key" {
+  command = plan
+
+  variables {
+    user_assigned_identity_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-test"
+    private_registries = {
+      ghcr_invalid = {
+        server                       = "ghcr.io"
+        username                     = "github-actions"
+        password_key_vault_secret_id = "https://kv-test.vault.azure.net/secrets/ghcr-pat"
+      }
+    }
+  }
+
+  expect_failures = [
+    var.private_registries,
+  ]
+}
+
+run "private_registry_rejects_overlong_key" {
+  command = plan
+
+  variables {
+    user_assigned_identity_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-test"
+    private_registries = {
+      (format("%0245d", 0)) = {
+        server                       = "ghcr.io"
+        username                     = "github-actions"
+        password_key_vault_secret_id = "https://kv-test.vault.azure.net/secrets/ghcr-pat"
+      }
+    }
+  }
+
+  expect_failures = [
+    var.private_registries,
+  ]
+}
+
+run "private_registry_rejects_blank_username" {
+  command = plan
+
+  variables {
+    user_assigned_identity_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-test"
+    private_registries = {
+      ghcr = {
+        server                       = "ghcr.io"
+        username                     = "   "
+        password_key_vault_secret_id = "https://kv-test.vault.azure.net/secrets/ghcr-pat"
+      }
+    }
+  }
+
+  expect_failures = [
+    var.private_registries,
+  ]
+}
+
+run "private_registry_rejects_versioned_key_vault_secret" {
+  command = plan
+
+  variables {
+    user_assigned_identity_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-test"
+    private_registries = {
+      ghcr = {
+        server                       = "ghcr.io"
+        username                     = "github-actions"
+        password_key_vault_secret_id = "https://kv-test.vault.azure.net/secrets/ghcr-pat/0123456789abcdef0123456789abcdef"
+      }
+    }
+  }
+
+  expect_failures = [
+    var.private_registries,
+  ]
+}
+
+run "private_registry_rejects_duplicate_servers" {
+  command = plan
+
+  variables {
+    user_assigned_identity_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-test"
+    private_registries = {
+      ghcr = {
+        server                       = "ghcr.io"
+        username                     = "github-actions"
+        password_key_vault_secret_id = "https://kv-test.vault.azure.net/secrets/ghcr-pat"
+      }
+      another-ghcr = {
+        server                       = "ghcr.io"
+        username                     = "another-user"
+        password_key_vault_secret_id = "https://kv-test.vault.azure.net/secrets/another-pat"
+      }
+    }
+  }
+
+  expect_failures = [
+    var.private_registries,
+  ]
+}
+
+run "private_registry_rejects_invalid_key_vault_uri" {
+  command = plan
+
+  variables {
+    user_assigned_identity_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-test"
+    private_registries = {
+      ghcr = {
+        server                       = "ghcr.io"
+        username                     = "github-actions"
+        password_key_vault_secret_id = "https://example.com/secrets/ghcr-pat"
+      }
+    }
+  }
+
+  expect_failures = [
+    var.private_registries,
+  ]
+}
+
+run "private_registry_rejects_acr_server_collision" {
+  command = plan
+
+  variables {
+    acr_registry              = "GHCR.IO"
+    user_assigned_identity_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-test"
+    private_registries = {
+      ghcr = {
+        server                       = "ghcr.io"
+        username                     = "github-actions"
+        password_key_vault_secret_id = "https://kv-test.vault.azure.net/secrets/ghcr-pat"
+      }
+    }
+  }
+
+  expect_failures = [
+    azurerm_container_app.this,
+  ]
+}
+
+run "private_registry_rejects_environment_secret_name_collision" {
+  command = plan
+
+  variables {
+    user_assigned_identity_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id-test"
+    private_registries = {
+      ghcr = {
+        server                       = "ghcr.io"
+        username                     = "github-actions"
+        password_key_vault_secret_id = "https://kv-test.vault.azure.net/secrets/ghcr-pat"
+      }
+    }
+    containers = [{
+      image = "nginx:latest"
+      environment_variables = [{
+        name  = "REGISTRY_GHCR"
+        value = "https://kv-test.vault.azure.net/secrets/other-secret"
+      }]
+      liveness_probe = {
+        path = "/"
+      }
+    }]
+  }
+
+  expect_failures = [
+    azurerm_container_app.this,
   ]
 }
 

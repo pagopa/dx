@@ -74,8 +74,13 @@ variable "deployment_strategy" {
 
 variable "container_port" {
   type        = number
-  description = "The port on which the container app will listen for incoming traffic."
-  default     = 8080
+  description = "The port on which the container app will listen for incoming traffic. The default bootstrap image requires port 80, which can be omitted. With an explicit primary image, the port defaults to 8080."
+  default     = null
+
+  validation {
+    condition     = !local.use_bootstrap_image || var.container_port == null || var.container_port == 80
+    error_message = "When containers[0].image is omitted, container_port must be 80 or omitted. Specify a primary image to use a different port."
+  }
 }
 
 variable "allow_access_from_environment_only" {
@@ -160,7 +165,7 @@ variable "authentication" {
 
 variable "containers" {
   type = list(object({
-    image = string
+    image = optional(string)
     name  = optional(string, "")
     environment_variables = optional(list(object({
       name  = string
@@ -210,10 +215,16 @@ variable "containers" {
   description = <<-EOT
   List of containers and related settings to be deployed in the same Container App.
   The second and subsequent containers in the list will be deployed as sidecars.
-  Each container must specify an image, and can optionally specify a name (if not provided, a name will be generated from the image name), ordered environment variables, and liveness, readiness and startup probes. Environment variable values that are Azure Key Vault secret URIs, with an optional secret version, are configured as Container App secret references. The generated secret name is the environment variable name lowercased with underscores replaced by hyphens. The Container App identity must be authorized to read the referenced Key Vault secrets.
+  The first container defaults to mcr.microsoft.com/k8se/quickstart:latest when its image is omitted. Sidecars must specify an image.
+  Each container can optionally specify a name (if not provided, a name will be generated from the image name), ordered environment variables, and readiness and startup probes. A liveness probe is required. Environment variable values that are Azure Key Vault secret URIs, with an optional secret version, are configured as Container App secret references. The generated secret name is the environment variable name lowercased with underscores replaced by hyphens. The Container App identity must be authorized to read the referenced Key Vault secrets.
   Probes are used by Azure to determine container health status and to automatically restart it if necessary.
   For more details on probe configuration, refer to https://learn.microsoft.com/en-us/azure/container-apps/containers#probes.
   EOT
+
+  validation {
+    condition     = alltrue([for index, container in var.containers : index == 0 || container.image != null])
+    error_message = "Each sidecar in containers must specify an image."
+  }
 
   validation {
     condition = alltrue([
@@ -259,6 +270,37 @@ variable "acr_registry" {
   type        = string
   default     = null
   description = "Indicates the Azure Container Registry to pull images from. Use this variable only if the registry service is an Azure Container Registry. Value must match the registry specified in the image name."
+}
+
+variable "private_registries" {
+  type = map(object({
+    server                       = string
+    username                     = string
+    password_key_vault_secret_id = string
+  }))
+
+  default     = {}
+  nullable    = false
+  description = "Private container registries authenticated with a username and a versionless Azure Key Vault secret URI. A user-assigned managed identity is required."
+
+  validation {
+    condition = alltrue([
+      for name, registry in var.private_registries :
+      length(name) <= 244 &&
+      can(regex("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$", name)) &&
+      can(regex("^[a-z0-9.-]+(:[0-9]+)?$", registry.server)) &&
+      trimspace(registry.username) != "" &&
+      can(regex("^https://[a-z0-9-]+\\.vault\\.azure\\.net/secrets/[a-zA-Z0-9-]+$", registry.password_key_vault_secret_id))
+    ])
+    error_message = "Each private registry must have a lowercase alphanumeric/hyphen key, a hostname server without a scheme or path, a non-empty username, and a versionless Azure Key Vault secret URI."
+  }
+
+  validation {
+    condition = length(distinct([
+      for registry in values(var.private_registries) : registry.server
+    ])) == length(var.private_registries)
+    error_message = "Each private registry server must be unique."
+  }
 }
 
 variable "autoscaler" {
