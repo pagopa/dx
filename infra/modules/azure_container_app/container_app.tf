@@ -13,7 +13,7 @@ resource "azurerm_container_app" "this" {
   ingress {
     allow_insecure_connections = false
     external_enabled           = !var.allow_access_from_environment_only
-    target_port                = var.container_port
+    target_port                = local.container_port
     traffic_weight {
       percentage      = 100
       latest_revision = true
@@ -115,10 +115,10 @@ resource "azurerm_container_app" "this" {
     }
 
     dynamic "container" {
-      for_each = var.containers
+      for_each = local.containers
       content {
         # get the name from the image if not set according to formats: registry.name/org/name:sha-value - nginix:latest
-        name   = container.value.name == "" ? split(":", split("/", container.value.image)[length(split("/", container.value.image)) - 1])[0] : container.value.name
+        name   = container.value.name == "" && container.value.image != null ? split(":", split("/", container.value.image)[length(split("/", container.value.image)) - 1])[0] : container.value.name
         image  = container.value.image
         cpu    = local.cpu_size
         memory = local.memory_size
@@ -143,7 +143,7 @@ resource "azurerm_container_app" "this" {
           for_each = container.value.liveness_probe == null ? [] : [container.value.liveness_probe]
 
           content {
-            port                    = var.container_port
+            port                    = local.container_port
             transport               = liveness_probe.value.transport
             failure_count_threshold = liveness_probe.value.failure_count_threshold
             initial_delay           = liveness_probe.value.initial_delay
@@ -166,7 +166,7 @@ resource "azurerm_container_app" "this" {
           for_each = container.value.readiness_probe == null ? [] : [container.value.readiness_probe]
 
           content {
-            port                    = var.container_port
+            port                    = local.container_port
             transport               = readiness_probe.value.transport
             failure_count_threshold = readiness_probe.value.failure_count_threshold
             interval_seconds        = readiness_probe.value.interval_seconds
@@ -190,7 +190,7 @@ resource "azurerm_container_app" "this" {
           for_each = container.value.startup_probe == null ? [] : [container.value.startup_probe]
 
           content {
-            port                    = var.container_port
+            port                    = local.container_port
             transport               = startup_probe.value.transport
             failure_count_threshold = startup_probe.value.failure_count_threshold
             interval_seconds        = startup_probe.value.interval_seconds

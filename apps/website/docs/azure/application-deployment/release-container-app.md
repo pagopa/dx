@@ -144,10 +144,17 @@ For GHCR:
 - Keep the PAT out of Terraform inputs/state, GitHub Actions secrets, and
   `revision copy` arguments.
 
-The workflow needs an active revision. Before the initial Terraform apply,
-[publish the private image in a standalone build or start with a compatible public image](https://github.com/pagopa/dx/blob/main/infra/modules/azure_container_app/README.md#initial-provisioning).
-If starting with a public image, apply the private registry configuration
-before deploying the private image.
+The workflow needs an active revision. For the first Terraform apply, choose
+one of [two bootstrap paths](https://github.com/pagopa/dx/blob/main/infra/modules/azure_container_app/README.md#initial-provisioning)
+based on the image for that revision: publish the private image first with a
+standalone build, or omit `containers[0].image` to start with the public Azure
+Quickstart image (HTTP on port `80` at `/`). You can also supply a compatible
+public bootstrap image explicitly.
+With a public image, apply the private registry configuration before the
+workflow builds and deploys the private image. Do not expose a public
+bootstrap revision to production users. The public image must work with the
+private image's port and health probes, since `revision copy` preserves those
+settings.
 
 The reusable workflow's build job publishes to GHCR using the caller repository's
 `GITHUB_TOKEN` with `packages: write`. For an existing package, if the caller

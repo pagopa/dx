@@ -78,6 +78,14 @@ run "container_app_default_configuration" {
   }
 
   assert {
+    condition = (
+      azurerm_container_app.this.template[0].container[0].image == "nginx:latest" &&
+      azurerm_container_app.this.ingress[0].target_port == 8080
+    )
+    error_message = "An explicit primary image must retain the existing default port"
+  }
+
+  assert {
     condition     = azurerm_container_app.this.template[0].termination_grace_period_seconds == 30
     error_message = "Termination grace period must be 30 seconds"
   }
@@ -85,6 +93,35 @@ run "container_app_default_configuration" {
   assert {
     condition     = azurerm_container_app.this.revision_mode == "Multiple"
     error_message = "Default revision mode must be Multiple"
+  }
+}
+
+run "container_app_bootstraps_without_primary_image" {
+  command = plan
+
+  variables {
+    containers = [{
+      name = "app"
+      liveness_probe = {
+        path = "/"
+      }
+    }]
+  }
+
+  assert {
+    condition = (
+      azurerm_container_app.this.template[0].container[0].name == "app" &&
+      azurerm_container_app.this.template[0].container[0].image == "mcr.microsoft.com/k8se/quickstart:latest"
+    )
+    error_message = "The primary container must use the bootstrap image without changing its configured name"
+  }
+
+  assert {
+    condition = (
+      azurerm_container_app.this.ingress[0].target_port == 80 &&
+      azurerm_container_app.this.template[0].container[0].liveness_probe[0].port == 80
+    )
+    error_message = "Ingress and probes must use the bootstrap image's HTTP port by default"
   }
 }
 

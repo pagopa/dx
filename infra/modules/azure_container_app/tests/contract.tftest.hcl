@@ -38,6 +38,47 @@ mock_provider "azapi" {}
 mock_provider "dx" {}
 mock_provider "time" {}
 
+run "bootstrap_image_rejects_incompatible_port" {
+  command = plan
+
+  variables {
+    container_port = 8080
+    containers     = [{ name = "app", liveness_probe = { path = "/" } }]
+  }
+
+  expect_failures = [var.container_port]
+}
+
+run "bootstrap_image_accepts_explicit_port_80" {
+  command = plan
+
+  variables {
+    container_port = 80
+    containers     = [{ name = "app", liveness_probe = { path = "/" } }]
+  }
+}
+
+run "explicit_image_accepts_custom_port" {
+  command = plan
+
+  variables {
+    container_port = 3000
+  }
+}
+
+run "sidecar_requires_an_image" {
+  command = plan
+
+  variables {
+    containers = [
+      { name = "app", liveness_probe = { path = "/" } },
+      { name = "sidecar", liveness_probe = { path = "/" } },
+    ]
+  }
+
+  expect_failures = [var.containers]
+}
+
 # --- use_case validation ---
 
 run "invalid_use_case" {
