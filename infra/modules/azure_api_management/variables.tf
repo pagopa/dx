@@ -137,6 +137,11 @@ variable "hostname_configuration" {
   type = object({
     proxy = optional(object({
       use_resource_name_as_default = optional(bool, false)
+      custom_hostnames = optional(list(object({
+        host_name                = string
+        key_vault_certificate_id = string
+        default_ssl_binding      = optional(bool, false)
+      })), [])
     }), {})
     management = optional(list(object({
       host_name                = string
@@ -156,7 +161,19 @@ variable "hostname_configuration" {
     })), [])
   })
   default     = {}
-  description = "Custom domain configurations. The proxy hostname is managed by the module; only whether the resource-name hostname is the default can be configured. Key Vault certificate IDs may include a version; the module strips it internally."
+  description = <<-EOT
+  Custom domain configurations.
+  The module automatically adds the resource-name proxy hostname alongside any custom proxy hostnames.
+  The module strips versions from KeyVault certificate IDs.
+  EOT
+
+  validation {
+    condition = length([
+      for hostname in var.hostname_configuration.proxy.custom_hostnames : hostname
+      if hostname.default_ssl_binding
+    ]) <= (var.hostname_configuration.proxy.use_resource_name_as_default ? 0 : 1)
+    error_message = "At most one proxy hostname can be the default SSL binding, including the resource-name hostname."
+  }
 }
 
 variable "application_insights" {

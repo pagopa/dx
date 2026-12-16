@@ -28,6 +28,26 @@ variables {
 
 mock_provider "azurerm" {}
 mock_provider "dx" {}
+
+run "azure_api_management_rejects_conflicting_proxy_defaults" {
+  command = plan
+
+  variables {
+    hostname_configuration = {
+      proxy = {
+        use_resource_name_as_default = true
+        custom_hostnames = [{
+          host_name                = "api-internal.example.com"
+          key_vault_certificate_id = "https://kv-test.vault.azure.net/secrets/cert-internal"
+          default_ssl_binding      = true
+        }]
+      }
+    }
+  }
+
+  expect_failures = [var.hostname_configuration]
+}
+
 override_data {
   target = data.azurerm_application_insights.this
   values = {
