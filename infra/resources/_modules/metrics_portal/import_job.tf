@@ -58,9 +58,12 @@ resource "azurerm_container_app_job" "import" {
 
   workload_profile_name = "Consumption"
 
-  # Use the job's own system-assigned identity for Key Vault access.
+  # Reuse the dedicated user-assigned identity for Key Vault access.
   identity {
-    type = "SystemAssigned"
+    type = "UserAssigned"
+    identity_ids = [
+      azurerm_user_assigned_identity.this.id
+    ]
   }
 
   schedule_trigger_config {
@@ -70,29 +73,29 @@ resource "azurerm_container_app_job" "import" {
     replica_completion_count = 1
   }
 
-  # Key Vault references — the job reads secrets at runtime via its system-assigned identity.
+  # Key Vault references — the job reads secrets at runtime via the user-assigned identity.
   secret {
     name                = "database-url"
     key_vault_secret_id = azurerm_key_vault_secret.database_url.versionless_id
-    identity            = "System"
+    identity            = azurerm_user_assigned_identity.this.id
   }
 
   secret {
     name                = "github-app-id"
     key_vault_secret_id = azurerm_key_vault_secret.github_app_id.versionless_id
-    identity            = "System"
+    identity            = azurerm_user_assigned_identity.this.id
   }
 
   secret {
     name                = "github-app-installation-id"
     key_vault_secret_id = azurerm_key_vault_secret.github_app_installation_id.versionless_id
-    identity            = "System"
+    identity            = azurerm_user_assigned_identity.this.id
   }
 
   secret {
     name                = "github-app-private-key"
     key_vault_secret_id = azurerm_key_vault_secret.github_app_private_key.versionless_id
-    identity            = "System"
+    identity            = azurerm_user_assigned_identity.this.id
   }
 
   template {
@@ -142,4 +145,6 @@ resource "azurerm_container_app_job" "import" {
   }
 
   tags = var.tags
+
+  depends_on = [module.container_app_key_vault_roles]
 }
