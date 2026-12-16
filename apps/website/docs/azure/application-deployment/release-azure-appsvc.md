@@ -161,10 +161,12 @@ jobs:
 
 #### Migration Guide
 
+Configure required reviewers on the GitHub environment `${environment}-cd`
+(for example, `app-prod-cd`) to require the approvals described below.
+
 ##### From `web_app_deploy.yaml` and `function_app_deploy.yaml`
 
-1. Change the workflow reference to
-   `release-azure-appsvc-v1.yaml`.
+1. Change the workflow reference to `release-azure-appsvc-v1.yaml`.
 2. For Function Apps, rename `function_app_name` to `web_app_name`. Azure uses
    “web app” for both App Service and Function App resources.
 3. Remove `use_staging_slot` and the legacy
@@ -172,10 +174,11 @@ jobs:
    workflow detects whether a staging slot exists and no longer supports
    automatic approval.
 
-Configure required reviewers on `${environment}-cd`. When a staging slot
-exists, the workflow pauses for approval before deploying to staging and again
-before swapping to production. Without a staging slot, it pauses once before
-deploying directly to production.
+When a `staging` slot exists, the workflow pauses for approval before deploying
+to staging and again before swapping to production. Without a `staging` slot,
+it pauses once before deploying directly to production. If your old caller set
+`use_staging_slot: false` despite having a `staging` slot, migrating to v1
+changes the deployment path: v1 uses the slot whenever it exists.
 
 The migrated workflow call should look like this:
 
@@ -188,4 +191,33 @@ deploy_app:
     environment: "app-prod"
     resource_group_name: "my-resource-group"
     web_app_name: "my-app-func-01"
+```
+
+##### Keeping `web_app_deploy.yaml`
+
+You can keep the existing workflow reference and `use_staging_slot` setting.
+Remove `auto_deploy_to_staging` from `with` if present. The workflow still
+accepts it for compatibility, but it no longer has any effect.
+
+Previously, with staging enabled, the workflow deployed and swapped in one
+job after a single approval. Setting `auto_deploy_to_staging: true` instead
+auto-approved the staging job and left the swap for manual approval. Now
+`use_staging_slot` determines the job layout:
+
+- `true` (default): `deploy_staging` deploys to the `staging` slot after
+  approval. Then `deploy_prod` waits for a separate approval before swapping
+  staging into production.
+- `false`: `deploy_prod` waits for one approval and deploys directly to
+  production. It skips both staging and the swap.
+
+```yaml
+deploy_app:
+  uses: pagopa/dx/.github/workflows/web_app_deploy.yaml@main
+  name: Deploy My App
+  with:
+    workspace_name: "my-app"
+    environment: "app-prod"
+    resource_group_name: "my-resource-group"
+    web_app_name: "my-app-web-01"
+    use_staging_slot: true
 ```
