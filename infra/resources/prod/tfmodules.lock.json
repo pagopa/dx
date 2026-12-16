@@ -24,10 +24,6 @@
     "metrics_portal.container_app": {
       "hash": "2036352e9e99a806c165b431e3f9fc3669ffc067cca2abf112a7343c7939c38a",
       "source": "https://registry.terraform.io/modules/pagopa-dx/azure-container-app/azurerm/9.1.1"
-    },
-    "metrics_portal.import_job_key_vault_roles": {
-      "hash": "c8d6298ea600da874b3702de2069e390491fac3fbc5e75e758feb0271cfa8fad",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-role-assignments/azurerm/5.0.1"
     }
   }
 }
