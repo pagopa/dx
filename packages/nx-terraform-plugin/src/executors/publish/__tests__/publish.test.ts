@@ -60,6 +60,7 @@ beforeEach(() => {
   vi.stubEnv("GH_APP_CLIENT_ID", "Iv23.client-id");
   vi.stubEnv("GH_APP_KEY", "private-key\\nsecond-line");
   vi.stubEnv("GH_TOKEN", "legacy-token");
+  vi.stubEnv("NX_TERRAFORM_GITHUB_TOKEN", undefined);
 });
 
 describe("Publish Executor", () => {
@@ -112,6 +113,36 @@ describe("Publish Executor", () => {
 });
 
 describe("Publish Executor authentication", () => {
+  it.each([
+    [true, "terraform-token"],
+    [false, "legacy-token"],
+  ])(
+    "selects the correct token in a mixed release (App: %s)",
+    async (useGitHubAppAuthentication, githubToken) => {
+      vi.stubEnv("NX_TERRAFORM_GITHUB_TOKEN", "terraform-token");
+      const options = {
+        description: "Terraform module description",
+        githubOwner: "pagopa-dx",
+        projectRoot: "infra/modules/azure_core_infra",
+        provider: "azurerm",
+        version: "1.2.3",
+        workspaceRoot: "/repo",
+      };
+
+      const output = await executor(
+        { ...options, useGitHubAppAuthentication },
+        baseContext,
+      );
+
+      expect(output.success).toBe(true);
+      expect(publisherMocks.publishToGithub).toHaveBeenCalledWith({
+        ...options,
+        githubToken,
+        useGitHubAppAuthentication: false,
+      });
+    },
+  );
+
   it("fails when GitHub App credentials are missing", async () => {
     vi.stubEnv("GH_APP_CLIENT_ID", "");
     vi.stubEnv("GH_APP_KEY", "");

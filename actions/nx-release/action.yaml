@@ -8,6 +8,12 @@ inputs:
   app-slug:
     description: "GitHub App slug associated with github-token"
     required: true
+  app-client-id:
+    description: "GitHub App client ID for Terraform releases"
+    required: false
+  app-private-key:
+    description: "GitHub App private key for the Terraform publish token"
+    required: false
   base-branch:
     description: "Base branch where release flow runs"
     required: false
@@ -171,13 +177,12 @@ runs:
       with:
         token: ${{ github.token }}
 
-    - name: Publish with Nx release
+    - name: Select and build release projects
       if: steps.release-mode.outputs.mode == 'publish' || steps.release-mode.outputs.mode == 'publish-all'
       id: publish
       shell: bash
       env:
-        NPM_CONFIG_PROVENANCE: true
-        # GitHub App token authenticates gh/Octokit for PR and release operations.
+        USE_APP: ${{ inputs.app-client-id != '' }}
         GH_TOKEN: ${{ inputs.github-token }}
         ACTION_PATH: ${{ github.action_path }}
         BASE_BRANCH: ${{ inputs.base-branch }}
@@ -217,9 +222,44 @@ runs:
         if [[ -n "${BUILD_PROJECTS:-}" ]]; then
           npx nx run-many --target=build --projects="$BUILD_PROJECTS"
         fi
-        npx nx release publish --projects="$PUBLISHER_PROJECTS"
+        echo "projects=$PUBLISHER_PROJECTS" >> "$GITHUB_OUTPUT"
+        if [[ "$USE_APP" == "true" ]]; then
+          npx nx graph --file=stdout | jq -r --arg projects "$PUBLISHER_PROJECTS" \
+            -f "$ACTION_PATH/scripts/terraform-repositories.jq" >> "$GITHUB_OUTPUT"
+        fi
 
         echo "published=true" >> "$GITHUB_OUTPUT"
+
+    - name: Generate Terraform publish token
+      id: terraform-token
+      if: steps.publish.outputs.repositories != ''
+      uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+      with:
+        client-id: ${{ inputs.app-client-id }}
+        private-key: ${{ inputs.app-private-key }}
+        owner: ${{ steps.publish.outputs.owner }}
+        repositories: ${{ steps.publish.outputs.repositories }}
+        permission-contents: write
+
+    - name: Explain Terraform token failure
+      if: failure() && steps.terraform-token.outcome == 'failure'
+      shell: bash
+      env:
+        OWNER: ${{ steps.publish.outputs.owner }}
+        REPOS: ${{ steps.publish.outputs.repositories }}
+      run: echo "::error::Check that these repositories exist under $OWNER and grant the App Contents write access to them - $REPOS"
+
+    - name: Publish with Nx release
+      if: steps.publish.outputs.projects != ''
+      shell: bash
+      env:
+        NPM_CONFIG_PROVENANCE: true
+        GH_TOKEN: ${{ inputs.github-token }}
+        NX_TERRAFORM_GITHUB_TOKEN: ${{ steps.terraform-token.outputs.token }}
+        PUBLISHER_PROJECTS: ${{ steps.publish.outputs.projects }}
+      run: |
+        if [[ -z "$NX_TERRAFORM_GITHUB_TOKEN" ]]; then unset NX_TERRAFORM_GITHUB_TOKEN; fi
+        npx nx release publish --projects="$PUBLISHER_PROJECTS"
 
     - name: Sync Git Tags and GitHub Releases
       if: steps.publish.outputs.published == 'true'

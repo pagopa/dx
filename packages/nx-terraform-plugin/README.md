@@ -124,7 +124,8 @@ for any other package.
 The publish executor pushes the module to its GitHub repository and tags the
 release. It authenticates with `GH_TOKEN` or `GITHUB_TOKEN`. When
 `publish.github.owner` is set in `nx.json`, it instead generates an
-installation token from `GH_APP_CLIENT_ID` and `GH_APP_KEY`.
+installation token from `GH_APP_CLIENT_ID` and `GH_APP_KEY`, unless a
+pre-generated token is provided in `NX_TERRAFORM_GITHUB_TOKEN`.
 
 ## Target name prefix
 

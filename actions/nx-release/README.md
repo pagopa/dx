@@ -71,11 +71,13 @@ This action automates the Nx release flow in three phases:
 
 ## Inputs
 
-| Input          | Description                                    | Default | Required |
-| -------------- | ---------------------------------------------- | ------- | -------- |
-| `github-token` | Pre-generated GitHub App installation token    |         | true     |
-| `app-slug`     | GitHub App slug associated with `github-token` |         | true     |
-| `base-branch`  | Base branch where release flow runs            | `main`  | false    |
+| Input             | Description                                    | Default | Required |
+| ----------------- | ---------------------------------------------- | ------- | -------- |
+| `github-token`    | Pre-generated GitHub App installation token    |         | true     |
+| `app-slug`        | GitHub App slug associated with `github-token` |         | true     |
+| `base-branch`     | Base branch where release flow runs            | `main`  | false    |
+| `app-client-id`   | GitHub App client ID for Terraform releases    |         | false    |
+| `app-private-key` | App key for the Terraform publish token        |         | false    |
 
 ## Outputs
 
@@ -87,6 +89,7 @@ This action automates the Nx release flow in three phases:
 ## Prerequisites
 
 - Repository configured with `nx.json` (Nx monorepo)
+- For Terraform releases with a GitHub App, create the module repository and grant the App access before the first release. `release-v2` supplies both App inputs and requests `contents:write` only for repositories selected by Nx.
 - `gh` CLI available in the runner
 - A pre-generated GitHub App token plus app slug, with `contents:write` and `pull-requests:write` permissions on the repository
 - npm packages require [OIDC Trusted Publishing](https://docs.npmjs.com/generating-provenance-statements) configured to enable provenance signing (`id-token: write` permission must be granted)
