@@ -40,10 +40,6 @@ on:
         type: string
         required: false
         description: Released image version or Nx project release tag. Skips image build when set.
-      project_name:
-        type: string
-        required: false
-        description: Nx project whose docker:push target defines the ACR image. Omit to use the standard GHCR build.
       container_app:
         type: string
         required: true
@@ -74,7 +70,7 @@ env:
 jobs:
   build:
     name: Build Docker Image
-    if: ${{ inputs.project_name == '' && inputs.docker_image_tag == '' }}
+    if: ${{ inputs.docker_image_tag == '' }}
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -107,15 +103,11 @@ jobs:
     name: Deploy Container App Revision
     runs-on: ubuntu-26.04
     needs: build
-    if: >-
-      ${{ always() && (needs.build.result == 'success' || needs.build.result == 'skipped') &&
-          (inputs.project_name == '' || inputs.docker_image_tag != '' ||
-           (!startsWith(github.event_name, 'pull_request') && github.event_name != 'merge_group')) }}
+    if: ${{ always() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
     environment: ${{ inputs.environment }}-cd
     permissions:
       contents: read
       id-token: write
-      packages: read
     outputs:
       current_revision_name: ${{ steps.get_current_revision.outputs.current_revision_name }}
       new_revision_name: ${{ steps.create_new_revision.outputs.new_revision_name }}
@@ -131,14 +123,14 @@ jobs:
 
     steps:
       - name: Checkout
-        if: ${{ inputs.project_name != '' || inputs.docker_image_tag == '' }}
+        if: ${{ inputs.docker_image_tag == '' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       - name: Get Short SHA of Latest Commit
         id: get_commit_sha
-        if: ${{ inputs.project_name == '' && inputs.docker_image_tag == '' }}
+        if: ${{ inputs.docker_image_tag == '' }}
         env:
           GIT_SHA: ${{ github.sha }}
         run: |
@@ -149,104 +141,25 @@ jobs:
           echo "::notice::Latest commit: $sha"
           echo "short_sha=$sha" >> $GITHUB_OUTPUT
 
-      - name: Set Up Nx Toolchain
-        if: ${{ inputs.project_name != '' }}
-        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
-        with:
-          install_args: "node pnpm jq"
-          minimum_release_age: 7d
-
-      - name: Set Up Nx Workspace
-        if: ${{ inputs.project_name != '' }}
-        uses: pagopa/dx/actions/setup-nx-workspace@main
-
-      - name: Resolve Nx ACR Repository
-        id: acr
-        if: ${{ inputs.project_name != '' }}
-        env:
-          PROJECT_NAME: ${{ inputs.project_name }}
-        run: |
-          set -euo pipefail
-
-          if [[ ! "$PROJECT_NAME" =~ ^@?[a-zA-Z0-9_][a-zA-Z0-9_./-]*$ ]]; then
-            echo "::error::project_name must be an Nx project name."
-            exit 1
-          fi
-          repository="$(pnpm nx show project "$PROJECT_NAME" --json |
-            jq -r '.targets["docker:push"] | select(.executor == "@pagopa/nx-docker:push") | .options.imageName // empty')"
-          if [[ ! "$repository" =~ ^[a-z0-9]+(-[a-z0-9]+)?\.azurecr\.io/[a-z0-9]+(([._]|__|-+|/)[a-z0-9]+)*$ ]]; then
-            echo "::error::Configure the project's @pagopa/nx-docker docker:push target with an untagged ACR image name."
-            exit 1
-          fi
-          printf 'repository=%s\nregistry=%s\n' "$repository" "${repository%%/*}" >> "$GITHUB_OUTPUT"
-
-      - name: Cloud Login for ACR Build
-        if: ${{ inputs.project_name != '' && inputs.docker_image_tag == '' }}
-        uses: pagopa/dx/actions/csp-login@main
-
-      - name: Set Up QEMU for Nx Docker
-        if: ${{ inputs.project_name != '' && inputs.docker_image_tag == '' }}
-        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
-
-      - name: Set Up Buildx for Nx Docker
-        if: ${{ inputs.project_name != '' && inputs.docker_image_tag == '' }}
-        uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4.2.0
-
-      - name: Publish Nx Image to ACR
-        id: acr_push
-        if: ${{ inputs.project_name != '' && inputs.docker_image_tag == '' }}
-        env:
-          PROJECT_NAME: ${{ inputs.project_name }}
-          ACR_LOGIN_SERVER: ${{ steps.acr.outputs.registry }}
-        run: |
-          set -euo pipefail
-
-          # Exchange the Azure CLI token at the exact login server without an ARM registry lookup.
-          token="$(az account get-access-token --resource https://containerregistry.azure.net \
-            --query accessToken --output tsv --only-show-errors)"
-          refresh_token="$(printf '%s' "$token" | curl --disable --proto '=https' --max-time 30 --fail --silent --show-error \
-            --data-urlencode 'grant_type=access_token' --data-urlencode "service=$ACR_LOGIN_SERVER" \
-            --data-urlencode "tenant=$ARM_TENANT_ID" --data-urlencode 'access_token@-' \
-            "https://$ACR_LOGIN_SERVER/oauth2/exchange" | jq -er '.refresh_token | strings | select(length > 0)')"
-          printf '%s' "$refresh_token" | docker login "$ACR_LOGIN_SERVER" \
-            --username 00000000-0000-0000-0000-000000000000 --password-stdin
-          metadata_file="$(mktemp "$RUNNER_TEMP/acr-build.XXXXXXXX")"
-          trap 'rm -f -- "$metadata_file"' EXIT
-          pnpm nx run "$PROJECT_NAME:docker:push" --metadataFile="$metadata_file"
-          if ! digest="$(jq -er '."containerimage.digest" | strings' "$metadata_file")" ||
-            [[ ! "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
-            echo "::error::The ACR build did not return an image digest."
-            exit 1
-          fi
-          printf 'digest=%s\n' "$digest" >> "$GITHUB_OUTPUT"
-
       - name: Resolve Deployment Image
         id: image
         env:
-          ACR_REPOSITORY: ${{ steps.acr.outputs.repository }}
-          ACR_DIGEST: ${{ steps.acr_push.outputs.digest }}
           RELEASE_TAG: ${{ inputs.docker_image_tag }}
           SHORT_SHA: ${{ steps.get_commit_sha.outputs.short_sha }}
         run: |
           set -euo pipefail
 
-          repository="${ACR_REPOSITORY:-ghcr.io/$IMAGE_NAME}"
           if [[ -n "$RELEASE_TAG" ]]; then
-            image_ref="$repository:${RELEASE_TAG##*@}"
-          elif [[ -n "$ACR_REPOSITORY" ]]; then
-            image_ref="$repository@$ACR_DIGEST"
+            image_tag="${RELEASE_TAG##*@}"
           else
-            image_ref="$repository:sha-$SHORT_SHA"
+            image_tag="sha-$SHORT_SHA"
           fi
 
-          if [[ "$image_ref" == *$'\n'* || "$image_ref" == *$'\r'* ]]; then
-            echo "::error::The deployment image reference must be a single line."
-            exit 1
-          fi
+          image_ref="ghcr.io/$IMAGE_NAME:$image_tag"
           echo "::notice::Deploying image: $image_ref"
-          echo "image_ref=$image_ref" >> "$GITHUB_OUTPUT"
+          echo "image_ref=$image_ref" >> $GITHUB_OUTPUT
 
-      - name: Cloud Login for Deployment
+      - name: Cloud Login
         uses: pagopa/dx/actions/csp-login@main
 
       - name: Configure AZ CLI

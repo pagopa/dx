@@ -101,6 +101,36 @@ When running inside a GitHub Actions job, `docker:build`, `docker:push` and
 `nx-release-publish` also report pushed image tags — or build/push failures — to
 the job summary (`GITHUB_STEP_SUMMARY`).
 
+## Publish and deploy private images from Azure Container Registry
+
+Use [`release-v2.yaml`](../pipelines/nx-release.md) to publish the versioned image
+with Nx Release and [`deploy-v1.yaml`](../azure/application-deployment/deploy-container-image.md)
+to deploy it. Neither workflow needs a registry input: it reads the registry
+and repository from the project's resolved `docker:push` target.
+
+Set `nx.docker.registry` in `package.json` (or `metadata.docker.registry` in
+`project.json`) to the exact Azure public-cloud login server, including any DNS
+hash, for example `myregistry-abc123.azurecr.io`. Set a distinct
+`nx.release.docker.repositoryName` for each application (for example
+`payments/api`). For Docker-only `project.json` projects, set
+`metadata.docker.repositoryName` instead. Keep the same repository for
+`docker:push` and Nx Release.
+
+Use a registry with standard Azure RBAC and re-apply DX core infrastructure in
+each subscription to update the `DX App CD Resource Groups` role. App CD
+inherits `AcrPush` (including pull) across its assigned resource groups,
+including any `additional_resource_group_ids`. Separate image repositories
+do not isolate registry permissions.
+
+The publishing environment (for example `app-prod-cd`) needs the
+`ARM_CLIENT_ID`, `ARM_TENANT_ID`, and `ARM_SUBSCRIPTION_ID` environment secrets
+for App CD OIDC. The workflow logs in to ACR only when a selected Docker
+publisher targets it. GHCR-only releases do not need those secrets. The shipped
+release workflow runs on a GitHub-hosted runner, so the authenticated public
+ACR endpoint must be reachable from it. For private-endpoint-only registries,
+run the publishing action in a caller-managed workflow on a self-hosted runner
+with network access to ACR.
+
 ## Image name and per-project overrides
 
 By default the image name is `{registry}/{imageNamePrefix}/{image-slug}`, where
