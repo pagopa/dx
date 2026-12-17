@@ -216,14 +216,15 @@ missing or incomplete.
 
 ## Secrets
 
-| Secret                                                  | Description                                                                                              | Required |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------- |
-| `github-token`                                          | GitHub token with `contents:write` and `pull-requests:write` permissions                                 | Yes      |
-| `ARM_CLIENT_ID`, `ARM_TENANT_ID`, `ARM_SUBSCRIPTION_ID` | App CD OIDC identity, used only to log in to Azure Container Registry when a Docker publisher targets it | No       |
+| Secret                                                  | Description                                                                       | Required |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------- | -------- |
+| `github-token`                                          | GitHub token with `contents:write` and `pull-requests:write` permissions          | Yes      |
+| `ARM_CLIENT_ID`, `ARM_TENANT_ID`, `ARM_SUBSCRIPTION_ID` | App CD OIDC identity, used only to get a temporary Azure Container Registry token | No       |
 
-When a `@pagopa/nx-docker` publisher targets Azure Container Registry, the
-workflow logs in to Azure and ACR before publishing and logs out afterwards. The
-plugin still builds and pushes the image. See
+When `ARM_CLIENT_ID` is set, the workflow signs in to Azure, gets an access
+token for Azure Container Registry, and signs out before publishing. Nx Release
+receives only that token in `ACR_ACCESS_TOKEN`; `@pagopa/nx-docker` uses it to
+log Docker in to ACR, push, and log out. See
 [Publish and deploy private images from Azure Container Registry](../containers/nx-docker-release.md#publish-and-deploy-private-images-from-azure-container-registry).
 
 ## Required Permissions

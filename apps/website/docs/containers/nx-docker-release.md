@@ -122,13 +122,21 @@ inherits `AcrPush` (including pull) across its assigned resource groups,
 including any `additional_resource_group_ids`. Separate image repositories
 do not isolate registry permissions.
 
-`@pagopa/nx-docker` still builds and pushes the image; `release-v2.yaml` only
-authenticates Docker to ACR before Nx Release publishes. It signs in only when
-a Docker publisher in the workspace targets an `*.azurecr.io` registry, so
-GHCR-only releases need no Azure secrets. Otherwise, the publishing environment
-(for example `app-prod-cd`) needs the `ARM_CLIENT_ID`, `ARM_TENANT_ID`, and
-`ARM_SUBSCRIPTION_ID` environment secrets for App CD OIDC, and the caller must
-pass them by name or with `secrets: inherit`. The shipped release workflow runs
+For ACR, the publishing environment (for example `app-prod-cd`) needs the
+`ARM_CLIENT_ID`, `ARM_TENANT_ID`, and `ARM_SUBSCRIPTION_ID` environment secrets
+for App CD OIDC, and the caller must pass them by name or with
+`secrets: inherit`. GHCR-only releases need no Azure secrets. When
+`ARM_CLIENT_ID` is set, `release-v2.yaml` signs in to Azure, gets an Entra
+token for the `https://containerregistry.azure.net` audience, and signs out of
+Azure CLI. It passes only that token to Nx Release as `ACR_ACCESS_TOKEN`, with
+`ARM_TENANT_ID`. `@pagopa/nx-docker` exchanges the token, logs Docker in to the
+project's registry, pushes, and logs out.
+
+This keeps the Azure CLI session out of Nx, but has limits. Every Nx task and
+plugin in the publish step can read the token. It stays valid for about an
+hour and grants push to every registry where App CD has `AcrPush`. The job
+also keeps `id-token: write`, so code in the job can still request a new GitHub
+OIDC token. The shipped release workflow runs
 on a GitHub-hosted runner, so the authenticated public ACR endpoint must be
 reachable from it. For private-endpoint-only registries, run Nx Release in a
 caller-managed workflow on a self-hosted runner with network access to ACR.

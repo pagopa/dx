@@ -181,18 +181,23 @@ jobs:
       - name: Setup Node.js
         uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
         with:
-          install_args: "python uv azure-cli jq"
+          install_args: "python uv azure-cli"
           minimum_release_age: 7d
 
       - name: Cloud Login
         uses: pagopa/dx/actions/csp-login@main
 
-      - name: Verify ACR image and resolve digest
+      # az acr manifest is in preview; AcrPull is enough and no ARM read is needed.
+      - name: Resolve ACR image digest
         id: acr
         if: ${{ needs.verify-image.outputs.is_acr == 'true' }}
-        uses: pagopa/dx/actions/acr@main
-        with:
-          image: ${{ needs.verify-image.outputs.image }}
+        env:
+          IMAGE: ${{ needs.verify-image.outputs.image }}
+        run: |
+          set -euo pipefail
+          digest="$(az acr manifest show-metadata "$IMAGE" --query digest --output tsv --only-show-errors)"
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]] || { echo "::error::No digest found for '$IMAGE'." >&2; exit 1; }
+          echo "image=${IMAGE%:*}@$digest" >> "$GITHUB_OUTPUT"
 
       - name: Stage deployment
         uses: pagopa/dx/actions/deploy@main
