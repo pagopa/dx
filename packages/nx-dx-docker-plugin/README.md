@@ -308,42 +308,30 @@ Docker-only projects use `project.json` instead:
 Nx Release updates `metadata.version`; the custom publisher consumes the same
 value in a later job, without relying on a temporary file.
 
-## Registry
+## Per-Project Registry
 
-Each Git repository publishes to a single registry: `release.docker.registryUrl`
-in `nx.json`, or `ghcr.io` when unset. Every app in the repository pushes to
-that registry under its own `repositoryName`.
-
-To publish to a private Azure Container Registry (ACR), set `registryUrl` to
-the registry's exact `loginServer`:
-
-```json
-{
-  "release": {
-    "docker": { "registryUrl": "myregistry-abc123.azurecr.io" }
-  }
-}
-```
-
-Copy the value from the registry's `loginServer` property: ACR hostnames can
-include a DNS hash that cannot be derived from the registry name. An ACR value
-must be a lowercase host without scheme or path; anything else fails with a
-clear error when Nx computes the project graph.
-
-Then give each app its repository name:
+Images go to `release.docker.registryUrl` from `nx.json`, or `ghcr.io` when
+unset. A project can push to a different registry, such as a private Azure
+Container Registry (ACR), by declaring its exact login server:
 
 ```json
 {
   "name": "my-app",
   "nx": {
+    "docker": { "registry": "myregistry-abc123.azurecr.io" },
     "release": { "docker": { "repositoryName": "my-app" } }
   }
 }
 ```
 
-`docker:push` and `nx-release-publish` use `<registryUrl>/<repositoryName>` as
-the image name. Read it with `nx show project my-app --json` at
-`targets["docker:push"].options.imageName`.
+Docker-only projects set `metadata.docker.registry` in `project.json`. The
+value is a lowercase host (optionally with a port), without scheme or path.
+Copy it from the registry's `loginServer` property: ACR hostnames can include
+a DNS hash that cannot be derived from the registry name.
+
+`docker:push` and `nx-release-publish` then use
+`<registry>/<repositoryName>` as the image name. Read it with
+`nx show project my-app --json` at `targets["docker:push"].options.imageName`.
 
 ### Azure Container Registry Login
 

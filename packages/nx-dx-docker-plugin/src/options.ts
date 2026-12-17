@@ -60,28 +60,6 @@ interface RepositoryMetadata {
   readonly imageUrl: string;
 }
 
-// ACR login server, optionally with the DNS hash Azure appends to the
-// registry name (e.g. myregistry-abc123.azurecr.io).
-const acrLoginServerPattern = /^[a-z0-9]+(-[a-z0-9]+)?\.azurecr\.io$/;
-
-/**
- * Validates ACR registries only: other registries may legitimately include a
- * namespace path in `registryUrl`, while an ACR value doubles as the host the
- * plugin logs in to and must be the exact login server.
- */
-const getRegistry = (registryUrl: string | undefined): string => {
-  const registry = registryUrl ?? "ghcr.io";
-  if (
-    registry.toLowerCase().includes("azurecr.io") &&
-    !acrLoginServerPattern.test(registry)
-  ) {
-    throw new Error(
-      `Invalid release.docker.registryUrl '${registry}' in nx.json: use the registry's exact lowercase loginServer, such as myregistry.azurecr.io, without scheme or path.`,
-    );
-  }
-  return registry;
-};
-
 const githubRemotePattern =
   /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([^/]+)\/(.+?)(?:\.git)?$/;
 
@@ -183,6 +161,6 @@ export const parseDockerReleasePluginOptions = (
     ...repository,
     platform: getPlatform(optionsResult.data.buildTarget),
     pushTargetName: "docker:push",
-    registry: getRegistry(nxResult.data.release?.docker?.registryUrl),
+    registry: nxResult.data.release?.docker?.registryUrl ?? "ghcr.io",
   };
 };
