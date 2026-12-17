@@ -214,11 +214,15 @@ In a Docker-only `project.json`, set `metadata.docker.registry` and
 Before deploying:
 
 1. Provision the registry first. You can define it in the caller repository's
-   `infra/resources/`. Use standard registry RBAC, not repository ABAC.
-2. For build-and-deploy, pass the registry's Azure resource ID as
-   `acr_registry_id` to `azure_github_environment_bootstrap`. This grants the App
-   CD managed identity **AcrPush** at registry scope. Separate image repositories
-   prevent naming collisions; they do not isolate that identity's access.
+   `infra/resources/`, in the environment's main resource group or in one of its
+   `additional_resource_group_ids`. Use standard registry RBAC, not repository
+   ABAC.
+2. For build-and-deploy, upgrade and re-apply the core infrastructure in each
+   subscription so the `DX App CD Resource Groups` custom role includes
+   **AcrPush**. The App CD managed identity then inherits AcrPush on every
+   registry in the resource groups assigned to it, not only on this registry.
+   Separate image repositories prevent naming collisions; they do not isolate
+   that identity's access.
 3. Give the Container App's runtime user-assigned managed identity **AcrPull**
    on the registry. In `azure_container_app`, pass its resource ID as
    `user_assigned_identity_id` and the registry login server as `acr_registry`.
@@ -227,13 +231,12 @@ Before deploying:
    revision; it does not create the first revision.
 4. Configure `<environment>-cd` with OIDC and restrict it to trusted deployment
    refs. Give the workflow's GitHub token read access to any GitHub Packages
-   dependencies used during Nx workspace setup. A build-and-deploy waits for
-   any required approval before pushing, and
-   does not run on pull request or merge queue events. Ensure the release runner
-   can resolve and reach the registry to push, and the Container App environment
-   can reach it to pull. The workflow uses a GitHub-hosted runner; a registry
-   reachable only over a private endpoint is not reachable from that runner
-   without private networking.
+   dependencies used during Nx workspace setup. A build-and-deploy waits for any
+   required approval before pushing, and does not run on pull request or merge
+   queue events. Ensure the release runner can resolve and reach the registry to
+   push, and the Container App environment can reach it to pull. The workflow
+   uses a GitHub-hosted runner; a registry reachable only over a private
+   endpoint is not reachable from that runner without private networking.
 
 ```yaml
 jobs:
@@ -257,7 +260,7 @@ though that job is skipped in ACR mode. ACR authentication uses only the
 federated App CD identity.
 
 By default, the ACR build deploys the published `sha-<7>` commit tag, not
-`latest`. For either registry, set `docker_image_tag` to deploy a prebuilt
-image without building or publishing. In ACR mode, `project_name` is still
-needed to resolve the image repository. A plain tag such as `1.2.3` and an Nx
-release tag such as `payments-api@1.2.3` both select the image tag `1.2.3`.
+`latest`. For either registry, set `docker_image_tag` to deploy a prebuilt image
+without building or publishing. In ACR mode, `project_name` is still needed to
+resolve the image repository. A plain tag such as `1.2.3` and an Nx release tag
+such as `payments-api@1.2.3` both select the image tag `1.2.3`.
