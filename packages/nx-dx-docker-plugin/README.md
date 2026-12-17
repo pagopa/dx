@@ -297,6 +297,36 @@ Docker-only projects use `project.json` instead:
 Nx Release updates `metadata.version`; the custom publisher consumes the same
 value in a later job, without relying on a temporary file.
 
+## Per-Project Registry
+
+Images go to `release.docker.registryUrl` from `nx.json`, or `ghcr.io` when
+unset. A project can push to a different registry, such as a private Azure
+Container Registry (ACR), by declaring its exact login server:
+
+```json
+{
+  "name": "my-app",
+  "nx": {
+    "docker": { "registry": "myregistry-abc123.azurecr.io" },
+    "release": { "docker": { "repositoryName": "my-app" } }
+  }
+}
+```
+
+Docker-only projects set `metadata.docker.registry` in `project.json`. The
+value is a lowercase host (optionally with a port), without scheme or path.
+Copy it from the registry's `loginServer` property: ACR hostnames can include
+a DNS hash that cannot be derived from the registry name.
+
+`docker:push` and `nx-release-publish` then use
+`<registry>/<repositoryName>` as the image name. Read it with
+`nx show project my-app --json` at `targets["docker:push"].options.imageName`.
+
+The plugin does not log in. Authenticate Docker to the registry before
+pushing. For ACR, sign in to Azure with a federated managed identity that has
+push permissions, then run `az acr login` or exchange the Azure CLI token at
+the login server; avoid registry admin credentials and personal access tokens.
+
 ## Package Development
 
 Build the package from the workspace root with:

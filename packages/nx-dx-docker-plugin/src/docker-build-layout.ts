@@ -7,7 +7,12 @@ interface DockerBuildOptions {
   readonly contextPath?: string;
   readonly dockerfilePath?: string;
   readonly platform?: string;
+  readonly registry?: string;
 }
+
+// Registry host with an optional port, e.g. myregistry-abc123.azurecr.io.
+const registryHostPattern =
+  /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*(:[0-9]{1,5})?$/;
 
 interface ProjectJson {
   readonly metadata?: {
@@ -50,4 +55,26 @@ export const getBuildLayoutOverrides = (
     dockerfilePath: docker?.dockerfilePath ?? `${projectRoot}/Dockerfile`,
     platform: docker?.platform,
   };
+};
+
+/**
+ * Per-project registry host (`nx.docker.registry` in package.json or
+ * `metadata.docker.registry` in project.json). Takes the exact login server,
+ * so registries with generated hostnames, such as ACR with a DNS hash, work
+ * without deriving the host from a resource name.
+ */
+export const getRegistryOverride = (
+  workspaceRoot: string,
+  projectRoot: string,
+): string | undefined => {
+  const registry = getDockerBuildOptions(workspaceRoot, projectRoot)?.registry;
+  if (registry === undefined) {
+    return undefined;
+  }
+  if (!registryHostPattern.test(registry)) {
+    throw new Error(
+      `Invalid Docker registry '${registry}' for project '${projectRoot}': use a lowercase registry host such as myregistry.azurecr.io, without scheme or path.`,
+    );
+  }
+  return registry;
 };

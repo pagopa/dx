@@ -132,4 +132,75 @@ describe("createDockerReleaseNodes", () => {
       },
     );
   });
+
+  describe("per-project registry", () => {
+    const options: DockerPluginOptions = {
+      buildTargetName: "docker:build",
+      defaultBranch: "main",
+      imageAuthors: "PagoPA",
+      imageNamePrefix: "pagopa/dx",
+      imageUrl: "https://github.com/pagopa/dx",
+      platform: "linux/amd64",
+      pushTargetName: "docker:push",
+      registry: "ghcr.io",
+    };
+
+    beforeEach(() => {
+      vi.clearAllMocks();
+    });
+
+    it("pushes to the registry declared in package.json", () => {
+      fileSystemMocks.existsSync.mockReturnValue(true);
+      vi.mocked(readJsonFile).mockReturnValue({
+        name: "my-app",
+        nx: {
+          docker: { registry: "myregistry-abc123.azurecr.io" },
+          release: { docker: { repositoryName: "team/my-app" } },
+        },
+      });
+
+      const targets = createDockerReleaseNodes("apps/my-app", options, {
+        workspaceRoot: "/workspace",
+      }).projects["apps/my-app"].targets;
+
+      for (const target of ["docker:push", "nx-release-publish"]) {
+        expect(targets?.[target]?.options).toMatchObject({
+          imageName: "myregistry-abc123.azurecr.io/team/my-app",
+        });
+      }
+    });
+
+    it("pushes to the registry declared in project.json metadata", () => {
+      fileSystemMocks.existsSync.mockImplementation(
+        (path) => !String(path).endsWith("package.json"),
+      );
+      vi.mocked(readJsonFile).mockReturnValue({
+        metadata: { docker: { registry: "myregistry.azurecr.io" } },
+      });
+
+      const targets = createDockerReleaseNodes("apps/my-app", options, {
+        workspaceRoot: "/workspace",
+      }).projects["apps/my-app"].targets;
+
+      expect(targets?.["docker:push"]?.options).toMatchObject({
+        imageName: "myregistry.azurecr.io/pagopa/dx/apps-my-app",
+      });
+    });
+
+    it.each(["https://myregistry.azurecr.io", "myregistry.azurecr.io/team"])(
+      "rejects %s as a registry",
+      (registry) => {
+        fileSystemMocks.existsSync.mockReturnValue(true);
+        vi.mocked(readJsonFile).mockReturnValue({
+          nx: { docker: { registry } },
+        });
+
+        expect(() =>
+          createDockerReleaseNodes("apps/my-app", options, {
+            workspaceRoot: "/workspace",
+          }),
+        ).toThrow(/Invalid Docker registry/);
+      },
+    );
+  });
 });
