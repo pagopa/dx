@@ -2,9 +2,13 @@
 .graph.nodes as $nodes
 | [$projects | split(",")[] | ($nodes[.].data // error("Missing Nx project: \(.)"))
    | .root as $root | .targets["nx-release-publish"]
-   | select(.executor == "@pagopa/nx-terraform:publish" and .options.useGitHubAppAuthentication == true)
-   | .options
-   | {owner: .githubOwner, repo: "terraform-\(.provider // error("Missing provider"))-\($root | split("/") | last | gsub("_"; "-"))"}]
+   | select(.executor == "@pagopa/nx-terraform:publish")
+   | .options + (if .defaultConfiguration then .configurations[.defaultConfiguration] else null end)
+   | select(.useGitHubAppAuthentication == true)
+   | ((.projectRoot // error("Missing Terraform publisher projectRoot"))
+      | split("{projectRoot}") | join($root)
+      | gsub("\\\\"; "/") | sub("/+$"; "") | split("/") | last | gsub("_"; "-")) as $module
+   | {owner: .githubOwner, repo: "terraform-\(.provider // error("Missing provider"))-\($module)"}]
 | unique
 | if length == 0 then empty
   elif (map(.owner) | unique | length) != 1 then error("Terraform modules must share one GitHub owner")

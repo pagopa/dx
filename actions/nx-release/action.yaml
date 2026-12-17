@@ -224,8 +224,11 @@ runs:
         fi
         echo "projects=$PUBLISHER_PROJECTS" >> "$GITHUB_OUTPUT"
         if [[ "$USE_APP" == "true" ]]; then
-          npx nx graph --file=stdout | jq -r --arg projects "$PUBLISHER_PROJECTS" \
-            -f "$ACTION_PATH/scripts/terraform-repositories.jq" >> "$GITHUB_OUTPUT"
+          graph_dir=$(mktemp -d)
+          trap 'rm -f "$graph_dir/graph.json"; rmdir "$graph_dir"' EXIT
+          npx nx graph --file="$graph_dir/graph.json"
+          jq -r --arg projects "$PUBLISHER_PROJECTS" \
+            -f "$ACTION_PATH/scripts/terraform-repositories.jq" "$graph_dir/graph.json" >> "$GITHUB_OUTPUT"
         fi
 
         echo "published=true" >> "$GITHUB_OUTPUT"

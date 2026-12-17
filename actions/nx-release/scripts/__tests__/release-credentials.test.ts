@@ -49,13 +49,23 @@ const moduleNode = (
   root: string,
   githubOwner = "org",
   useGitHubAppAuthentication = true,
+  configuration?: { projectRoot: string },
 ) => ({
   data: {
     root,
     targets: {
       "nx-release-publish": {
         executor: "@pagopa/nx-terraform:publish",
-        options: { githubOwner, provider: "aws", useGitHubAppAuthentication },
+        options: {
+          githubOwner,
+          projectRoot: "{projectRoot}",
+          provider: "aws",
+          useGitHubAppAuthentication,
+        },
+        ...(configuration && {
+          configurations: { release: configuration },
+          defaultConfiguration: "release",
+        }),
       },
     },
   },
@@ -69,7 +79,9 @@ const nodes = {
     },
   },
   other: moduleNode("modules/other", "other"),
-  web: moduleNode("modules/web"),
+  web: moduleNode("modules/web", "org", true, {
+    projectRoot: "modules\\web_override\\",
+  }),
 };
 
 async function build(selected: string) {
@@ -80,11 +92,20 @@ async function build(selected: string) {
     [
       "-c",
       `
+    set -e
     GITHUB_OUTPUT=$(mktemp)
     trap 'rm -f "$GITHUB_OUTPUT"' EXIT
     node() { echo "$SELECTED"; }
-    npx() { if [[ "$2" == graph ]]; then echo "$GRAPH"; else [[ "$2" == run-many ]]; fi; }
-    ${script}
+    npx() {
+      if [[ "$2" == graph ]]; then
+        echo "Nx plugin warning"
+        [[ "$3" == --file=*.json ]]
+        printf '%s' "$GRAPH" > "\${3#--file=}"
+      else
+        [[ "$2" == run-many ]]
+      fi
+    }
+    (${script}) >/dev/null
     cat "$GITHUB_OUTPUT"`,
     ],
     {
@@ -106,7 +127,7 @@ it.each([
   ["core,legacy", "owner=org\nrepositories=terraform-aws-core-mod\n"],
   [
     "core,web,npm",
-    "owner=org\nrepositories=terraform-aws-core-mod,terraform-aws-web\n",
+    "owner=org\nrepositories=terraform-aws-core-mod,terraform-aws-web-override\n",
   ],
 ])("limits the token request for %s", async (projects, scope) => {
   await expect(build(projects)).resolves.toBe(
