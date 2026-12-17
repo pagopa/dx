@@ -140,20 +140,6 @@ variable "github_private_runner" {
   description = "Configuration for GitHub private runners, including environment details, scaling options, and Key Vault integration."
 }
 
-variable "acr_registry_id" {
-  type        = string
-  default     = null
-  description = "Resource ID of an existing Azure Container Registry using registry-level RBAC. When set, grants AcrPush to the App CD identity."
-
-  validation {
-    condition = var.acr_registry_id == null || can(regex(
-      "(?i)^/subscriptions/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/resourceGroups/[^/]+/providers/Microsoft\\.ContainerRegistry/registries/[a-z0-9]{5,50}$",
-      var.acr_registry_id
-    ))
-    error_message = "Provide the full Azure resource ID of a container registry."
-  }
-}
-
 variable "additional_resource_group_ids" {
   type        = set(string)
   default     = []

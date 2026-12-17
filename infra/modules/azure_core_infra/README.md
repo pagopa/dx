@@ -31,6 +31,14 @@ Example role names:
 
 The two additional Infra roles are intended for the bootstrap's opt-in per-container mode; the legacy subscription roles remain unchanged. The CI role omits `Reader and Data Access`, and the CD role omits subscription RBAC administration.
 
+### Publishing private images to ACR
+
+Before enabling ACR publishing in application release workflows, upgrade and re-apply the core infrastructure in each subscription to update its `DX App CD Resource Groups` role. Existing assignments to the GitHub OIDC `app_cd` identity then inherit `AcrPush`; `app_ci` is unchanged.
+
+The bootstrap assigns this role on the application's resource group and any groups in `additional_resource_group_ids`. If your registry is in another resource group, add that group to `additional_resource_group_ids` and re-apply the bootstrap. This grants the bootstrap's usual group-level permissions, not just registry access. Use only groups in the application's trust domain.
+
+With **RBAC Registry Permissions**, the role lets App CD push and pull images in every registry in those resource groups. Use one image repository per application for organization, not access isolation. Per-repository ABAC is not supported by this configuration. Grant `AcrPull` to the workload's managed identity separately in workload infrastructure.
+
 ## Usage Example
 
 For detailed usage examples, refer to the [examples folder](https://github.com/pagopa-dx/terraform-azurerm-azure-core-infra/tree/main/example), which includes:

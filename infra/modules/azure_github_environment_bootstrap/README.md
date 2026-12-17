@@ -173,7 +173,6 @@ For a complete production example using Core Values Exporter, see the [DX bootst
 | `private_dns_zone_resource_group_id` | string      |    ✅    | Resource group with private DNS zones                  |
 | `opex_resource_group_id`             | string      |    ✅    | Resource group for Opex dashboards                     |
 | `tags`                               | map(string) |    ✅    | Tags for all resources                                 |
-| `acr_registry_id`                    | string      |    ❌    | Existing registry for application releases             |
 | `additional_resource_group_ids`      | set(string) |    ❌    | Extra resource groups for role assignments             |
 
 ### Required Variables
@@ -371,20 +370,6 @@ tags = {
 
 ### Optional Variables
 
-#### `acr_registry_id`
-
-Provision an Azure Container Registry (ACR) in your application or team's infrastructure (for example, `infra/resources`). Pass its existing resource ID to the bootstrap module:
-
-```hcl
-acr_registry_id = data.azurerm_container_registry.images.id
-```
-
-Only the trusted release workflow's `app_cd` managed identity, federated through GitHub OIDC, receives `AcrPush`. PR builds using `app_ci` receive no grant. Omit this input or set it to `null` to skip the assignment.
-
-Use **RBAC Registry Permissions** mode and a registry where the release identity is trusted to push and pull every image. Keep one image repository per application, for example `teamimages.azurecr.io/orders:<commit-sha>` and `teamimages.azurecr.io/billing:<commit-sha>`. These names organize images but do not isolate access. Shared registries requiring repository isolation need separate ABAC roles and conditions; this option does not support ABAC mode.
-
-Grant `AcrPull` separately to the workload's user-assigned managed identity in workload infrastructure. Do not use the release identity at runtime.
-
 #### `additional_resource_group_ids`
 
 Additional resource groups where the managed identities should have access. Useful when your application spans multiple resource groups.
@@ -573,7 +558,6 @@ This module includes practical examples to help you get started quickly:
 | [azurerm_role_assignment.admins_group_rgs](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_role_assignment.admins_group_rgs_kv_admin](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_role_assignment.admins_group_rgs_kv_data](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
-| [azurerm_role_assignment.app_cd_acr_push](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_role_assignment.app_cd_rgs_deploy](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_role_assignment.app_cd_subscription_reader](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_role_assignment.app_cd_tf_rg_blob_contributor](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
@@ -631,7 +615,6 @@ This module includes practical examples to help you get started quickly:
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
-| <a name="input_acr_registry_id"></a> [acr\_registry\_id](#input\_acr\_registry\_id) | Resource ID of an existing Azure Container Registry using registry-level RBAC. When set, grants AcrPush to the App CD identity. | `string` | `null` | no |
 | <a name="input_additional_resource_group_ids"></a> [additional\_resource\_group\_ids](#input\_additional\_resource\_group\_ids) | A set of IDs for existing resource groups owned by the domain team. | `set(string)` | `[]` | no |
 | <a name="input_entraid_groups"></a> [entraid\_groups](#input\_entraid\_groups) | The Azure Entra ID groups to give role to. | <pre>object({<br/>    admins_object_id    = string<br/>    devs_object_id      = string<br/>    externals_object_id = optional(string, null)<br/>  })</pre> | n/a | yes |
 | <a name="input_environment"></a> [environment](#input\_environment) | Values used to generate resource names and location short names. | <pre>object({<br/>    prefix          = string<br/>    env_short       = string<br/>    location        = string<br/>    domain          = string<br/>    instance_number = string<br/>  })</pre> | n/a | yes |

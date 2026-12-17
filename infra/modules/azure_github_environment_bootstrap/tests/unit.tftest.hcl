@@ -288,11 +288,6 @@ run "azure_github_environment_bootstrap_app_identities" {
   command = plan
 
   assert {
-    condition     = length(azurerm_role_assignment.app_cd_acr_push) == 0
-    error_message = "Bootstrap must not grant registry access by default."
-  }
-
-  assert {
     condition     = azurerm_user_assigned_identity.app_ci.name == "dx-u-itn-test-app-github-ci-id-02"
     error_message = "The App CI user assigned identity has the wrong name"
   }
@@ -335,33 +330,6 @@ run "azure_github_environment_bootstrap_app_identities" {
   assert {
     condition     = azurerm_role_assignment.app_cd_tf_rg_blob_contributor != null
     error_message = "The App CD user assigned identity is not Blob Contributor of the Terraform resource group"
-  }
-}
-
-run "azure_github_environment_bootstrap_app_cd_acr_push" {
-  command = plan
-
-  variables {
-    acr_registry_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/images/providers/Microsoft.ContainerRegistry/registries/teamimages"
-  }
-
-  override_resource {
-    target          = azurerm_user_assigned_identity.app_cd
-    override_during = plan
-    values = {
-      id           = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/identities/providers/Microsoft.ManagedIdentity/userAssignedIdentities/app-cd"
-      principal_id = "22222222-2222-2222-2222-222222222222"
-    }
-  }
-
-  assert {
-    condition = (
-      length(azurerm_role_assignment.app_cd_acr_push) == 1 &&
-      azurerm_role_assignment.app_cd_acr_push[0].scope == var.acr_registry_id &&
-      azurerm_role_assignment.app_cd_acr_push[0].role_definition_name == "AcrPush" &&
-      azurerm_role_assignment.app_cd_acr_push[0].principal_id == azurerm_user_assigned_identity.app_cd.principal_id
-    )
-    error_message = "Only the App CD identity should receive AcrPush on the supplied registry."
   }
 }
 

@@ -105,16 +105,6 @@ override_data {
   }
 }
 
-run "azure_github_environment_bootstrap_rejects_resource_group_as_acr_scope" {
-  command = plan
-
-  variables {
-    acr_registry_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/images"
-  }
-
-  expect_failures = [var.acr_registry_id]
-}
-
 run "azure_github_environment_bootstrap_additional_resource_group_ids" {
   command = plan
 
