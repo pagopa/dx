@@ -40,6 +40,10 @@ on:
         type: string
         required: false
         description: Released image version or Nx project release tag. Skips image build when set.
+      acr_login_server:
+        type: string
+        required: false
+        description: Exact Azure Container Registry login server, without scheme or path. Omit to use GHCR.
       container_app:
         type: string
         required: true
@@ -70,7 +74,7 @@ env:
 jobs:
   build:
     name: Build Docker Image
-    if: ${{ inputs.docker_image_tag == '' }}
+    if: ${{ inputs.acr_login_server == '' && inputs.docker_image_tag == '' }}
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -103,7 +107,10 @@ jobs:
     name: Deploy Container App Revision
     runs-on: ubuntu-26.04
     needs: build
-    if: ${{ always() && (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    if: >-
+      ${{ always() && (needs.build.result == 'success' || needs.build.result == 'skipped') &&
+          (inputs.acr_login_server == '' || inputs.docker_image_tag != '' ||
+           (!startsWith(github.event_name, 'pull_request') && github.event_name != 'merge_group')) }}
     environment: ${{ inputs.environment }}-cd
     permissions:
       contents: read
@@ -130,7 +137,7 @@ jobs:
 
       - name: Get Short SHA of Latest Commit
         id: get_commit_sha
-        if: ${{ inputs.docker_image_tag == '' }}
+        if: ${{ inputs.acr_login_server == '' && inputs.docker_image_tag == '' }}
         env:
           GIT_SHA: ${{ github.sha }}
         run: |
@@ -141,26 +148,68 @@ jobs:
           echo "::notice::Latest commit: $sha"
           echo "short_sha=$sha" >> $GITHUB_OUTPUT
 
+      - name: Cloud Login
+        uses: pagopa/dx/actions/csp-login@main
+
+      - name: Build and Push Image to ACR
+        id: acr_build
+        if: ${{ inputs.acr_login_server != '' && inputs.docker_image_tag == '' }}
+        uses: pagopa/dx/actions/docker-build-push@main
+        with:
+          registry: acr
+          acr_login_server: ${{ inputs.acr_login_server }}
+          dockerfile_path: ${{ inputs.dockerfile_path }}
+          dockerfile_context: ${{ inputs.dockerfile_context }}
+          docker_image_name: ${{ env.IMAGE_NAME }}
+          docker_image_description: "${{ inputs.docker_image_description }}"
+          docker_image_authors: ${{ inputs.docker_image_authors }}
+          build_args: ${{ inputs.build_args }}
+          build_platforms: ${{ inputs.build_platforms }}
+          push_to_registry: true
+
       - name: Resolve Deployment Image
         id: image
         env:
+          ACR_LOGIN_SERVER: ${{ inputs.acr_login_server }}
+          ACR_IMAGE_TAGS: ${{ steps.acr_build.outputs.image_tags }}
+          GIT_SHA: ${{ github.sha }}
           RELEASE_TAG: ${{ inputs.docker_image_tag }}
           SHORT_SHA: ${{ steps.get_commit_sha.outputs.short_sha }}
         run: |
           set -euo pipefail
 
+          registry=ghcr.io
+          if [[ -n "$ACR_LOGIN_SERVER" ]]; then
+            if [[ ! "$ACR_LOGIN_SERVER" =~ ^[a-z0-9]+(-[a-z0-9]+)?\.azurecr\.io$ ]]; then
+              echo "::error::acr_login_server must be an Azure Container Registry hostname without a scheme, port, or path."
+              exit 1
+            fi
+            registry="$ACR_LOGIN_SERVER"
+            IMAGE_NAME="$(printf '%s' "$IMAGE_NAME" | tr '[:upper:]' '[:lower:]')"
+          fi
+
           if [[ -n "$RELEASE_TAG" ]]; then
             image_tag="${RELEASE_TAG##*@}"
+          elif [[ -n "$ACR_LOGIN_SERVER" ]]; then
+            # Match docker/metadata-action's default seven-character SHA tag, not a mutable alias.
+            image_tag="sha-${GIT_SHA:0:7}"
           else
             image_tag="sha-$SHORT_SHA"
           fi
 
-          image_ref="ghcr.io/$IMAGE_NAME:$image_tag"
-          echo "::notice::Deploying image: $image_ref"
-          echo "image_ref=$image_ref" >> $GITHUB_OUTPUT
+          image_ref="$registry/$IMAGE_NAME:$image_tag"
+          if [[ "$image_ref" == *$'\n'* || "$image_ref" == *$'\r'* ]]; then
+            echo "::error::The deployment image reference must be a single line."
+            exit 1
+          fi
+          if [[ -n "$ACR_LOGIN_SERVER" && -z "$RELEASE_TAG" ]] &&
+            ! grep -Fxq -- "$image_ref" <<< "$ACR_IMAGE_TAGS"; then
+            echo "::error::The ACR build did not publish the expected commit tag ($image_tag)."
+            exit 1
+          fi
 
-      - name: Cloud Login
-        uses: pagopa/dx/actions/csp-login@main
+          echo "::notice::Deploying image: $image_ref"
+          echo "image_ref=$image_ref" >> "$GITHUB_OUTPUT"
 
       - name: Configure AZ CLI
         run: |
