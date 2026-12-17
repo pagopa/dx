@@ -6,44 +6,52 @@
       "source": "https://registry.terraform.io/modules/pagopa-dx/aws-core-infra/aws/2.0.2"
     },
     "azure": {
-      "hash": "468dc84574e61459125895650da6d6d8a75bc038a5888e9667248f5770e27a64",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-core-infra/azurerm/6.0.7"
+      "hash": "21c423f6acbb0f2dbd8322228add531454a5c7690367e81b76eb948ad636a554",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-core-infra/azurerm/8.1.0"
     },
     "azure.custom_roles.dx_app_cd_resource_group_deploy": {
-      "hash": "d6e42e81be534682e1acb153732886a3a6274b382b2380e6aba270f66441abcc",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-merge-roles/azurerm/2.0.8"
+      "hash": "c1b32cc0413cf18110d9583bc60e6f13dce2837fc8c59e6492ab149172a6bb07",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-merge-roles/azurerm/3.1.0"
     },
     "azure.custom_roles.dx_app_ci_resource_group_reader": {
-      "hash": "d6e42e81be534682e1acb153732886a3a6274b382b2380e6aba270f66441abcc",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-merge-roles/azurerm/2.0.8"
+      "hash": "c1b32cc0413cf18110d9583bc60e6f13dce2837fc8c59e6492ab149172a6bb07",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-merge-roles/azurerm/3.1.0"
     },
     "azure.custom_roles.dx_function_durable_storage": {
-      "hash": "d6e42e81be534682e1acb153732886a3a6274b382b2380e6aba270f66441abcc",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-merge-roles/azurerm/2.0.8"
+      "hash": "c1b32cc0413cf18110d9583bc60e6f13dce2837fc8c59e6492ab149172a6bb07",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-merge-roles/azurerm/3.1.0"
     },
     "azure.custom_roles.dx_function_host_storage": {
-      "hash": "d6e42e81be534682e1acb153732886a3a6274b382b2380e6aba270f66441abcc",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-merge-roles/azurerm/2.0.8"
+      "hash": "c1b32cc0413cf18110d9583bc60e6f13dce2837fc8c59e6492ab149172a6bb07",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-merge-roles/azurerm/3.1.0"
     },
     "azure.custom_roles.dx_infra_cd_private_networking": {
-      "hash": "d6e42e81be534682e1acb153732886a3a6274b382b2380e6aba270f66441abcc",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-merge-roles/azurerm/2.0.8"
+      "hash": "c1b32cc0413cf18110d9583bc60e6f13dce2837fc8c59e6492ab149172a6bb07",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-merge-roles/azurerm/3.1.0"
     },
     "azure.custom_roles.dx_infra_cd_resource_group_deploy": {
-      "hash": "d6e42e81be534682e1acb153732886a3a6274b382b2380e6aba270f66441abcc",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-merge-roles/azurerm/2.0.8"
+      "hash": "c1b32cc0413cf18110d9583bc60e6f13dce2837fc8c59e6492ab149172a6bb07",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-merge-roles/azurerm/3.1.0"
     },
     "azure.custom_roles.dx_infra_cd_subscription_admin": {
-      "hash": "d6e42e81be534682e1acb153732886a3a6274b382b2380e6aba270f66441abcc",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-merge-roles/azurerm/2.0.8"
+      "hash": "c1b32cc0413cf18110d9583bc60e6f13dce2837fc8c59e6492ab149172a6bb07",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-merge-roles/azurerm/3.1.0"
     },
     "azure.custom_roles.dx_infra_ci_resource_group_reader": {
-      "hash": "d6e42e81be534682e1acb153732886a3a6274b382b2380e6aba270f66441abcc",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-merge-roles/azurerm/2.0.8"
+      "hash": "c1b32cc0413cf18110d9583bc60e6f13dce2837fc8c59e6492ab149172a6bb07",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-merge-roles/azurerm/3.1.0"
     },
     "azure.custom_roles.dx_infra_ci_subscription_reader": {
-      "hash": "d6e42e81be534682e1acb153732886a3a6274b382b2380e6aba270f66441abcc",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-merge-roles/azurerm/2.0.8"
+      "hash": "c1b32cc0413cf18110d9583bc60e6f13dce2837fc8c59e6492ab149172a6bb07",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-merge-roles/azurerm/3.1.0"
+    },
+    "azure.custom_roles.dx_infra_cd_subscription_no_rbac_admin": {
+      "hash": "c1b32cc0413cf18110d9583bc60e6f13dce2837fc8c59e6492ab149172a6bb07",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-merge-roles/azurerm/3.1.0"
+    },
+    "azure.custom_roles.dx_infra_ci_subscription_reader_no_storage_keys": {
+      "hash": "c1b32cc0413cf18110d9583bc60e6f13dce2837fc8c59e6492ab149172a6bb07",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/azure-merge-roles/azurerm/3.1.0"
     }
   }
 }
