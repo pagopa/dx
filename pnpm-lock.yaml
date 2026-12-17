@@ -337,7 +337,7 @@ overrides:
   follow-redirects: 1.16.3
   websocket-driver: 0.8.3
 
-pnpmfileChecksum: sha256-sTUNDtLholGhVYncMqUp5EyCamo5pQ0UgHQ+LHqllZk=
+pnpmfileChecksum: sha256-dzTitvfcLEGTYAyGnh2V8gYpFCd2FckTcXBKSBtxRvg=
 
 patchedDependencies:
   nx@23.2.1: 2adb43734cd9af1a2dd52441ec49aacfa9671e2bef4933df93d45342920c092f

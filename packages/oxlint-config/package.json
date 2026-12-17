@@ -32,7 +32,7 @@
     "./base.json": "./base.json"
   },
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com/"
+    "@pagopa:registry": "https://npm.pkg.github.com/"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

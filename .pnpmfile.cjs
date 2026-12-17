@@ -60,7 +60,8 @@ const getGitHubOnlyPackages = () => {
           (pkg) =>
             pkg.name &&
             !pkg.private &&
-            pkg.publishConfig?.registry === GITHUB_PACKAGES_REGISTRY,
+            pkg.publishConfig?.["@pagopa:registry"] ===
+              GITHUB_PACKAGES_REGISTRY,
         )
         .map((pkg) => pkg.name),
     );
