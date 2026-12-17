@@ -50,8 +50,10 @@ describe("docker-push executor", () => {
     vi.unstubAllEnvs();
   });
 
-  it("forwards the metadata file and applies the platform default", async () => {
+  it("forwards the metadata file, ACR token and platform default", async () => {
     vi.stubEnv("NPM_CONFIG_USERCONFIG", "/runner/temp/dx-npmrc");
+    vi.stubEnv("ACR_ACCESS_TOKEN", "entra-token");
+    vi.stubEnv("ARM_TENANT_ID", "tenant-id");
     dockerRunMocks.runDockerCommand.mockReturnValue({ success: true });
     const metadataFile = "/runner/temp/image metadata.json";
 
@@ -71,6 +73,8 @@ describe("docker-push executor", () => {
       },
       baseContext.root,
       "/runner/temp/dx-npmrc",
+      undefined,
+      { accessToken: "entra-token", tenant: "tenant-id" },
     );
   });
 
