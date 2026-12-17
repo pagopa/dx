@@ -1,3 +1,15 @@
+## 0.22.33 (2026-12-17)
+
+### 🩹 Fixes
+
+- Update the DX CLI requirements page with the new prerequisites ([#2635](https://github.com/pagopa/dx/pull/2635))
+- Update the Azure deployment guides for manual environment approvals and document migration away from legacy staging inputs. ([#2651](https://github.com/pagopa/dx/pull/2651))
+- Rework the DX CLI reference around init and add environment, with a FAQ for workspace concepts, permissions, and tenant-specific examples. ([#2655](https://github.com/pagopa/dx/pull/2655))
+
+### ❤️ Thank You
+
+- Luca Cavallaro
+
 ## 0.22.32 (2026-12-15)
 
 ### 🩹 Fixes
