@@ -171,9 +171,9 @@ runs:
       with:
         token: ${{ github.token }}
 
-    - name: Select and build Nx release projects
+    - name: Publish with Nx release
       if: steps.release-mode.outputs.mode == 'publish' || steps.release-mode.outputs.mode == 'publish-all'
-      id: publishers
+      id: publish
       shell: bash
       env:
         NPM_CONFIG_PROVENANCE: true
@@ -200,6 +200,7 @@ runs:
           VERSIONED_PROJECTS=$(PR_NUMBER="$LATEST_PR_NUMBER" node "$ACTION_PATH/scripts/dist/extract-projects-to-build.js")
           if [[ -z "${VERSIONED_PROJECTS:-}" ]]; then
             echo "No versioned projects found in the latest Version Packages PR. Skipping build/publish but proceeding to tag/release sync."
+            echo "published=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
@@ -208,55 +209,17 @@ runs:
 
         if [[ -z "${PUBLISHER_PROJECTS:-}" ]]; then
           echo "No versioned projects expose nx-release-publish. Skipping build/publish but proceeding to tag/release sync."
+          echo "published=true" >> "$GITHUB_OUTPUT"
           exit 0
         fi
 
-        echo "projects=$PUBLISHER_PROJECTS" >> "$GITHUB_OUTPUT"
         BUILD_PROJECTS=$(projects="$PUBLISHER_PROJECTS" target=build node "$ACTION_PATH/scripts/dist/select-projects-with-target.js")
         if [[ -n "${BUILD_PROJECTS:-}" ]]; then
           npx nx run-many --target=build --projects="$BUILD_PROJECTS"
         fi
-        export PUBLISHER_PROJECTS
-        bash "$ACTION_PATH/resolve-acr-registries.sh"
+        npx nx release publish --projects="$PUBLISHER_PROJECTS"
 
-    - name: Log in to Azure for ACR publishing
-      if: steps.publishers.outputs.acr_registries != ''
-      uses: pagopa/dx/actions/csp-login@main
-      with:
-        export-github-token: "false"
-
-    - name: Log in to Azure Container Registry
-      if: steps.publishers.outputs.acr_registries != ''
-      uses: pagopa/dx/actions/acr@main
-      with:
-        registries: ${{ steps.publishers.outputs.acr_registries }}
-
-    - name: Publish with Nx release
-      if: steps.release-mode.outputs.mode == 'publish' || steps.release-mode.outputs.mode == 'publish-all'
-      id: publish
-      shell: bash
-      env:
-        NPM_CONFIG_PROVENANCE: true
-        GH_TOKEN: ${{ inputs.github-token }}
-        PUBLISHER_PROJECTS: ${{ steps.publishers.outputs.projects }}
-      run: |
-        set -euo pipefail
-        if [[ -n "$PUBLISHER_PROJECTS" ]]; then
-          npx nx release publish --projects="$PUBLISHER_PROJECTS"
-        fi
         echo "published=true" >> "$GITHUB_OUTPUT"
-
-    - name: Log out of Azure Container Registry
-      if: always() && steps.publishers.outputs.acr_registries != ''
-      shell: bash
-      env:
-        ACR_REGISTRIES: ${{ steps.publishers.outputs.acr_registries }}
-      run: |
-        set -euo pipefail
-        read -r -a registries <<< "$ACR_REGISTRIES"
-        for registry in "${registries[@]}"; do
-          docker logout "$registry"
-        done
 
     - name: Sync Git Tags and GitHub Releases
       if: steps.publish.outputs.published == 'true'

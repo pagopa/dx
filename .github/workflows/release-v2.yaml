@@ -64,14 +64,65 @@ jobs:
       - name: Install Node.js dependencies
         run: pnpm ci
 
+      # Nx Docker publishers build and push; this job only authenticates to ACR.
+      - name: Detect ACR registries
+        id: acr
+        shell: bash
+        run: |
+          set -euo pipefail
+          registries=""
+          while IFS= read -r project; do
+            [[ -n "$project" ]] || continue
+            registry="$(pnpm nx show project "$project" --json | jq -er '
+              if .targets["nx-release-publish"].executor == "@pagopa/nx-docker:release-publish"
+              then ((.targets["docker:push"].options.imageName // "") | split("/") | first // "")
+              else "" end')"
+            [[ "$registry" == *.azurecr.io ]] || continue
+            if [[ ! "$registry" =~ ^[a-z0-9]+(-[a-z0-9]+)?\.azurecr\.io$ ]]; then
+              echo "::error::Invalid ACR login server in project '$project'." >&2
+              exit 1
+            fi
+            [[ " $registries " == *" $registry "* ]] || registries="${registries:+$registries }$registry"
+          done < <(pnpm nx show projects --withTarget nx-release-publish --json | jq -r '.[]')
+          echo "registries=$registries" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to Azure for ACR publishing
+        if: ${{ steps.acr.outputs.registries != '' }}
+        uses: pagopa/dx/actions/csp-login@main
+        env:
+          ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+        with:
+          export-github-token: "false"
+
+      - name: Log in to Azure Container Registry
+        if: ${{ steps.acr.outputs.registries != '' }}
+        uses: pagopa/dx/actions/acr@main
+        env:
+          ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+        with:
+          registries: ${{ steps.acr.outputs.registries }}
+
       - name: Nx Publish
         uses: pagopa/dx/actions/nx-release@main
         env:
           GH_APP_CLIENT_ID: ${{ secrets.app-client-id }}
           GH_APP_KEY: ${{ secrets.app-private-key }}
-          ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
-          ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
-          ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
         with:
           app-slug: ${{ steps.generate-token.outputs.app-slug }}
           github-token: ${{ steps.generate-token.outputs.token }}
+
+      - name: Log out of Azure Container Registry
+        if: ${{ always() && steps.acr.outputs.registries != '' }}
+        shell: bash
+        env:
+          ACR_REGISTRIES: ${{ steps.acr.outputs.registries }}
+        run: |
+          set -euo pipefail
+          read -r -a registries <<< "$ACR_REGISTRIES"
+          for registry in "${registries[@]}"; do
+            docker logout "$registry"
+          done

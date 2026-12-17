@@ -216,9 +216,15 @@ missing or incomplete.
 
 ## Secrets
 
-| Secret         | Description                                                              | Required |
-| -------------- | ------------------------------------------------------------------------ | -------- |
-| `github-token` | GitHub token with `contents:write` and `pull-requests:write` permissions | Yes      |
+| Secret                                                  | Description                                                                                              | Required |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------- |
+| `github-token`                                          | GitHub token with `contents:write` and `pull-requests:write` permissions                                 | Yes      |
+| `ARM_CLIENT_ID`, `ARM_TENANT_ID`, `ARM_SUBSCRIPTION_ID` | App CD OIDC identity, used only to log in to Azure Container Registry when a Docker publisher targets it | No       |
+
+When a `@pagopa/nx-docker` publisher targets Azure Container Registry, the
+workflow logs in to Azure and ACR before publishing and logs out afterwards. The
+plugin still builds and pushes the image. See
+[Publish and deploy private images from Azure Container Registry](../containers/nx-docker-release.md#publish-and-deploy-private-images-from-azure-container-registry).
 
 ## Required Permissions
 
