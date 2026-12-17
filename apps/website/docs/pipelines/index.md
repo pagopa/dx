@@ -9,6 +9,13 @@ Actions). These workflows are designed to be easily integrated into your own
 repositories, allowing you to automate common tasks such as code quality checks,
 application deployment, and infrastructure automation.
 
+:::warning **Legacy workflows are being removed from `main`**
+
+If your repository still calls a legacy DX workflow, follow the
+[migration guide](../legacy/index.md) to replace it.
+
+:::
+
 ## Available Workflows
 
 ### 🔍 Code Quality & Security
@@ -109,18 +116,8 @@ application deployment, and infrastructure automation.
 
 ## Migration and Legacy
 
-Moving from older workflows? Check our migration guides:
-
-- **[Legacy Workflows](../legacy/index.md)** - Information about deprecated
-  workflows
-
-:::warning **Legacy Content**
-
-The [legacy section](../legacy/index.md) contains deprecated workflows that are
-no longer maintained. New projects should use the current workflows documented
-above.
-
-:::
+See [Migrating from Legacy Workflows](../legacy/index.md) for replacement
+workflows and steps for repositories still using deprecated workflows.
 
 :::tip **Pipeline Best Practices**
 
