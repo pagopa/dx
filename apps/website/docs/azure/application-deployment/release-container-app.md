@@ -58,14 +58,14 @@ flowchart TD
     ReleaseGate -->|Yes| ReleaseApproval["Approve deployment"]
 
     subgraph Revision["Deploy revision - release job"]
-        ReleaseGate -->|No| Resolve["Resolve deployment image"]
-        ReleaseApproval --> Resolve
-        Resolve --> Login["Log in to Azure"]
-        Login --> ACR{"Building for ACR?"}
-        ACR -->|Yes| PublishACR["Log in to ACR and run Nx docker:push"]
-        ACR -->|No| Prepare["Read Single or Multiple revision mode"]
-        PublishACR -->|Success| Prepare
+        ReleaseGate -->|No| ACR{"Building for ACR?"}
+        ReleaseApproval --> ACR
+        ACR -->|Yes| PublishACR["Log in to Azure and ACR; run Nx docker:push"]
+        ACR -->|No| Resolve["Resolve deployment image"]
+        PublishACR -->|Success| Resolve
         PublishACR -->|Failure| Failed
+        Resolve --> Login["Log in to Azure for deployment"]
+        Login --> Prepare["Read Single or Multiple revision mode"]
         Prepare --> Current["Get Container App newest ACTIVE revision"]
         Current --> Copy["Copy its template replacing the image"]
         Copy --> Same{"Candidate equals<br/>current active revision?"}
@@ -187,11 +187,11 @@ jobs:
 ### Deploy a private image from Azure Container Registry
 
 Set `project_name` to opt in to ACR. The caller must be a pnpm Nx workspace
-using `@pagopa/nx-docker` with per-project registry support. The workflow reads
-the registry and repository from the resolved `docker:push` target's
-`options.imageName`; it does not use the workflow's `docker_image_*`,
-`dockerfile_*`, `build_args`, or `build_platforms` inputs for the Nx build.
-Configure build options on the Nx project instead.
+using `@pagopa/nx-docker` with per-project registry and `docker:push`
+`--metadataFile` support. The workflow reads the registry and repository from
+the resolved `docker:push` target's `options.imageName`; it does not use the
+workflow's `docker_image_*`, `dockerfile_*`, `build_args`, or `build_platforms`
+inputs for the Nx build. Configure build options on the Nx project instead.
 
 Set the registry to the exact Azure public-cloud `loginServer`, including its
 DNS name label hash if present, with no scheme or path. Use a distinct
@@ -259,8 +259,10 @@ and `attestations: write`; the example grants them at the caller boundary even
 though that job is skipped in ACR mode. ACR authentication uses only the
 federated App CD identity.
 
-By default, the ACR build deploys the published `sha-<7>` commit tag, not
-`latest`. For either registry, set `docker_image_tag` to deploy a prebuilt image
-without building or publishing. In ACR mode, `project_name` is still needed to
-resolve the image repository. A plain tag such as `1.2.3` and an Nx release tag
-such as `payments-api@1.2.3` both select the image tag `1.2.3`.
+The ACR build still publishes the `sha-<7>` commit tag for discovery, but
+deploys the digest reported by that build. Rebuilding the same commit cannot
+change the image referenced by an existing revision. For either registry, set
+`docker_image_tag` to deploy a prebuilt image without building or publishing. In
+ACR mode, `project_name` is still needed to resolve the image repository. A
+plain tag such as `1.2.3` and an Nx release tag such as `payments-api@1.2.3`
+both select the image tag `1.2.3`.
