@@ -9,6 +9,26 @@ after [publishing the image with Nx](../../containers/nx-docker-release.md).
 The workflow reads the application's deployment targets from
 `metadata.pagopa-dx.targetResources` and stages the image before rolling it out.
 
+For a Container App, add the following metadata to the Nx project configuration
+(`project.json`, or under `nx` in `package.json`). Replace the name and resource
+group with the actual Azure resource names.
+
+```json
+{
+  "metadata": {
+    "pagopa-dx": {
+      "targetResources": [
+        {
+          "type": "Microsoft.App/containerApps",
+          "name": "<container-app-name>",
+          "resourceGroupName": "<resource-group-name>"
+        }
+      ]
+    }
+  }
+}
+```
+
 ```yaml
 jobs:
   deploy:
