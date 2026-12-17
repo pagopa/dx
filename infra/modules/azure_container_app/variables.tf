@@ -74,13 +74,8 @@ variable "deployment_strategy" {
 
 variable "container_port" {
   type        = number
-  description = "The port on which the container app will listen for incoming traffic. The default bootstrap image requires port 80, which can be omitted. With an explicit primary image, the port defaults to 8080."
-  default     = null
-
-  validation {
-    condition     = !local.use_bootstrap_image || var.container_port == null || var.container_port == 80
-    error_message = "When containers[0].image is omitted, container_port must be 80 or omitted. Specify a primary image to use a different port."
-  }
+  description = "The port on which the container app will listen for incoming traffic."
+  default     = 8080
 }
 
 variable "allow_access_from_environment_only" {

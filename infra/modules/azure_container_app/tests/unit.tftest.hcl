@@ -118,10 +118,10 @@ run "container_app_bootstraps_without_primary_image" {
 
   assert {
     condition = (
-      azurerm_container_app.this.ingress[0].target_port == 80 &&
-      azurerm_container_app.this.template[0].container[0].liveness_probe[0].port == 80
+      azurerm_container_app.this.ingress[0].target_port == 8080 &&
+      azurerm_container_app.this.template[0].container[0].liveness_probe[0].port == 8080
     )
-    error_message = "Ingress and probes must use the bootstrap image's HTTP port by default"
+    error_message = "Ingress and probes must retain the application port when using the bootstrap image"
   }
 }
 

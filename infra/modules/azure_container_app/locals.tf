@@ -34,7 +34,6 @@ locals {
   revision_mode = var.deployment_strategy == "Latest" ? "Single" : "Multiple"
 
   use_bootstrap_image = try(var.containers[0].image == null, false)
-  container_port      = coalesce(var.container_port, local.use_bootstrap_image ? 80 : 8080)
   containers = [
     for index, container in var.containers : merge(container, {
       image = index == 0 && local.use_bootstrap_image ? "mcr.microsoft.com/k8se/quickstart:latest" : container.image
