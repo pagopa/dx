@@ -41,15 +41,23 @@ repository or organization secrets:
 - `LETS_ENCRYPT_REGISTRATION_JSON` — Let's Encrypt account registration info in
   JSON format
 
-To migrate, add them to the environment first, then delete the repository
-copies. Environment secrets take precedence, so renewals keep working:
+In the calling repository, add both secrets to every CD environment used by
+jobs that need them. Replace `automation-prod-cd` below if your workflow uses
+a different environment:
 
 ```sh
-gh secret set LETS_ENCRYPT_PRIVATE_KEY_JSON --env infra-prod-cd < private_key.json
-gh secret set LETS_ENCRYPT_REGISTRATION_JSON --env infra-prod-cd < registration.json
-gh secret delete LETS_ENCRYPT_PRIVATE_KEY_JSON
-gh secret delete LETS_ENCRYPT_REGISTRATION_JSON
+gh secret set LETS_ENCRYPT_PRIVATE_KEY_JSON --env automation-prod-cd < private_key.json
+gh secret set LETS_ENCRYPT_REGISTRATION_JSON --env automation-prod-cd < registration.json
 ```
+
+Verify all consuming jobs use their environment secrets before removing any
+repository copies. If organization copies are shared with your repository,
+ask an organization admin to revoke access for this repository only, without
+deleting the organization secrets. Confirm neither credential is available
+outside the intended CD environments.
+
+For `pagopa/dx` itself, create the secrets in `infra-prod-cd` and let Terraform
+import them and remove the repository copies.
 
 ## Inputs
 
