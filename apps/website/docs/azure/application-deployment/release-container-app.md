@@ -19,9 +19,10 @@ This documentation covers the Container App Release reusable workflow.
 
 The workflow performs the following steps:
 
-1. If no `docker_image_tag` is supplied, build and push the image using the
-   `docker-build-push` action. The default GHCR build runs before release.
-   An ACR build runs after Azure login in the `<environment>-cd` release job
+1. If no `docker_image_tag` is supplied, build and push the image. The default
+   GHCR build uses `docker-build-push` before release. For ACR, the workflow
+   runs the Nx project's `docker:push` target after Azure login in the
+   `<environment>-cd` release job
 2. Determine the Container App’s
    [revision mode](https://learn.microsoft.com/en-us/azure/container-apps/revisions#revision-modes):
    **Single** or **Multiple**
@@ -57,14 +58,14 @@ flowchart TD
     ReleaseGate -->|Yes| ReleaseApproval["Approve deployment"]
 
     subgraph Revision["Deploy revision - release job"]
-        ReleaseGate -->|No| Login["Log in to Azure"]
-        ReleaseApproval --> Login
+        ReleaseGate -->|No| Resolve["Resolve deployment image"]
+        ReleaseApproval --> Resolve
+        Resolve --> Login["Log in to Azure"]
         Login --> ACR{"Building for ACR?"}
-        ACR -->|Yes| PublishACR["Build and push to ACR"]
-        ACR -->|No| Resolve["Resolve deployment image"]
-        PublishACR -->|Success| Resolve
+        ACR -->|Yes| PublishACR["Log in to ACR and run Nx docker:push"]
+        ACR -->|No| Prepare["Read Single or Multiple revision mode"]
+        PublishACR -->|Success| Prepare
         PublishACR -->|Failure| Failed
-        Resolve --> Prepare["Read Single or Multiple revision mode"]
         Prepare --> Current["Get Container App newest ACTIVE revision"]
         Current --> Copy["Copy its template replacing the image"]
         Copy --> Same{"Candidate equals<br/>current active revision?"}
@@ -185,10 +186,30 @@ jobs:
 
 ### Deploy a private image from Azure Container Registry
 
-Set `acr_login_server` to the registry's exact Azure public-cloud `loginServer`,
-including its DNS name label hash if present. Do not include a scheme or path.
-Use a distinct `docker_image_name` repository path per application (for example
-`payments/api` and `payments/worker`).
+Set `project_name` to opt in to ACR. The caller must be a pnpm Nx workspace
+using `@pagopa/nx-docker` with per-project registry support. The workflow reads
+the registry and repository from the resolved `docker:push` target's
+`options.imageName`; it does not use the workflow's `docker_image_*`,
+`dockerfile_*`, `build_args`, or `build_platforms` inputs for the Nx build.
+Configure build options on the Nx project instead.
+
+Set the registry to the exact Azure public-cloud `loginServer`, including its
+DNS name label hash if present, with no scheme or path. Use a distinct
+`repositoryName` per application (for example `payments/api` and
+`payments/worker`). For a project with a `package.json`:
+
+```json
+{
+  "name": "payments-api",
+  "nx": {
+    "docker": { "registry": "myregistry-abc123.azurecr.io" },
+    "release": { "docker": { "repositoryName": "payments/api" } }
+  }
+}
+```
+
+In a Docker-only `project.json`, set `metadata.docker.registry` and
+`metadata.docker.repositoryName` instead.
 
 Before deploying:
 
@@ -205,7 +226,9 @@ Before deploying:
    runtime identity can pull. The release workflow copies a current active
    revision; it does not create the first revision.
 4. Configure `<environment>-cd` with OIDC and restrict it to trusted deployment
-   refs. A build-and-deploy waits for any required approval before pushing, and
+   refs. Give the workflow's GitHub token read access to any GitHub Packages
+   dependencies used during Nx workspace setup. A build-and-deploy waits for
+   any required approval before pushing, and
    does not run on pull request or merge queue events. Ensure the release runner
    can resolve and reach the registry to push, and the Container App environment
    can reach it to pull. The workflow uses a GitHub-hosted runner; a registry
@@ -219,16 +242,22 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      attestations: write
+      packages: write
     with:
       container_app: <app-name>
       resource_group_name: <resource-group>
       environment: <environment>
-      acr_login_server: <registry-login-server>
-      docker_image_name: payments/api
-      docker_image_description: "Payments API"
+      project_name: payments-api
 ```
 
-By default, the ACR build deploys the published `sha-*` commit tag, not `latest`.
-For either registry, set `docker_image_tag` to deploy a prebuilt image without
-building or publishing. A plain tag such as `1.2.3` and an Nx release tag such as
-`payments-api@1.2.3` both select the image tag `1.2.3`.
+The reusable workflow includes a GHCR build job that declares `packages: write`
+and `attestations: write`; the example grants them at the caller boundary even
+though that job is skipped in ACR mode. ACR authentication uses only the
+federated App CD identity.
+
+By default, the ACR build deploys the published `sha-<7>` commit tag, not
+`latest`. For either registry, set `docker_image_tag` to deploy a prebuilt
+image without building or publishing. In ACR mode, `project_name` is still
+needed to resolve the image repository. A plain tag such as `1.2.3` and an Nx
+release tag such as `payments-api@1.2.3` both select the image tag `1.2.3`.
