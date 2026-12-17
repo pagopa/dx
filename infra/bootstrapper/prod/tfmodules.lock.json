@@ -18,12 +18,12 @@
       "source": "https://registry.terraform.io/modules/pagopa-dx/azure-github-environment-bootstrap/azurerm/7.3.0"
     },
     "azure.bootstrap.github_runner": {
-      "hash": "8bd091c1f83e5d423edcb4589c2015bb559488e40c78e66ed3c41e2951a20302",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/github-selfhosted-runner-on-container-app-jobs/azurerm/5.1.0"
+      "hash": "b690d1f2ba0f79719409e3be2bcd6d801385a9a80a3bc8ae99d0d86ee0b4b38f",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/github-selfhosted-runner-on-container-app-jobs/azurerm/5.2.0"
     },
     "azure.bootstrap.github_runner_dx": {
-      "hash": "8bd091c1f83e5d423edcb4589c2015bb559488e40c78e66ed3c41e2951a20302",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/github-selfhosted-runner-on-container-app-jobs/azurerm/5.1.0"
+      "hash": "b690d1f2ba0f79719409e3be2bcd6d801385a9a80a3bc8ae99d0d86ee0b4b38f",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/github-selfhosted-runner-on-container-app-jobs/azurerm/5.2.0"
     },
     "azure.core_values": {
       "hash": "3655768ea7df0efe5fe54e220301cba6907f7cf615a12de8b8ae734d024b7c8f",
