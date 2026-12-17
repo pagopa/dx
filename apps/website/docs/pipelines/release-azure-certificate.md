@@ -27,17 +27,29 @@ composite action.
    triggered.
 2. **Renew**: Logs in to Azure, generates a fresh RSA-2048 CSR, runs the ACME
    client to complete the DNS-01 challenge against Azure DNS, converts the
-   resulting certificate chain to PFX, and uploads it back to Key Vault.
+   resulting certificate chain to a password-protected PFX, and uploads it back
+   to Key Vault. Temporary keys and certificates are removed after the run.
 
 ## Prerequisites
 
-Let's Encrypt account credentials are managed at the organization level. You
-need to add them as repository secrets before using this workflow:
+Let's Encrypt account credentials must be secrets of the protected
+`{environment}-cd` environment used by the job (`infra-prod-cd` by default), not
+repository or organization secrets:
 
 - `LETS_ENCRYPT_PRIVATE_KEY_JSON` — Let's Encrypt account private key in JWK
-  JSON format (copy from organization secrets)
+  JSON format
 - `LETS_ENCRYPT_REGISTRATION_JSON` — Let's Encrypt account registration info in
-  JSON format (copy from organization secrets)
+  JSON format
+
+To migrate, add them to the environment first, then delete the repository
+copies. Environment secrets take precedence, so renewals keep working:
+
+```sh
+gh secret set LETS_ENCRYPT_PRIVATE_KEY_JSON --env infra-prod-cd < private_key.json
+gh secret set LETS_ENCRYPT_REGISTRATION_JSON --env infra-prod-cd < registration.json
+gh secret delete LETS_ENCRYPT_PRIVATE_KEY_JSON
+gh secret delete LETS_ENCRYPT_REGISTRATION_JSON
+```
 
 ## Inputs
 
@@ -76,7 +88,7 @@ permissions:
 jobs:
   renew:
     name: "myapp.example.com"
-    uses: pagopa/dx/.github/workflows/release-azure-certificate-v1.yaml@main
+    uses: pagopa/dx/.github/workflows/release-certificate-v1.yaml@main
     secrets: inherit
     with:
       key_vault_name: "my-keyvault"

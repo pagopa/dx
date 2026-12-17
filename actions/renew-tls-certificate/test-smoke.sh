@@ -43,5 +43,6 @@ trap cleanup EXIT
 )
 
 PYTHONPATH="$ACTION_DIR" "$VENV_DIR/bin/python" "$ACTION_DIR/test_smoke_imports.py"
+"$VENV_DIR/bin/python" "$ACTION_DIR/test_action_files.py"
 
 echo "renew-tls-certificate tests passed"
