@@ -119,8 +119,8 @@ hash, for example `myregistry-abc123.azurecr.io`. Set a distinct
 
 Apps in the same repository can mix public GHCR and private ACR images, and
 several apps can share one ACR with distinct repository names. The workflow
-gets a single Entra token; for each push, `@pagopa/nx-docker` exchanges it for
-a token scoped to that project's ACR and logs in to that registry only.
+gets a single ACR access token, and `@pagopa/nx-docker` logs in to each
+project's registry with it before pushing.
 
 Use a registry with standard Azure RBAC and re-apply DX core infrastructure in
 each subscription to update the `DX App CD Resource Groups` role. App CD
