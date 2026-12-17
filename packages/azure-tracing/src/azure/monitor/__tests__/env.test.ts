@@ -30,6 +30,7 @@ describe("loadEnv", () => {
   });
 
   it("tolerates a missing connection string, which the options resolver validates", async () => {
+    vi.stubEnv("APPLICATIONINSIGHTS_CONNECTION_STRING", undefined);
     const { loadEnv } = await import("../env.js");
 
     const env = loadEnv();

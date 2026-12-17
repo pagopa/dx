@@ -2,7 +2,7 @@
  * Tests for options.ts — the resolver layers the caller's overrides on top of
  * the environment-derived defaults instead of replacing them.
  */
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@azure/monitor-opentelemetry", () => ({
   useAzureMonitor: vi.fn(),
@@ -98,19 +98,6 @@ describe("resolveAzureMonitorOptions", () => {
     );
   });
 
-  it("accepts the connection string from the override when the env var is missing", async () => {
-    const resolveAzureMonitorOptions = await loadResolver();
-
-    const options = resolveAzureMonitorOptions({
-      azureMonitorExporterOptions: { connectionString: ENV_CONNECTION_STRING },
-    });
-
-    expect(options.azureMonitorExporterOptions?.connectionString).toBe(
-      ENV_CONNECTION_STRING,
-    );
-    expect(options.enableLiveMetrics).toBe(true);
-  });
-
   it("does not let an explicitly undefined property shadow the environment default", async () => {
     vi.stubEnv("APPLICATIONINSIGHTS_CONNECTION_STRING", ENV_CONNECTION_STRING);
     const resolveAzureMonitorOptions = await loadResolver();
@@ -157,10 +144,31 @@ describe("resolveAzureMonitorOptions", () => {
     expect(options.logRecordProcessors).toStrictEqual([processor]);
   });
 
-  it("throws when neither the environment nor the override provide a connection string", async () => {
-    const resolveAzureMonitorOptions = await loadResolver();
+  describe("without APPLICATIONINSIGHTS_CONNECTION_STRING", () => {
+    beforeEach(() => {
+      vi.stubEnv("APPLICATIONINSIGHTS_CONNECTION_STRING", undefined);
+    });
 
-    expect(() => resolveAzureMonitorOptions()).toThrow(/connection string/i);
+    it("accepts the connection string from the override when the env var is missing", async () => {
+      const resolveAzureMonitorOptions = await loadResolver();
+
+      const options = resolveAzureMonitorOptions({
+        azureMonitorExporterOptions: {
+          connectionString: ENV_CONNECTION_STRING,
+        },
+      });
+
+      expect(options.azureMonitorExporterOptions?.connectionString).toBe(
+        ENV_CONNECTION_STRING,
+      );
+      expect(options.enableLiveMetrics).toBe(true);
+    });
+
+    it("throws when neither the environment nor the override provide a connection string", async () => {
+      const resolveAzureMonitorOptions = await loadResolver();
+
+      expect(() => resolveAzureMonitorOptions()).toThrow(/connection string/i);
+    });
   });
 });
 
@@ -217,21 +225,27 @@ describe("resolveAzureMonitorExporterOptions", () => {
     expect(exporterOptions.disableOfflineStorage).toBe(true);
   });
 
-  it("accepts the connection string from the override when the env var is missing", async () => {
-    const resolveAzureMonitorExporterOptions = await loadExporterResolver();
-
-    const exporterOptions = resolveAzureMonitorExporterOptions({
-      connectionString: ENV_CONNECTION_STRING,
+  describe("without APPLICATIONINSIGHTS_CONNECTION_STRING", () => {
+    beforeEach(() => {
+      vi.stubEnv("APPLICATIONINSIGHTS_CONNECTION_STRING", undefined);
     });
 
-    expect(exporterOptions.connectionString).toBe(ENV_CONNECTION_STRING);
-  });
+    it("accepts the connection string from the override when the env var is missing", async () => {
+      const resolveAzureMonitorExporterOptions = await loadExporterResolver();
 
-  it("throws naming both ways to provide the connection string", async () => {
-    const resolveAzureMonitorExporterOptions = await loadExporterResolver();
+      const exporterOptions = resolveAzureMonitorExporterOptions({
+        connectionString: ENV_CONNECTION_STRING,
+      });
 
-    expect(() => resolveAzureMonitorExporterOptions()).toThrow(
-      /APPLICATIONINSIGHTS_CONNECTION_STRING[\s\S]*azureMonitorExporterOptions\.connectionString/,
-    );
+      expect(exporterOptions.connectionString).toBe(ENV_CONNECTION_STRING);
+    });
+
+    it("throws naming both ways to provide the connection string", async () => {
+      const resolveAzureMonitorExporterOptions = await loadExporterResolver();
+
+      expect(() => resolveAzureMonitorExporterOptions()).toThrow(
+        /APPLICATIONINSIGHTS_CONNECTION_STRING[\s\S]*azureMonitorExporterOptions\.connectionString/,
+      );
+    });
   });
 });
