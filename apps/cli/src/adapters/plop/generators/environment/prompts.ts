@@ -68,9 +68,7 @@ export const ownerSchema = z.string().trim().min(1, "Owner cannot be empty.");
 
 const tagsSchema = z
   .object({
-    BusinessUnit: z.string().trim().min(1).optional(),
     CostCenter: costCenterSchema,
-    ManagementTeam: z.string().trim().min(1).optional(),
     Owner: ownerSchema,
   })
   .catchall(z.string().trim().min(1));
@@ -129,9 +127,7 @@ export const initialAnswersSchema = z.object({
     .optional(),
   tags: z
     .object({
-      BusinessUnit: z.string().trim().optional(),
       CostCenter: costCenterSchema.optional(),
-      ManagementTeam: z.string().trim().optional(),
       Owner: ownerSchema.optional(),
     })
     .optional(),
@@ -169,9 +165,7 @@ const basePromptAnswersSchema = z.object({
     .optional(),
   tags: z
     .object({
-      BusinessUnit: z.string().trim().optional(),
       CostCenter: costCenterSchema.optional(),
-      ManagementTeam: z.string().trim().optional(),
       Owner: ownerSchema.optional(),
     })
     .optional(),
@@ -285,22 +279,6 @@ const getBaseQuestions = (
       name: "tags.Owner",
       type: "input",
       validate: validatePrompt(ownerSchema),
-    });
-  }
-
-  if (!nonInteractive && initialAnswers.tags?.BusinessUnit === undefined) {
-    questions.push({
-      filter: (value) => value.trim(),
-      message: "Business unit",
-      name: "tags.BusinessUnit",
-    });
-  }
-
-  if (!nonInteractive && initialAnswers.tags?.ManagementTeam === undefined) {
-    questions.push({
-      filter: (value) => value.trim(),
-      message: "Management team",
-      name: "tags.ManagementTeam",
     });
   }
 
@@ -504,10 +482,11 @@ const requireNonInteractiveRunnerAppCredentials = (
     return;
   }
   const missingOptions = [
-    credentials.id === undefined && "--runner-app-id",
-    credentials.clientId === undefined && "--client-id",
-    credentials.installationId === undefined && "--installation-id",
-    credentials.key === undefined && "--private-key-path",
+    credentials.id === undefined && "--gh-app-runner-id",
+    credentials.clientId === undefined && "--gh-app-runner-client-id",
+    credentials.installationId === undefined &&
+      "--gh-app-runner-installation-id",
+    credentials.key === undefined && "--gh-app-runner-private-key-path",
   ].filter((option): option is string => Boolean(option));
   if (missingOptions.length > 0) {
     throw new MissingRunnerAppCredentialsError(missingOptions);
@@ -548,21 +527,15 @@ const buildTags = (
   initialAnswers: InitialAnswers,
   answers: BasePromptAnswers,
 ): Payload["tags"] => {
-  const businessUnit =
-    initialAnswers.tags?.BusinessUnit ?? answers.tags?.BusinessUnit;
-  const managementTeam =
-    initialAnswers.tags?.ManagementTeam ?? answers.tags?.ManagementTeam;
   const owner = ownerSchema.parse(
     initialAnswers.tags?.Owner ?? answers.tags?.Owner,
   );
 
   return {
-    ...(businessUnit && { BusinessUnit: businessUnit }),
     CostCenter:
       initialAnswers.tags?.CostCenter ??
       answers.tags?.CostCenter ??
       DEFAULT_COST_CENTER,
-    ...(managementTeam && { ManagementTeam: managementTeam }),
     Owner: owner,
   };
 };

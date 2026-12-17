@@ -1201,9 +1201,7 @@ describe("environment generator — file generation (with init)", () => {
       },
     },
     tags: {
-      BusinessUnit: "Platform",
       CostCenter: "TS000 - TECNOLOGIA & SERVIZI",
-      ManagementTeam: "Engineering",
       Owner: "DX Platform",
     },
     workspace: {
