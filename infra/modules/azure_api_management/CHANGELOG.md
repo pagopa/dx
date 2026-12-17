@@ -1,3 +1,13 @@
+## 5.0.1 (2026-12-17)
+
+### 🩹 Fixes
+
+- Restore support for multiple proxy custom domains ([#2653](https://github.com/pagopa/dx/pull/2653))
+
+### ❤️ Thank You
+
+- Andrea Grillo
+
 # 5.0.0 (2026-11-20)
 
 ### ⚠️  Breaking Changes

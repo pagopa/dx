@@ -67,6 +67,7 @@ describe("initAzureMonitor", () => {
   });
 
   it("surfaces the missing connection string error", async () => {
+    vi.stubEnv("APPLICATIONINSIGHTS_CONNECTION_STRING", undefined);
     const initAzureMonitor = await loadInitAzureMonitor();
 
     expect(() => initAzureMonitor()).toThrow(/connection string/i);
