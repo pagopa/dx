@@ -300,15 +300,6 @@ It never updates the stable major, minor, or `latest` aliases.
 This mirrors `docker/metadata-action`'s default `flavor: latest=auto`, using
 local project release tags as source of truth.
 
-## Private images on Azure Container Registry
-
-To publish a project to a private Azure Container Registry instead of GHCR, set
-`nx.docker.registry` (or `metadata.docker.registry` in `project.json`) to the
-registry's login server. The plugin does not log in: the job running
-`docker:push` must authenticate to the registry first. To create the registry
-and deploy its images to Azure Container Apps, see
-[Publishing Private Images to Azure Container Registry](../azure/application-deployment/private-acr-images.md).
-
 ## Scoping the release-version Docker build to selected projects
 
 `nx release version` runs `docker:build` for every affected project through Nx's

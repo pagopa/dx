@@ -12,12 +12,7 @@ Azure Container Registry (ACR), end to end:
 2. configure the Nx project to publish to the registry
 3. create the Container App with a public bootstrap image and let its identity
    pull from the registry
-4. let the
-   [Release Azure Container App workflow](./release-container-app.md#deploy-a-private-image-from-azure-container-registry)
-   build, publish, and deploy every version, starting with the first one
-
-The workflow reference describes the inputs and the exact behavior of ACR mode.
-This page covers the setup around it.
+4. publish a versioned image with Nx Release and deploy it with `deploy-v1.yaml`
 
 :::info Private means authenticated
 
@@ -128,60 +123,24 @@ which you cannot derive from the registry name.
 
 ### Network reachability
 
-GitHub-hosted runners, which the release workflow uses, push over the
-registry's public endpoint. Keep `public_network_access_enabled = true`.
-Private endpoints and IP network rules need the Premium SKU and block those
-runners. A registry reachable only through a private endpoint is not supported
-by the workflow.
-
-The Container App Environment must also reach the registry to pull. If the
-environment's outbound traffic is restricted, allow the registry's endpoints.
+The GitHub-hosted runner in `release-v2.yaml` needs to reach the authenticated
+public endpoint. For a private-endpoint-only registry, use a caller-managed
+publishing workflow on a self-hosted runner with network access to ACR. The
+self-hosted staging runner and the Container App must also be able to reach
+the registry.
 
 ## 3. Configure the Nx project
 
-Point the project's Docker targets at the registry and choose one image
-repository per application. Separate repositories keep images organized and
-prevent tag collisions between apps; they do **not** restrict access, because
-both roles apply to the whole registry.
-
-For a project with a `package.json`:
-
-```json
-{
-  "name": "payments-api",
-  "private": true,
-  "nx": {
-    "docker": {
-      "registry": "dxpitnpaymentsacr01.azurecr.io",
-      "repositoryName": "payments/api",
-      "platform": "linux/amd64"
-    }
-  }
-}
-```
-
-For a Docker-only project, set the same keys in `project.json` under
-`metadata.docker`.
-
-`nx.docker.repositoryName` changes only the `docker:build` and `docker:push`
-image name. Use `nx.release.docker.repositoryName`, as in the workflow
-reference, only when Nx Release should also publish this image, and
-authenticate the Nx Release job to ACR. See
-[image names and overrides](../../containers/nx-docker-release.md#image-name-and-per-project-overrides).
-
-Check the result. It must print `<login server>/payments/api`:
+Follow the
+[Nx Docker ACR setup](../../containers/nx-docker-release.md#publish-and-deploy-private-images-from-azure-container-registry)
+to configure the login server and image repository for both Nx Release and
+deployment. Use one image repository per app to avoid tag collisions, not to
+isolate access. For the `payments-api` example, check that the resolved
+`docker:push` target points to `<login server>/payments/api`:
 
 ```bash
 pnpm nx show project payments-api --json | jq -r '.targets["docker:push"].options.imageName'
 ```
-
-:::note `docker:push` publishes only in GitHub Actions
-
-`docker:push` computes its tags from GitHub Actions variables, such as the
-commit SHA and branch. Outside a GitHub Actions job it skips publishing and
-exits successfully, so running it locally does not push an image.
-
-:::
 
 ## 4. Create the Container App
 
@@ -199,7 +158,9 @@ module "payments_api" {
   resource_group_name          = data.azurerm_resource_group.payments.name
   container_app_environment_id = module.container_app_environment.id
 
-  acr_registry = azurerm_container_registry.payments.login_server
+  acr_registry        = azurerm_container_registry.payments.login_server
+  deployment_strategy = "Incremental"
+  container_port      = 80
 
   containers = [
     {
@@ -207,7 +168,7 @@ module "payments_api" {
       image = "mcr.microsoft.com/k8se/quickstart:latest"
 
       liveness_probe = {
-        path = "/health"
+        path = "/"
       }
     },
   ]
@@ -226,58 +187,28 @@ resource "azurerm_role_assignment" "payments_api_acr_pull" {
 - With `acr_registry` set, the module configures the Container App to pull from
   the registry with its system-assigned identity. **AcrPull on the registry** is
   the narrowest scope that registry permissions mode supports.
-- The system-assigned identity exists only after the app, so the first revision
-  cannot use a private image. It runs the public bootstrap image instead. If
-  the bootstrap image listens on a different port than your application, that
-  revision may be unhealthy; the first deployment below still replaces it.
+- The system-assigned identity exists only after the app, so start with a
+  public bootstrap image. Choose a bootstrap image compatible with the app's
+  ingress port and probes; this example uses port 80 for both images.
+  `Incremental` enables multiple revision mode. The deploy workflow needs a
+  ready revision that receives 100% of traffic before it can stage the new
+  image.
 - The module ignores later image changes, so Terraform does not revert the
   image after the release workflow deploys.
 - Role assignments can take a few minutes to propagate. Wait before the first
   deployment; if the new revision cannot pull the image, run the workflow
   again.
 
-## 5. Deploy with the release workflow
+## 5. Publish and deploy a versioned image
 
-Opt in to ACR by setting `project_name`. The workflow reads the registry and
-repository from the Nx project, so no registry, credential, or runtime input is
-needed:
+Publish a release with [`release-v2.yaml`](../../pipelines/nx-release.md).
+Nx Release uses App CD OIDC to log in only to the registries needed by the
+selected ACR publishers. No separate image push is needed to create the app.
 
-```yaml title=".github/workflows/deploy-payments-api.yaml"
-name: Deploy payments-api
-
-on:
-  push:
-    branches:
-      - main
-    paths:
-      - apps/payments-api/**
-
-jobs:
-  deploy:
-    uses: pagopa/dx/.github/workflows/release-azure-containerapp-v1.yaml@main
-    permissions:
-      contents: read
-      id-token: write
-      attestations: write
-      packages: write
-    with:
-      container_app: <container-app-name>
-      resource_group_name: <resource-group-name>
-      environment: prod
-      project_name: payments-api
-```
-
-On each run, after any required approval, the release job logs in to Azure,
-runs `docker:push`, and deploys the digest that this push reported. The first
-run replaces the bootstrap image with your private image. Rebuilding
-the same commit cannot change the image of an existing revision. The workflow
-does not build on pull request or merge queue events.
-
-To deploy an image already in the registry without building, also set
-`docker_image_tag`. Both `1.2.3` and an Nx release tag such as
-`payments-api@1.2.3` select the image tag `1.2.3`. Tags are mutable, so prefer
-the default build-and-deploy flow when you need an exact image.
-
-See the
-[workflow reference](./release-container-app.md#deploy-a-private-image-from-azure-container-registry)
-for the full list of requirements and permissions.
+Once the version tag is available, follow
+[Deploy a versioned container image with Nx](./deploy-container-image.md).
+Set `project_name` to `payments-api`, `version` to the published image tag
+(for example, `1.2.3`), and `environment` to the App CD environment. The
+staging runner verifies the tag after signing in to Azure and deploys the
+resolved digest. The first successful rollout replaces the bootstrap revision
+without changing the app's registry authentication.
