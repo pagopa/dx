@@ -8,13 +8,13 @@ sidebar_label: Private Images on Azure Container Registry
 This guide walks through running an Azure Container App from a private image in
 Azure Container Registry (ACR), end to end:
 
-1. create the registry and a runtime pull identity with Terraform
+1. create the registry with Terraform
 2. configure the Nx project to publish to the registry
-3. publish the first image before the Container App exists
-4. create the Container App from that image
-5. let the
+3. create the Container App with a public bootstrap image and let its identity
+   pull from the registry
+4. let the
    [Release Azure Container App workflow](./release-container-app.md#deploy-a-private-image-from-azure-container-registry)
-   build, publish, and deploy every later version
+   build, publish, and deploy every version, starting with the first one
 
 The workflow reference describes the inputs and the exact behavior of ACR mode.
 This page covers the setup around it.
@@ -46,15 +46,15 @@ stored anywhere:
 - the identity behind the `<environment>-cd` GitHub environment, which the
   workflows already use to deploy, can **push** images to registries in the
   application's resource groups
-- a user-assigned identity of the Container App, which you create below, can
-  **pull** images from this registry
+- the Container App's system-assigned identity can **pull** images from this
+  registry, once you grant it AcrPull below
 
 So create the registry in the application's resource group, or in one listed
 in the bootstrap's `additional_resource_group_ids`. Because any job running in
 `<environment>-cd` can push, keep that environment limited to trusted branches,
 such as `main`.
 
-## 2. Create the registry and the pull identity
+## 2. Create the registry
 
 Define the registry in the caller repository's `infra/resources/<env>/`
 configuration. DX does not provide a reusable ACR module; use the `azurerm`
@@ -76,8 +76,7 @@ terraform {
 }
 ```
 
-Then add the registry, a user-assigned identity for the Container App, and the
-AcrPull assignment:
+Then add the registry:
 
 ```hcl
 data "azurerm_resource_group" "payments" {
@@ -102,24 +101,6 @@ resource "azurerm_container_registry" "payments" {
   tags = local.tags
 }
 
-resource "azurerm_user_assigned_identity" "payments_api" {
-  name = provider::dx::resource_name(merge(local.naming_config, {
-    name          = "payments-api"
-    resource_type = "managed_identity"
-  }))
-  resource_group_name = data.azurerm_resource_group.payments.name
-  location            = data.azurerm_resource_group.payments.location
-
-  tags = local.tags
-}
-
-resource "azurerm_role_assignment" "payments_api_acr_pull" {
-  scope                = azurerm_container_registry.payments.id
-  role_definition_name = "AcrPull"
-  principal_id         = azurerm_user_assigned_identity.payments_api.principal_id
-  principal_type       = "ServicePrincipal"
-}
-
 output "acr_login_server" {
   value = azurerm_container_registry.payments.login_server
 }
@@ -134,11 +115,6 @@ Why these settings:
   both the workflows and the Container App would lose access.
 - **`admin_enabled = false`** and **`anonymous_pull_enabled = false`** keep
   managed identities as the only way in.
-- **A user-assigned identity** exists and holds AcrPull before the Container
-  App is created, so Azure can pull the first image. A system-assigned identity
-  only exists after the app, too late for its first revision.
-- **AcrPull on the registry** is the narrowest scope that registry permissions
-  mode supports.
 
 Apply the configuration, then read the exact login server:
 
@@ -207,90 +183,12 @@ exits successfully, so running it locally does not push an image.
 
 :::
 
-## 4. Publish the first image
+## 4. Create the Container App
 
-The release workflow updates an existing Container App by copying its active
-revision. It cannot create the first revision, and Terraform needs an image
-that already exists to create the app. Publish one image first with a separate
-manual workflow that runs in the `<environment>-cd` GitHub environment:
-
-```yaml title=".github/workflows/publish-payments-api-image.yaml"
-name: Publish payments-api image
-
-on:
-  workflow_dispatch:
-
-jobs:
-  publish:
-    runs-on: ubuntu-26.04
-    environment: prod-cd
-    permissions:
-      contents: read
-      id-token: write
-      packages: read
-    env:
-      ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
-      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
-      ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
-      PROJECT_NAME: payments-api
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
-        with:
-          install_args: "node pnpm jq"
-          minimum_release_age: 7d
-
-      - uses: pagopa/dx/actions/setup-nx-workspace@main
-
-      - uses: pagopa/dx/actions/csp-login@main
-
-      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
-
-      - uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4.2.0
-
-      - name: Publish image to ACR
-        run: |
-          set -euo pipefail
-
-          repository="$(pnpm nx show project "$PROJECT_NAME" --json |
-            jq -er '.targets["docker:push"].options.imageName')"
-          login_server="${repository%%/*}"
-
-          # Exchange the Azure CLI token at the login server, as the release workflow does.
-          token="$(az account get-access-token --resource https://containerregistry.azure.net \
-            --query accessToken --output tsv --only-show-errors)"
-          refresh_token="$(printf '%s' "$token" | curl --disable --proto '=https' --max-time 30 --fail --silent --show-error \
-            --data-urlencode 'grant_type=access_token' --data-urlencode "service=$login_server" \
-            --data-urlencode "tenant=$ARM_TENANT_ID" --data-urlencode 'access_token@-' \
-            "https://$login_server/oauth2/exchange" | jq -er '.refresh_token | strings | select(length > 0)')"
-          printf '%s' "$refresh_token" | docker login "$login_server" \
-            --username 00000000-0000-0000-0000-000000000000 --password-stdin
-
-          metadata_file="$(mktemp "$RUNNER_TEMP/acr-build.XXXXXXXX")"
-          pnpm nx run "$PROJECT_NAME:docker:push" --metadataFile="$metadata_file"
-          digest="$(jq -er '."containerimage.digest" | strings' "$metadata_file")"
-          echo "Published \`$repository@$digest\`" >> "$GITHUB_STEP_SUMMARY"
-```
-
-Run it from `main`, or another ref allowed by the `prod-cd` environment, after
-any required approval. Replace `prod` with your environment name. The job:
-
-- authenticates through OIDC with the deployment identity, without registry
-  credentials
-- logs Docker in to the registry the same way as the release workflow
-- pushes the `sha-<7>` and branch tags, plus `latest` on the default branch
-- prints the immutable image reference in the job summary
-
-## 5. Create the Container App
-
-In a second Terraform change, add the Container App using the published digest.
+Add the Container App with a public bootstrap image, and grant its
+system-assigned identity AcrPull on the registry.
 `module.container_app_environment` stands for your existing Container App
-Environment. The `name` is required here:
-the module derives a container name from the image reference, and a digest
-reference would produce an invalid one.
+Environment.
 
 ```hcl
 module "payments_api" {
@@ -301,13 +199,12 @@ module "payments_api" {
   resource_group_name          = data.azurerm_resource_group.payments.name
   container_app_environment_id = module.container_app_environment.id
 
-  user_assigned_identity_id = azurerm_user_assigned_identity.payments_api.id
-  acr_registry              = azurerm_container_registry.payments.login_server
+  acr_registry = azurerm_container_registry.payments.login_server
 
   containers = [
     {
       name  = "payments-api"
-      image = "${azurerm_container_registry.payments.login_server}/payments/api@sha256:<digest-from-the-publish-run>"
+      image = "mcr.microsoft.com/k8se/quickstart:latest"
 
       liveness_probe = {
         path = "/health"
@@ -316,20 +213,30 @@ module "payments_api" {
   ]
 
   tags = local.tags
+}
 
-  depends_on = [azurerm_role_assignment.payments_api_acr_pull]
+resource "azurerm_role_assignment" "payments_api_acr_pull" {
+  scope                = azurerm_container_registry.payments.id
+  role_definition_name = "AcrPull"
+  principal_id         = module.payments_api.principal_id
+  principal_type       = "ServicePrincipal"
 }
 ```
 
-- `acr_registry` must match the registry host in the image name. The module
-  configures the Container App to pull from it with `user_assigned_identity_id`.
-- `depends_on` makes Terraform create the AcrPull assignment before the app.
-  Role assignments can take a few minutes to propagate; if the first revision
-  cannot pull the image, wait and apply again.
-- The module ignores later image changes. After creation, the release workflow
-  owns the image, so the digest above does not need updating.
+- With `acr_registry` set, the module configures the Container App to pull from
+  the registry with its system-assigned identity. **AcrPull on the registry** is
+  the narrowest scope that registry permissions mode supports.
+- The system-assigned identity exists only after the app, so the first revision
+  cannot use a private image. It runs the public bootstrap image instead. If
+  the bootstrap image listens on a different port than your application, that
+  revision may be unhealthy; the first deployment below still replaces it.
+- The module ignores later image changes, so Terraform does not revert the
+  image after the release workflow deploys.
+- Role assignments can take a few minutes to propagate. Wait before the first
+  deployment; if the new revision cannot pull the image, run the workflow
+  again.
 
-## 6. Deploy with the release workflow
+## 5. Deploy with the release workflow
 
 Opt in to ACR by setting `project_name`. The workflow reads the registry and
 repository from the Nx project, so no registry, credential, or runtime input is
@@ -361,7 +268,8 @@ jobs:
 ```
 
 On each run, after any required approval, the release job logs in to Azure,
-runs `docker:push`, and deploys the digest that this push reported. Rebuilding
+runs `docker:push`, and deploys the digest that this push reported. The first
+run replaces the bootstrap image with your private image. Rebuilding
 the same commit cannot change the image of an existing revision. The workflow
 does not build on pull request or merge queue events.
 
