@@ -1,3 +1,22 @@
+## 0.27.41 (2026-12-17)
+
+### 🚀 Features
+
+- Update the `dx init` and `dx add environment` prerequisite checks: `init` now checks pnpm, the GitHub Packages registry login (`pnpm whoami`) and that mise is installed and activated; `add environment` checks mise, Terraform and the Azure login ([#2635](https://github.com/pagopa/dx/pull/2635))
+- Group GitHub Runner App flags under `--gh-app-runner-*` and remove the ([#2655](https://github.com/pagopa/dx/pull/2655))
+  `--business-unit` and `--management-team` flags from `dx add environment`.
+
+- Remove the `dx info` command ([#2635](https://github.com/pagopa/dx/pull/2635))
+
+### 🩹 Fixes
+
+- Update the App Service migration codemod for manual deployment approvals. For legacy web_app_deploy.yaml callers, remove auto_deploy_to_staging; staging deployments and production swaps now use separate jobs subject to the configured environment reviewers. ([#2651](https://github.com/pagopa/dx/pull/2651))
+- Report the active mise tool versions in telemetry ([#2635](https://github.com/pagopa/dx/pull/2635))
+
+### ❤️ Thank You
+
+- Luca Cavallaro
+
 ## 0.27.40 (2026-12-15)
 
 ### 🚀 Features

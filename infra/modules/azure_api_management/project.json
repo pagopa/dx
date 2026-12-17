@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "version": "5.0.0",
+    "version": "5.0.1",
     "description": "Deploys an Azure API Management service with monitoring and network configuration",
     "provider": "azurerm"
   },
