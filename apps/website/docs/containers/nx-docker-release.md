@@ -114,7 +114,13 @@ hash, for example `myregistry-abc123.azurecr.io`. Set a distinct
 `nx.release.docker.repositoryName` for each application (for example
 `payments/api`). For Docker-only `project.json` projects, set
 `metadata.docker.repositoryName` instead. Keep the same repository for
-`docker:push` and Nx Release.
+`docker:push` and Nx Release. Projects without their own registry use
+`release.docker.registryUrl` from `nx.json`, then `ghcr.io`.
+
+Apps in the same repository can mix public GHCR and private ACR images, and
+several apps can share one ACR with distinct repository names. The workflow
+gets a single Entra token; for each push, `@pagopa/nx-docker` exchanges it for
+a token scoped to that project's ACR and logs in to that registry only.
 
 Use a registry with standard Azure RBAC and re-apply DX core infrastructure in
 each subscription to update the `DX App CD Resource Groups` role. App CD
