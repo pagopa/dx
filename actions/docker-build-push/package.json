@@ -2,8 +2,9 @@
   "name": "@pagopa/docker-build-push",
   "version": "0.0.5",
   "private": true,
-  "description": "GitHub Action for building and pushing Docker images to multiple container registries (GHCR, ECR)",
+  "description": "GitHub Action for building and pushing Docker images to multiple container registries (GHCR, ECR, ACR)",
   "keywords": [
+    "acr",
     "action",
     "aws",
     "build",
@@ -15,5 +16,8 @@
     "push"
   ],
   "type": "module",
+  "scripts": {
+    "test": "bash test.sh"
+  },
   "devDependencies": {}
 }
