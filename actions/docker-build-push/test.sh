@@ -3,7 +3,7 @@ set -euo pipefail
 
 case "$(basename "$0")" in
   az)
-    [[ "$*" == "account get-access-token --resource https://containerregistry.azure.net --query [accessToken, tenant] --output tsv --only-show-errors" ]] || exit 1
+    [[ "$*" == "account get-access-token --resource https://containerregistry.azure.net --query [[accessToken, tenant]] --output tsv --only-show-errors" ]] || exit 1
     printf 'dummy-entra-token\tdummy-tenant\n'
     exit
     ;;
