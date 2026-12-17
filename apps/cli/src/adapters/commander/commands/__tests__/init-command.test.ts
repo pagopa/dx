@@ -5,7 +5,7 @@
 import { Command } from "commander";
 import { ExecaError } from "execa";
 import { okAsync } from "neverthrow";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mock } from "vitest-mock-extended";
 
 import type { AuthorizationService } from "../../../../domain/authorization.js";
@@ -14,14 +14,14 @@ import type { GitHubService } from "../../../../domain/github.js";
 import type { Payload as MonorepoPayload } from "../../../plop/generators/monorepo/index.js";
 
 const {
-  assertGitHubPackagesAccess,
+  assertGitHubPackagesRegistryLogin,
   collectMonorepoPayload,
   execaMock,
   getPlopInstance,
   runMonorepoActions,
   tfMock,
 } = vi.hoisted(() => ({
-  assertGitHubPackagesAccess: vi.fn(),
+  assertGitHubPackagesRegistryLogin: vi.fn(),
   collectMonorepoPayload: vi.fn(),
   execaMock: vi.fn(),
   getPlopInstance: vi.fn(),
@@ -43,7 +43,7 @@ vi.mock("../../../execa/terraform.js", () => ({
   tf$: tfMock,
 }));
 vi.mock("../../../github/packages.js", () => ({
-  assertGitHubPackagesAccess,
+  assertGitHubPackagesRegistryLogin,
 }));
 vi.mock("../../../plop/index.js", () => ({
   collectMonorepoPayload,
@@ -85,6 +85,7 @@ const makeRoot = (command: Command, outputMessages: string[] = []) => {
 };
 
 describe("makeInitCommand", () => {
+  beforeEach(() => vi.stubEnv("MISE_SHELL", "zsh"));
   afterEach(() => {
     vi.restoreAllMocks();
     tfMock.mockReset();

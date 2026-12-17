@@ -15,7 +15,7 @@ export const migrateWorkflow =
     /**
      * Visit the YAML AST to find and update specific keys
      * - Visit the tree until we find job with "uses" containing "web_app_deploy" or "function_app_deploy"
-     * - Add "disable_auto_staging_deploy: true" under "with"
+     * - Remove the legacy "auto_deploy_to_staging" input
      * - Rename "function_app_name" to "web_app_name"
      * - Remove "use_staging_slot"
      * - Update "uses" to point to "pagopa/dx/.github/workflows/release-azure-appsvc.yaml@LATEST_SHA"
@@ -36,8 +36,10 @@ export const migrateWorkflow =
               /^pagopa\/dx\/.github\/workflows\/(web|function)_app_deploy/,
             )
           ) {
-            logger.debug("Adding disable_auto_staging_deploy");
-            map.addIn(["with", "disable_auto_staging_deploy"], true);
+            const inputs = map.get("with");
+            if (YAML.isMap(inputs) && inputs.delete("auto_deploy_to_staging")) {
+              logger.debug("Removing auto_deploy_to_staging");
+            }
             map.set("permissions", {
               attestations: "write",
               contents: "read",

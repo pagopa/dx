@@ -1,0 +1,36 @@
+{
+  "name": "static-web-app-deploy",
+  "version": "0.0.2",
+  "private": true,
+  "description": "Deploy to Azure Static Web Apps with a narrowly scoped API key",
+  "type": "module",
+  "devDependencies": {
+    "@tsconfig/node24": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "nx": {
+    "targets": {
+      "test": {
+        "inputs": [
+          "default",
+          "^default",
+          "{workspaceRoot}/.github/workflows/release-azure-staticapp-v1.yaml",
+          {
+            "externalDependencies": [
+              "vitest"
+            ]
+          },
+          {
+            "env": "CI"
+          },
+          {
+            "dependentTasksOutputFiles": "**/*.js",
+            "transitive": true
+          }
+        ]
+      }
+    }
+  }
+}

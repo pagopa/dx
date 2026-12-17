@@ -31,16 +31,25 @@ const mocks = vi.hoisted(() => {
   };
 
   return {
-    assertGitHubPackagesAccess: vi.fn(),
+    assertGitHubPackagesRegistryLogin: vi.fn(),
     collectMonorepoPayload: vi.fn(),
     createCommandPresenter: vi.fn(() => presenter),
     execa$: vi.fn(),
+    getGitRemoteUrl: vi.fn(
+      (owner: string, repositoryName: string, protocol: "https" | "ssh") =>
+        protocol === "ssh"
+          ? `git@github.com:${owner}/${repositoryName}.git`
+          : `https://github.com/${owner}/${repositoryName}.git`,
+    ),
     getPlopInstance: vi.fn(),
+    preflightGitHubAuthentication: vi.fn(async () => undefined),
     reportError,
     reportResult,
+    resolveGitProtocol: vi.fn(async () => "https" as const),
     resolveOutputMode: vi.fn(
       (_env: unknown, output: "json" | "text" | undefined) => output ?? "text",
     ),
+    runGitNetworkCommand: vi.fn(async () => ({ stderr: "", stdout: "" })),
     runMonorepoActions: vi.fn(),
     tf$: vi.fn(),
     trackStepMock,
@@ -58,7 +67,13 @@ vi.mock("../../../plop/index.js", () => ({
 }));
 vi.mock("../../../execa/terraform.js", () => ({ tf$: mocks.tf$ }));
 vi.mock("../../../github/packages.js", () => ({
-  assertGitHubPackagesAccess: mocks.assertGitHubPackagesAccess,
+  assertGitHubPackagesRegistryLogin: mocks.assertGitHubPackagesRegistryLogin,
+}));
+vi.mock("../../../github/git-auth.js", () => ({
+  getGitRemoteUrl: mocks.getGitRemoteUrl,
+  preflightGitHubAuthentication: mocks.preflightGitHubAuthentication,
+  resolveGitProtocol: mocks.resolveGitProtocol,
+  runGitNetworkCommand: mocks.runGitNetworkCommand,
 }));
 vi.mock("../../presenters/index.js", () => ({
   createCommandPresenter: mocks.createCommandPresenter,
@@ -135,6 +150,7 @@ describe("makeInitCommand git identity fallback", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("MISE_SHELL", "zsh");
     executedGitCommands = [];
     gitConfigValues = {
       "user.email": undefined,

@@ -10,7 +10,6 @@ import {
   makeCodemodCommand,
 } from "./commands/codemod.js";
 import { makeDoctorCommand } from "./commands/doctor.js";
-import { makeInfoCommand } from "./commands/info.js";
 import { makeInitCommand } from "./commands/init.js";
 import { makeSpecCommand } from "./commands/spec.js";
 import { extractCliSpec } from "./spec.js";
@@ -46,7 +45,6 @@ export const makeCli = (
   program.addCommand(makeDoctorCommand(deps, config, env));
   program.addCommand(makeCodemodCommand(cliDeps, env));
   program.addCommand(makeInitCommand(deps.requireGitHubAuth, env));
-  program.addCommand(makeInfoCommand(deps, env));
   program.addCommand(makeAddCommand(deps.requireGitHubAuth, env));
 
   // spec is registered last so the closure captures the complete command tree.

@@ -115,13 +115,6 @@ flowchart TD
     Label -.->|Command failure| ReleaseFailure
 ```
 
-### Manual Deployment Approval
-
-When the `${environment}-cd` GitHub environment requires approval, the workflow
-attempts automatic approval by default using the `GH_TOKEN_DEPLOYMENT_APPROVAL`
-repository secret. If automatic approval fails or `enable_auto_deploy` is
-`false`, a pending approval must be granted manually.
-
 ### Staging URL
 
 In **Multiple** mode, test the healthy candidate at this stable URL, even when
@@ -179,6 +172,5 @@ jobs:
       container_app: <app-name>
       resource_group_name: <resource-group>
       environment: <environment>
-      enable_auto_deploy: false
       docker_image_description: "<image-description>"
 ```

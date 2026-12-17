@@ -156,6 +156,10 @@ it. Missing execution information blocks persistence, not this comparison:
 - Match each Task/Bug/Sub-task summary, project, parent and supplied execution
   field to the input. Preserve an explicit work summary verbatim; source titles
   label Source documents and do not replace issue summaries.
+- For a Bug, check that the defect sections follow the template (`Problem` required, the others only with evidence), that none of
+  `Output`, `Checks` or `Scope` was added, that any `AC Coverage` is backed by a
+  UC source and supplied acceptance checks, and that a missing
+  `Source` is not reported as a gap.
 - For a Story, check the literal summary structure in the contract and the
   exact actor name separately.
 - Compare every source locator with its evidence: hostname, page ID,
@@ -163,7 +167,8 @@ it. Missing execution information blocks persistence, not this comparison:
   never reconstruct a URL from memory. Check each nested ID's rendering against
   its parent locator.
 - Check that execution details satisfy the template and describe the same local
-  deliverable. Keep missing required fields visible as gaps.
+  deliverable; this does not apply to a Bug. Keep missing required fields
+  visible as gaps.
 
 Correct discrepancies before requesting confirmation. Apply the same checks to
 saved proposals; a conversational disclaimer does not repair the saved draft.

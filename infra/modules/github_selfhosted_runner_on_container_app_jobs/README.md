@@ -12,7 +12,7 @@ This module creates a Container App Job to be used as a GitHub self-hosted runne
 
 - **Container App Job**: Deploys a Container App Job in the specified Azure Container App Environment.
 - **Managed Identity**: Provides System Assigned Managed Identity for secure authentication with Azure resources.
-- **Key Vault Access**: Grant access to the KeyVault instance with GitHub credentials.
+- **Key Vault Access**: Grant read access to the GitHub credential secrets only (per-secret scope when `use_rbac = true`).
 - **Auto GitHub Registration**: Automatically scale and register as self-hosted runner in the target repository.
 
 ## Authentication

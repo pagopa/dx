@@ -43,6 +43,7 @@ const createOptions = () => ({
 
 describe("release-publish executor", () => {
   afterEach(() => {
+    vi.unstubAllEnvs();
     dockerImageMocks.computeReleaseTags.mockClear();
     dockerImageMocks.computeReleaseTags.mockReturnValue([
       "1.2.3",
@@ -58,6 +59,7 @@ describe("release-publish executor", () => {
   });
 
   it("builds and pushes tags derived from the released package version", async () => {
+    vi.stubEnv("NPM_CONFIG_USERCONFIG", "/runner/temp/dx-npmrc");
     await expect(
       releasePublishExecutor(createOptions(), createContext()),
     ).resolves.toEqual({ success: true });
@@ -74,6 +76,7 @@ describe("release-publish executor", () => {
       "push",
       createOptions(),
       "/workspace",
+      "/runner/temp/dx-npmrc",
       "1.2.3",
     );
   });
@@ -89,6 +92,7 @@ describe("release-publish executor", () => {
   });
 
   it("reads metadata.version from project.json when package.json is absent", async () => {
+    vi.stubEnv("NPM_CONFIG_USERCONFIG", "/runner/temp/dx-npmrc");
     fsMocks.readFile
       .mockRejectedValueOnce(
         Object.assign(new Error("missing"), { code: "ENOENT" }),
@@ -113,6 +117,7 @@ describe("release-publish executor", () => {
       "push",
       createOptions(),
       "/workspace",
+      "/runner/temp/dx-npmrc",
       "0.0.2",
     );
   });

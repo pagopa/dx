@@ -58,9 +58,7 @@ const payload: EnvironmentPayload = {
   },
   github: { owner: "pagopa", repo: "test-repo" },
   tags: {
-    BusinessUnit: "BU",
     CostCenter: "TS000 - TECNOLOGIA & SERVIZI",
-    ManagementTeam: "MT",
     Owner: "DX Platform",
   },
   workspace: { domain: "" },
@@ -124,6 +122,7 @@ const parseNdjson = (written: string[]) =>
 describe("add environment command CI errors", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("MISE_SHELL", "zsh");
   });
 
   afterEach(() => {
@@ -182,7 +181,7 @@ describe("add environment command CI errors", () => {
     const previousExitCode = process.exitCode;
     mocks.getPlopInstance.mockResolvedValue({});
     mocks.collectDeploymentEnvironmentPayload.mockRejectedValue(
-      new MissingRunnerAppCredentialsError(["--client-id"]),
+      new MissingRunnerAppCredentialsError(["--gh-app-runner-client-id"]),
     );
     const requireGitHubAuth: GitHubAuthFactory = () =>
       okAsync({
@@ -199,7 +198,7 @@ describe("add environment command CI errors", () => {
       expect(parseNdjson(stdout.written)).toEqual([
         {
           error:
-            "GitHub Runner App credentials are required in non-interactive mode. Provide: --client-id.",
+            "GitHub Runner App credentials are required in non-interactive mode. Provide: --gh-app-runner-client-id.",
           ok: false,
         },
       ]);
@@ -213,6 +212,7 @@ describe("add environment command CI errors", () => {
 describe("add environment command json output", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("MISE_SHELL", "zsh");
     mocks.getPlopInstance.mockResolvedValue({});
     mocks.collectDeploymentEnvironmentPayload.mockResolvedValue({
       generator: {},
@@ -248,6 +248,14 @@ describe("add environment command json output", () => {
     ]);
 
     expect(parseNdjson(stderr.written)).toEqual([
+      { name: "Checking mise installation...", status: "start", type: "step" },
+      {
+        name: "Checking mise installation...",
+        status: "success",
+        type: "step",
+      },
+      { name: "Checking mise activation...", status: "start", type: "step" },
+      { name: "Checking mise activation...", status: "success", type: "step" },
       {
         name: "Checking Terraform installation...",
         status: "start",
@@ -255,12 +263,6 @@ describe("add environment command json output", () => {
       },
       {
         name: "Checking Terraform installation...",
-        status: "success",
-        type: "step",
-      },
-      { name: "Checking mise installation...", status: "start", type: "step" },
-      {
-        name: "Checking mise installation...",
         status: "success",
         type: "step",
       },

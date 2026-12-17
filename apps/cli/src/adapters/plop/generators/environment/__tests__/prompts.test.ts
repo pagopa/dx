@@ -38,9 +38,7 @@ const initialAnswers: InitialAnswers = {
     prefix: "dx",
   },
   tags: {
-    BusinessUnit: "DX",
     CostCenter: "TS000 - TECNOLOGIA & SERVIZI",
-    ManagementTeam: "DX",
     Owner: "DX",
   },
   workspace: { domain: "playground" },
@@ -171,7 +169,7 @@ describe("reusing Runner App credentials", () => {
 
     await expect(
       prompts({ ...deps, nonInteractive: true })(inquirer),
-    ).rejects.toThrow("Provide: --client-id.");
+    ).rejects.toThrow("Provide: --gh-app-runner-client-id.");
     expect(promptSpy).not.toHaveBeenCalled();
     expect(
       deps.cloudAccountService.storeRunnerAppClientId,
@@ -532,9 +530,7 @@ describe("prompts with prefilled answers", () => {
           prefix: "dx",
         },
         tags: {
-          BusinessUnit: "Platform",
           CostCenter: "TS000 - TECNOLOGIA & SERVIZI",
-          ManagementTeam: "Engineering",
           Owner: "DX Platform",
         },
         workspace: {
@@ -562,9 +558,7 @@ describe("prompts with prefilled answers", () => {
           },
         },
         tags: {
-          BusinessUnit: "Platform",
           CostCenter: "TS000 - TECNOLOGIA & SERVIZI",
-          ManagementTeam: "Engineering",
           Owner: "DX Platform",
         },
         workspace: {
@@ -602,9 +596,7 @@ describe("prompts with prefilled answers", () => {
           key: "private-key",
         },
         tags: {
-          BusinessUnit: "Platform",
           CostCenter: "TS000 - TECNOLOGIA & SERVIZI",
-          ManagementTeam: "Engineering",
           Owner: "DX Platform",
         },
         workspace: {
@@ -618,7 +610,7 @@ describe("prompts with prefilled answers", () => {
 });
 
 describe("required tag prompts", () => {
-  it("prompts for validated required tags and omits skipped optional tags", async () => {
+  it("prompts only for cost center and owner when the other inputs are supplied", async () => {
     const cloudAccount: CloudAccount = {
       csp: "azure",
       defaultLocation: "italynorth",
@@ -650,9 +642,7 @@ describe("required tag prompts", () => {
     const promptSpy = vi.spyOn(inquirer, "prompt");
     promptSpy.mockResolvedValueOnce({
       tags: {
-        BusinessUnit: " ",
         CostCenter: costCenterValues[8],
-        ManagementTeam: "  ",
         Owner: "  DX Platform  ",
       },
     });
@@ -683,29 +673,21 @@ describe("required tag prompts", () => {
         },
       })(inquirer);
 
-      expect(promptSpy).toHaveBeenCalledWith(
-        expect.arrayContaining([
-          expect.objectContaining({
-            choices: [...costCenterValues],
-            default: costCenterValues[0],
-            message:
-              "Cost center (Pagopa only; if unsure, check https://pagopa.atlassian.net/wiki/search?text=tagging%20strategy)",
-            name: "tags.CostCenter",
-            type: "list",
-          }),
-          expect.objectContaining({
-            message: "Owner",
-            name: "tags.Owner",
-            type: "input",
-          }),
-          expect.objectContaining({
-            name: "tags.BusinessUnit",
-          }),
-          expect.objectContaining({
-            name: "tags.ManagementTeam",
-          }),
-        ]),
-      );
+      expect(promptSpy).toHaveBeenCalledWith([
+        expect.objectContaining({
+          choices: [...costCenterValues],
+          default: costCenterValues[0],
+          message:
+            "Cost center (Pagopa only; if unsure, check https://pagopa.atlassian.net/wiki/search?text=tagging%20strategy)",
+          name: "tags.CostCenter",
+          type: "list",
+        }),
+        expect.objectContaining({
+          message: "Owner",
+          name: "tags.Owner",
+          type: "input",
+        }),
+      ]);
       expect(result.tags).toEqual({
         CostCenter: costCenterValues[8],
         Owner: "DX Platform",
@@ -865,9 +847,7 @@ describe("prompts", () => {
             },
           },
           tags: {
-            BusinessUnit: "Platform",
             CostCenter: "TS000 - TECNOLOGIA & SERVIZI",
-            ManagementTeam: "Engineering",
             Owner: "DX Platform",
           },
           workspace: {
@@ -940,9 +920,7 @@ describe("prompts", () => {
           prefix: "dx",
         },
         tags: {
-          BusinessUnit: "Platform",
           CostCenter: "TS000 - TECNOLOGIA & SERVIZI",
-          ManagementTeam: "Engineering",
           Owner: "DX Platform",
         },
         workspace: {
@@ -999,9 +977,7 @@ describe("prompts", () => {
           prefix: "dx",
         },
         tags: {
-          BusinessUnit: "Platform",
           CostCenter: "TS000 - TECNOLOGIA & SERVIZI",
-          ManagementTeam: "Engineering",
           Owner: "DX Platform",
         },
         workspace: {
@@ -1085,9 +1061,7 @@ describe("prompts", () => {
           prefix: "dx",
         },
         tags: {
-          BusinessUnit: "Platform",
           CostCenter: "TS000 - TECNOLOGIA & SERVIZI",
-          ManagementTeam: "Engineering",
           Owner: "DX Platform",
         },
         workspace: {
@@ -1192,9 +1166,7 @@ describe("prompts", () => {
           prefix: "dx",
         },
         tags: {
-          BusinessUnit: "Platform",
           CostCenter: "TS000 - TECNOLOGIA & SERVIZI",
-          ManagementTeam: "Engineering",
           Owner: "DX Platform",
         },
         workspace: {
@@ -1303,9 +1275,7 @@ describe("prompts with prefilled initialization answers", () => {
           },
         },
         tags: {
-          BusinessUnit: "Platform",
           CostCenter: "TS000 - TECNOLOGIA & SERVIZI",
-          ManagementTeam: "Engineering",
           Owner: "DX Platform",
         },
         workspace: {

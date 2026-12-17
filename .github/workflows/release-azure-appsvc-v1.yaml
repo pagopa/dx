@@ -18,7 +18,9 @@ on:
         type: string
         required: true
       disable_auto_staging_deploy:
-        description: Disable automatic deployments to the staging slot.
+        description: >-
+          Deprecated and ignored. Automatic deployment approval is no longer
+          supported.
         type: boolean
         required: false
         default: false
@@ -227,58 +229,6 @@ jobs:
               echo "::debug::Deploying to production (no slot)"
           fi
           "${cmd[@]}"
-
-  auto_approve_staging_deploy:
-    name: Approve Staging Deployment
-    runs-on: ubuntu-26.04
-    permissions: {}
-    needs: [validate]
-    # If auto approve fails, the approval can be retried manually
-    continue-on-error: true
-
-    if: ${{ !github.event.act && fromJSON(needs.validate.outputs.use_staging_slot) && !inputs.disable_auto_staging_deploy }}
-
-    steps:
-      - name: Approve deployment
-        env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN_DEPLOYMENT_APPROVAL }}
-          REQUIRED_ENVIRONMENT: ${{ inputs.environment }}-cd
-        run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::error::GH_TOKEN_DEPLOYMENT_APPROVAL secret is not set."
-            exit 1
-          fi
-
-          deployments=$(gh api \
-            -H "Accept: application/vnd.github+json" \
-            /repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/pending_deployments)
-
-          environment=$(echo "$deployments" | jq -r '.[].environment.name')
-
-          if [ "$environment" != "$REQUIRED_ENVIRONMENT" ]; then
-            echo "::error::Environment $REQUIRED_ENVIRONMENT not found."
-            echo "::warning::Check if the deployment was already approved by one of the reviewers."
-            exit 1
-          fi
-
-          current_user_can_approve=$(echo "$deployments" | jq -r '.[].current_user_can_approve')
-
-          if [ "$current_user_can_approve" != true ]; then
-            GITHUB_USER=$(gh api user | jq -r '.login')
-            echo "::error::$GITHUB_USER is not a reviewer"
-            echo "::warning::Auto Approval not available, the user is not a reviewer of the environment $REQUIRED_ENVIRONMENT."
-            exit 1
-          fi
-
-          env_id=$(echo "$deployments" | jq -r '.[].environment.id')
-
-          gh api \
-            --method POST \
-            -H "Accept: application/vnd.github+json" \
-            /repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/pending_deployments \
-            -F "environment_ids[]=$env_id" \
-            -f "state=approved" \
-            -f "comment=Approved automatically by the workflow."
 
   swap_staging_production:
     name: Swap slots

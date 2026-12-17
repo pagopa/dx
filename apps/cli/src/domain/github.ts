@@ -77,6 +77,8 @@ export interface GitHubService {
   updateFile(params: UpdateFileParams): Promise<void>;
 }
 
+export type GitProtocol = "https" | "ssh";
+
 export type UpdateFileParams = {
   branch: string;
   content: string;
@@ -132,6 +134,10 @@ export class Repository {
     /** Numeric GitHub owner (user or organization) ID, available when fetched from the API. */
     public readonly ownerId?: number,
   ) {}
+
+  getRemoteUrl(protocol: GitProtocol): string {
+    return protocol === "ssh" ? this.ssh : this.origin;
+  }
 }
 
 export class RepositoryNotFoundError extends Error {

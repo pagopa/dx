@@ -108,9 +108,9 @@ printf '\nn\n' | CI=1 npx -y @pagopa/dx-cli init \
 ## Preparing `add environment`
 
 - Use the current `spec` output as the source of truth for the `add environment` command contract.
-- Collect every value needed to avoid follow-up prompts. In practice, expect to ask for the environment name, subscription or account IDs, location mappings, prefix, domain, business unit, management team, auto-confirm choice, and all four Runner App credentials for every new environment.
+- Collect every value needed to avoid follow-up prompts: environment name, subscription IDs, location mappings, prefix, domain, owner, auto-confirm choice, and all four Runner App credentials for every new environment.
 - Before execution, show a short preview with the exact resolved values for the current run, including subscription and location pairs plus the Runner App values.
-- Ask for the four Runner App values (`runner-app-id`, `client-id`, `installation-id`, `private-key-path`) before every `add environment` execution. Existing Azure bootstrap resources do not remove this requirement: the numeric app ID is stored in Azure Key Vault, while the client ID, installation ID, and private key are stored as GitHub environment secrets.
+- Ask for all four Runner App values listed below before every `add environment` execution, even when Azure bootstrap resources already exist.
 - For multi-tenant architectures, collect both the tenant-qualified environment name and the prefix. The environment name identifies the generated GitHub environment and infrastructure folder (for example `ced-prod` creates `infra/bootstrapper/ced-prod` and `infra/core/ced-prod`), while the prefix identifies the Azure resource naming prefix (for example `ced`). These are separate values and are not passed as `name=prefix`.
 
 ### Multi-Tenant Environment Names
@@ -128,10 +128,10 @@ The suffix of `--name` determines the base environment short code used in Azure 
 
 When the user needs help locating the Runner App values, point them to <https://dx.pagopa.it/docs/monorepository-setup#setting-up-a-github-app> and map each flag to the GitHub UI explicitly:
 
-- `--runner-app-id`: GitHub App settings page -> **About** or **App details** -> **App ID**
-- `--client-id`: same GitHub App settings page -> **About** or **App details** -> **Client ID**
-- `--installation-id`: GitHub App settings page -> **Install App** -> open the installation; the numeric ID is in the URL (`.../installations/<id>`)
-- `--private-key-path`: GitHub App settings page -> **Private keys** -> **Generate a private key**; save the downloaded `.pem` file locally and pass its path, not the pasted file content
+- `--gh-app-runner-id`: GitHub App settings page -> **About** or **App details** -> **App ID**
+- `--gh-app-runner-client-id`: same GitHub App settings page -> **About** or **App details** -> **Client ID**
+- `--gh-app-runner-installation-id`: GitHub App settings page -> **Install App** -> open the installation; the numeric ID is in the URL (`.../installations/<id>`)
+- `--gh-app-runner-private-key-path`: GitHub App settings page -> **Private keys** -> **Generate a private key**; save the downloaded `.pem` file locally and pass its path, not the pasted file content
 
 Only GitHub App administrators can retrieve these values from the app settings. If the user cannot access them, tell the user to ask the product's GitHub App managers.
 
@@ -163,19 +163,17 @@ CI=1 npx -y @pagopa/dx-cli add environment \
   --prefix <prefix> \
   --domain <domain> \
   --location <subscription-id>=<region> \
-  --business-unit <business-unit> \
-  --management-team <management-team> \
-  --runner-app-id <runner-app-id> \
-  --client-id <client-id> \
-  --installation-id <installation-id> \
-  --private-key-path <private-key-path> \
+  --owner <owner> \
+  --gh-app-runner-id <runner-app-id> \
+  --gh-app-runner-client-id <client-id> \
+  --gh-app-runner-installation-id <installation-id> \
+  --gh-app-runner-private-key-path <private-key-path> \
   -y
 ```
 
 ### `add environment` Notes
 
 - `spec` is the first source of truth for the command name, flags, and choices.
-- In practice, missing `--business-unit` or `--management-team` causes the command to stop for input, so collect them before execution.
 - The runtime requires Runner App credentials whenever it configures a new GitHub environment, regardless of whether the Azure account is already initialized. In `CI=1` mode, missing values produce an explicit error instead of being silently skipped.
 - The CLI stores the numeric Runner App ID in Azure Key Vault. It upserts `GH_APP_CLIENT_ID`, `GH_APP_INSTALLATION_ID`, and `GH_APP_KEY` in the bootstrapper CD GitHub environment; those values are encrypted by the GitHub API and are not rendered into generated Terraform or workflow files.
 - Do not defer Runner App value collection to runtime prompts for non-interactive execution: collect all four flags before running the command. Interactive execution prompts for any missing fields.
@@ -188,13 +186,11 @@ CI=1 npx -y @pagopa/dx-cli add environment \
 
 ## Troubleshooting
 
-| Symptom                                              | Meaning                                                         | Action                                                                                        |
-| ---------------------------------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `? Description` appears during `init`                | The description was not prefilled, or it is intentionally empty | Ask for the description choice upfront; for an empty description, pipe a blank line on stdin. |
-| Publish confirmation appears during `init`           | The publish choice was not encoded in the command               | Ask whether to publish now; use `--publish` for yes, or answer `n` on stdin for no.           |
-| `? Business unit` appears during `add environment`   | `--business-unit` is missing                                    | Ask for the value and rerun with the flag.                                                    |
-| `? Management team` appears during `add environment` | `--management-team` is missing                                  | Ask for the value and rerun with the flag.                                                    |
-| Runner App credential prompts appear                 | One or more values are missing for the new GitHub environment   | Ask for the four Runner App values and rerun with the related flags.                          |
+| Symptom                                    | Meaning                                                         | Action                                                                                        |
+| ------------------------------------------ | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `? Description` appears during `init`      | The description was not prefilled, or it is intentionally empty | Ask for the description choice upfront; for an empty description, pipe a blank line on stdin. |
+| Publish confirmation appears during `init` | The publish choice was not encoded in the command               | Ask whether to publish now; use `--publish` for yes, or answer `n` on stdin for no.           |
+| Runner App credential prompts appear       | One or more values are missing for the new GitHub environment   | Ask for the four Runner App values and rerun with the related flags.                          |
 
 ## Practical Rules
 
@@ -206,6 +202,5 @@ CI=1 npx -y @pagopa/dx-cli add environment \
 - Always show the final parameter set before running the command.
 - Always execute the CLI directly; do not front-load separate prerequisite probes.
 - If the subscription ID is missing, optionally try `az account show --query '{id:id,name:name}' -o json`, confirm both values with the user, and otherwise continue without turning that lookup into a prerequisite gate.
-- For every `add environment`, always ask runner-app-id/client-id/installation-id/private-key-path before execution.
 - In generated repositories, run mutating DX CLI commands with `NODENV_VERSION=$(cat .node-version)` (and install the pinned version if missing) to prevent runtime feature mismatches.
 - Stop on unexpected prompts and convert them into explicit user questions for the next run.

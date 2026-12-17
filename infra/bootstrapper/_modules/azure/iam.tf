@@ -18,7 +18,7 @@ module "roles_ci" {
       resource_group_name = module.core_values.common_key_vault.resource_group_name
       description         = "Allow dx repo CI to read secrets"
       roles = {
-        secrets = "writer"
+        secrets = "reader"
       }
     }
   ]
@@ -35,9 +35,9 @@ module "roles_cd" {
     {
       name                = module.core_values.common_key_vault.name
       resource_group_name = module.core_values.common_key_vault.resource_group_name
-      description         = "Allow dx repo CD to read secrets"
+      description         = "Allow dx repo CD to ${var.environment.env_short == "p" ? "read and write" : "read"} secrets"
       roles = {
-        secrets = "reader"
+        secrets = var.environment.env_short == "p" ? "writer" : "reader"
       }
     }
   ]

@@ -1,3 +1,13 @@
+## 0.1.3 (2026-12-15)
+
+### 🩹 Fixes
+
+- Authenticate to GitHub Packages through the shared `setup-npm-registry` action's npmrc configuration instead of a pnpm-specific environment variable. ([#2640](https://github.com/pagopa/dx/pull/2640))
+
+### ❤️ Thank You
+
+- Luca Cavallaro
+
 ## 0.1.2 (2026-11-04)
 
 ### 🩹 Fixes

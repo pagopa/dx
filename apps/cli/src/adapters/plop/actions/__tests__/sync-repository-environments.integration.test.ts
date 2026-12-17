@@ -42,19 +42,20 @@ const payload: Payload = {
 
 const inTemporaryRepository = async (
   content: string,
-  check: (mainFile: string, repositoryDirectory: string) => Promise<void>,
+  check: (
+    mainFile: string,
+    repositoryDirectory: string,
+    rootPath: string,
+  ) => Promise<void>,
 ): Promise<void> => {
-  const cwd = process.cwd();
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "dx-hcl-real-"));
   const repositoryDirectory = path.join(directory, "infra", "repository");
   try {
     await fs.mkdir(repositoryDirectory, { recursive: true });
     const mainFile = path.join(repositoryDirectory, "main.tf");
     await fs.writeFile(mainFile, content);
-    process.chdir(directory);
-    await check(mainFile, repositoryDirectory);
+    await check(mainFile, repositoryDirectory, directory);
   } finally {
-    process.chdir(cwd);
     await fs.rm(directory, { force: true, recursive: true });
   }
 };
@@ -109,13 +110,16 @@ describe("repository synchronization with real Terraform validation", () => {
       "",
     ].join("\n");
 
-    await inTemporaryRepository(content, async (mainFile, directory) => {
-      await syncRepositoryEnvironments(payload);
+    await inTemporaryRepository(
+      content,
+      async (mainFile, directory, rootPath) => {
+        await syncRepositoryEnvironments(payload, rootPath);
 
-      await expect(fs.readFile(mainFile, "utf8")).resolves.toBe(expected);
-      await expect(fs.readdir(directory)).resolves.toEqual(["main.tf"]);
-      expect(terraformCommand).toHaveBeenCalledTimes(2);
-    });
+        await expect(fs.readFile(mainFile, "utf8")).resolves.toBe(expected);
+        await expect(fs.readdir(directory)).resolves.toEqual(["main.tf"]);
+        expect(terraformCommand).toHaveBeenCalledTimes(2);
+      },
+    );
   });
 
   it("preserves the file and reports Terraform diagnostics when validation fails", async () => {
@@ -126,13 +130,16 @@ describe("repository synchronization with real Terraform validation", () => {
       "",
     ].join("\n");
 
-    await inTemporaryRepository(content, async (mainFile, directory) => {
-      await expect(syncRepositoryEnvironments(payload)).rejects.toThrow(
-        /Missing attribute separator[\s\S]*line 2/,
-      );
-      await expect(fs.readFile(mainFile, "utf8")).resolves.toBe(content);
-      await expect(fs.readdir(directory)).resolves.toEqual(["main.tf"]);
-      expect(terraformCommand).not.toHaveBeenCalled();
-    });
+    await inTemporaryRepository(
+      content,
+      async (mainFile, directory, rootPath) => {
+        await expect(
+          syncRepositoryEnvironments(payload, rootPath),
+        ).rejects.toThrow(/Missing attribute separator[\s\S]*line 2/);
+        await expect(fs.readFile(mainFile, "utf8")).resolves.toBe(content);
+        await expect(fs.readdir(directory)).resolves.toEqual(["main.tf"]);
+        expect(terraformCommand).not.toHaveBeenCalled();
+      },
+    );
   });
 });

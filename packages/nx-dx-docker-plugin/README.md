@@ -134,6 +134,24 @@ Local `docker:build` targets use the first configured platform so the result
 can be loaded into Docker's local image store. `docker:push` targets preserve
 all configured platforms and publish the resulting multi-platform image.
 
+### Private Registry Authentication
+
+When `NPM_CONFIG_USERCONFIG` points to an npmrc file, `docker:build` and
+`docker:push` pass that file to the build as the `npmrc` BuildKit secret.
+The token never appears on the command line or in an image layer. The
+`setup-npm-registry` action prepares this file for the workflow token. Mount
+the secret at the npmrc path for the install step:
+
+```dockerfile
+# syntax=docker/dockerfile:1
+RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \
+    pnpm install --frozen-lockfile
+```
+
+Without the variable, no secret is passed and the build runs as before.
+A missing path or one that does not point to a regular file is skipped with
+a warning. Other filesystem errors fail the target before Docker runs.
+
 ### Nx Release Behavior
 
 Do not configure `release.docker.versionSchemes` for this plugin. The inferred
