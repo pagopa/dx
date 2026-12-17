@@ -17,11 +17,15 @@ jobs:
       contents: read
       packages: read
       id-token: write
+    secrets: inherit
     with:
       project_name: payments-api
       version: "1.2.3"
       environment: app-prod-cd
 ```
+
+The caller must pass the `ARM_*` secrets. `secrets: inherit` forwards them even
+when they exist only in the deployment environment.
 
 `version` is the published image tag and defaults to `latest`. Prefer a release
 version so all staging targets select the same release. For GHCR, the workflow
