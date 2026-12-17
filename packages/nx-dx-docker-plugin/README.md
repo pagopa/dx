@@ -134,6 +134,17 @@ Local `docker:build` targets use the first configured platform so the result
 can be loaded into Docker's local image store. `docker:push` targets preserve
 all configured platforms and publish the resulting multi-platform image.
 
+To capture the immutable digest of the image from that invocation, run:
+
+```bash
+pnpm nx run my-app:docker:push --metadataFile=/path/to/new/image-metadata.json
+```
+
+Use a fresh file path in an existing directory. Relative paths resolve from
+the workspace root. After a successful push, read `containerimage.digest`
+from the Buildx JSON and deploy `<imageName>@<digest>` instead of resolving a
+mutable tag. If there are no CI tags, the push is skipped and no file is written.
+
 ### Private Registry Authentication
 
 When `NPM_CONFIG_USERCONFIG` points to an npmrc file, `docker:build` and

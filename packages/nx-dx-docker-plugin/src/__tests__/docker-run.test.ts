@@ -214,6 +214,7 @@ describe("runDockerCommand build and push options", () => {
 
     expect(result).toEqual({ success: true });
     const [, args] = childProcessMocks.spawnSync.mock.calls[0];
+    expect(args).not.toContain("--metadata-file");
     expect(args).toEqual(
       expect.arrayContaining([
         "--tag",
@@ -231,6 +232,27 @@ describe("runDockerCommand build and push options", () => {
       "ghcr.io/pagopa/dx/my-app",
       ["main", "latest"],
     );
+  });
+
+  it("passes the metadata file path to the same Buildx invocation that pushes", async () => {
+    dockerImageMocks.computeImageTags.mockReturnValue(["latest"]);
+    childProcessMocks.execFileSync.mockReturnValue("abc1234\n");
+    childProcessMocks.spawnSync.mockReturnValue({ status: 0 });
+    const metadataFile = "/runner/temp/image metadata.json";
+
+    await runDockerCommand(
+      "push",
+      { ...baseOptions, metadataFile },
+      "/workspace",
+    );
+
+    const [, args] = childProcessMocks.spawnSync.mock.calls[0];
+    expect(args).toContain("--push");
+    const metadataIndex = args.indexOf("--metadata-file");
+    expect(args.slice(metadataIndex, metadataIndex + 2)).toEqual([
+      "--metadata-file",
+      metadataFile,
+    ]);
   });
 
   it("uses manifest annotations for a single-platform push", async () => {

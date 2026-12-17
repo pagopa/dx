@@ -50,11 +50,15 @@ describe("docker-push executor", () => {
     vi.unstubAllEnvs();
   });
 
-  it("delegates to runDockerCommand in push mode, applying the platform default", async () => {
+  it("forwards the metadata file and applies the platform default", async () => {
     vi.stubEnv("NPM_CONFIG_USERCONFIG", "/runner/temp/dx-npmrc");
     dockerRunMocks.runDockerCommand.mockReturnValue({ success: true });
+    const metadataFile = "/runner/temp/image metadata.json";
 
-    const result = await executor(validOptions, baseContext);
+    const result = await executor(
+      { ...validOptions, metadataFile },
+      baseContext,
+    );
 
     expect(result).toEqual({ success: true });
     expect(dockerRunMocks.runDockerCommand).toHaveBeenCalledWith(
@@ -62,6 +66,7 @@ describe("docker-push executor", () => {
       {
         ...validOptions,
         contextPath: ".",
+        metadataFile,
         platform: "linux/amd64,linux/arm64",
       },
       baseContext.root,
