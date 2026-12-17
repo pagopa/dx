@@ -32,6 +32,9 @@ version so all staging targets select the same release. For GHCR, the workflow
 verifies the tag on a GitHub-hosted runner using its GitHub token. For Azure
 Container Registry (ACR), each stage verifies the tag on its self-hosted
 `<env>` runner after App CD signs in to Azure, then stages the image by digest.
+It resolves the digest with `az acr manifest show-metadata`, which is a preview
+Azure CLI command. It needs pull access but not read access to the registry
+resource.
 Both the runner and the workload must be able to reach the registry.
 
 App CD needs pull access to verify the image. The workload identity needs its
