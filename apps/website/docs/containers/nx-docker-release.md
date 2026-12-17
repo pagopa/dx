@@ -305,8 +305,8 @@ local project release tags as source of truth.
 To publish a project to a private Azure Container Registry instead of GHCR, set
 `nx.docker.registry` (or `metadata.docker.registry` in `project.json`) to the
 registry's login server. The plugin does not log in: the job running
-`docker:push` must authenticate to the registry first. To create the registry,
-publish the first image, and deploy it to Azure Container Apps, see
+`docker:push` must authenticate to the registry first. To create the registry
+and deploy its images to Azure Container Apps, see
 [Publishing Private Images to Azure Container Registry](../azure/application-deployment/private-acr-images.md).
 
 ## Scoping the release-version Docker build to selected projects
