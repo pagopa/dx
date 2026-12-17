@@ -131,12 +131,13 @@ the registry.
 
 ## 3. Configure the Nx project
 
-Follow the
+Use one registry per Git repository: set the login server once as
+`release.docker.registryUrl` in `nx.json`, and give each app its own
+`repositoryName`. Follow the
 [Nx Docker ACR setup](../../containers/nx-docker-release.md#publish-and-deploy-private-images-from-azure-container-registry)
-to configure the login server and image repository for both Nx Release and
-deployment. Use one image repository per app to avoid tag collisions, not to
-isolate access. For the `payments-api` example, check that the resolved
-`docker:push` target points to `<login server>/payments/api`:
+for the exact configuration. Use one image repository per app to avoid tag
+collisions, not to isolate access. For the `payments-api` example, check that
+the resolved `docker:push` target points to `<login server>/payments/api`:
 
 ```bash
 pnpm nx show project payments-api --json | jq -r '.targets["docker:push"].options.imageName'
