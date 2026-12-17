@@ -5,6 +5,12 @@ It routes publication through each project's inferred or configured
 `nx-release-publish` target, so it supports npm packages, Docker images, and
 other Nx Release publishers.
 
+If a selected DX Docker publisher targets Azure Container Registry, the action
+uses `ARM_CLIENT_ID`, `ARM_TENANT_ID`, and `ARM_SUBSCRIPTION_ID` from the caller's
+environment to sign in to Azure through OIDC. The job needs `id-token: write`,
+Azure CLI, `curl`, `jq`, Docker, and network access to the named registry. A
+release without an ACR publisher does not require Azure credentials.
+
 In DX repositories, the validation workflow invokes this action on pull
 requests to manage version plan coverage warnings.
 

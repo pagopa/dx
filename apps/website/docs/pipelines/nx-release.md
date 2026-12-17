@@ -6,10 +6,10 @@ sidebar_position: 11
 
 :::info Reusable Workflows
 
-| Workflow                             | Version | Source                                                                                          |
-| ------------------------------------ | ------- | ----------------------------------------------------------------------------------------------- |
-| **Validate** (PR version-plan check) | v2      | [`validate-v2.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/validate-v2.yaml) |
-| **Release** (publish to npm)         | v2      | [`release-v2.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/release-v2.yaml)   |
+| Workflow                                  | Version | Source                                                                                          |
+| ----------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
+| **Validate** (PR version-plan check)      | v2      | [`validate-v2.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/validate-v2.yaml) |
+| **Release** (publish packages and images) | v2      | [`release-v2.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/release-v2.yaml)   |
 
 :::
 
