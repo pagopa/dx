@@ -122,14 +122,16 @@ inherits `AcrPush` (including pull) across its assigned resource groups,
 including any `additional_resource_group_ids`. Separate image repositories
 do not isolate registry permissions.
 
-The publishing environment (for example `app-prod-cd`) needs the
-`ARM_CLIENT_ID`, `ARM_TENANT_ID`, and `ARM_SUBSCRIPTION_ID` environment secrets
-for App CD OIDC. The workflow logs in to ACR only when a selected Docker
-publisher targets it. GHCR-only releases do not need those secrets. The shipped
-release workflow runs on a GitHub-hosted runner, so the authenticated public
-ACR endpoint must be reachable from it. For private-endpoint-only registries,
-run the publishing action in a caller-managed workflow on a self-hosted runner
-with network access to ACR.
+`@pagopa/nx-docker` still builds and pushes the image; `release-v2.yaml` only
+authenticates Docker to ACR before Nx Release publishes. It signs in only when
+a Docker publisher in the workspace targets an `*.azurecr.io` registry, so
+GHCR-only releases need no Azure secrets. Otherwise, the publishing environment
+(for example `app-prod-cd`) needs the `ARM_CLIENT_ID`, `ARM_TENANT_ID`, and
+`ARM_SUBSCRIPTION_ID` environment secrets for App CD OIDC, and the caller must
+pass them by name or with `secrets: inherit`. The shipped release workflow runs
+on a GitHub-hosted runner, so the authenticated public ACR endpoint must be
+reachable from it. For private-endpoint-only registries, run Nx Release in a
+caller-managed workflow on a self-hosted runner with network access to ACR.
 
 ## Image name and per-project overrides
 
