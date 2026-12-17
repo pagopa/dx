@@ -15,6 +15,15 @@ on:
       app-private-key:
         description: "GitHub App private key for authentication"
         required: true
+      ARM_CLIENT_ID:
+        description: "App CD managed identity client ID, required for ACR publishing"
+        required: false
+      ARM_TENANT_ID:
+        description: "Azure tenant ID, required for ACR publishing"
+        required: false
+      ARM_SUBSCRIPTION_ID:
+        description: "Azure subscription ID, required for ACR publishing"
+        required: false
 
 jobs:
   release:
@@ -60,6 +69,9 @@ jobs:
         env:
           GH_APP_CLIENT_ID: ${{ secrets.app-client-id }}
           GH_APP_KEY: ${{ secrets.app-private-key }}
+          ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
         with:
           app-slug: ${{ steps.generate-token.outputs.app-slug }}
           github-token: ${{ steps.generate-token.outputs.token }}
