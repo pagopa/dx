@@ -1,6 +1,6 @@
 # Harbor merges this file over its own compose config, so it can override the
 # main service. Starts the local HTTP service that eval source URLs point to
-# (/ok -> 200, anything else -> 404) next to harbor's keepalive command.
+# (see fixtures-server.js for its routes) next to harbor's keepalive command.
 # The healthcheck makes `docker compose up --wait` hold the agent until the
 # service answers.
 services:

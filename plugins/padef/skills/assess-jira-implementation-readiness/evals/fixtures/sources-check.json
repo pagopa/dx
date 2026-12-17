@@ -62,5 +62,21 @@
       "issuelinks": [],
       "description": "## Output\nA result.\n## Source\n- dr: [Design Review](http://127.0.0.1:8787/ok)\n- adr: [ADR-3](https://unreachable.example.invalid/adr-3)"
     }
+  },
+  "TEST-32": {
+    "key": "TEST-32",
+    "fields": {
+      "status": {
+        "name": "Open",
+        "statusCategory": {
+          "key": "new"
+        }
+      },
+      "issuetype": {
+        "name": "Task"
+      },
+      "issuelinks": [],
+      "description": "## Output\nA result.\n## Source\n- dr: [Design Review](http://127.0.0.1:8787/ok)\n- minutes: [Meeting notes](http://127.0.0.1:8787/private)\n- prd: [Product requirements](http://127.0.0.1:8787/sso)"
+    }
   }
 }
