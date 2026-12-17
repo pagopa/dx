@@ -19,8 +19,9 @@ This documentation covers the Container App Release reusable workflow.
 
 The workflow performs the following steps:
 
-1. Build and push the Docker image to the registry using the `docker-build-push`
-   action
+1. If no `docker_image_tag` is supplied, build and push the image using the
+   `docker-build-push` action. The default GHCR build runs before release.
+   An ACR build runs after Azure login in the `<environment>-cd` release job
 2. Determine the Container App’s
    [revision mode](https://learn.microsoft.com/en-us/azure/container-apps/revisions#revision-modes):
    **Single** or **Multiple**
@@ -48,15 +49,22 @@ The workflow performs the following steps:
 
 ```mermaid
 flowchart TD
-    Start([Trigger]) --> Build["Build and push image<br/>or reuse supplied image tag"]
-    Build --> BuildOK{"Build succeeded<br/>or was skipped?"}
-    BuildOK -->|No| Failed([Workflow failed])
-    BuildOK -->|Yes| ReleaseGate{"Manual approval required?"}
+    Start([Trigger]) --> Build{"Building for GHCR?"}
+    Build -->|Yes| PublishGHCR["Build and push to GHCR"]
+    Build -->|No| ReleaseGate{"Manual approval required?"}
+    PublishGHCR -->|Success| ReleaseGate
+    PublishGHCR -->|Failure| Failed([Workflow failed])
     ReleaseGate -->|Yes| ReleaseApproval["Approve deployment"]
 
     subgraph Revision["Deploy revision - release job"]
-        ReleaseGate -->|No| Prepare["Read Single or Multiple revision mode"]
-        ReleaseApproval --> Prepare
+        ReleaseGate -->|No| Login["Log in to Azure"]
+        ReleaseApproval --> Login
+        Login --> ACR{"Building for ACR?"}
+        ACR -->|Yes| PublishACR["Build and push to ACR"]
+        ACR -->|No| Resolve["Resolve deployment image"]
+        PublishACR -->|Success| Resolve
+        PublishACR -->|Failure| Failed
+        Resolve --> Prepare["Read Single or Multiple revision mode"]
         Prepare --> Current["Get Container App newest ACTIVE revision"]
         Current --> Copy["Copy its template replacing the image"]
         Copy --> Same{"Candidate equals<br/>current active revision?"}
@@ -174,3 +182,53 @@ jobs:
       environment: <environment>
       docker_image_description: "<image-description>"
 ```
+
+### Deploy a private image from Azure Container Registry
+
+Set `acr_login_server` to the registry's exact Azure public-cloud `loginServer`,
+including its DNS name label hash if present. Do not include a scheme or path.
+Use a distinct `docker_image_name` repository path per application (for example
+`payments/api` and `payments/worker`).
+
+Before deploying:
+
+1. Provision the registry first. You can define it in the caller repository's
+   `infra/resources/`. Use standard registry RBAC, not repository ABAC.
+2. For build-and-deploy, pass the registry's Azure resource ID as
+   `acr_registry_id` to `azure_github_environment_bootstrap`. This grants the App
+   CD managed identity **AcrPush** at registry scope. Separate image repositories
+   prevent naming collisions; they do not isolate that identity's access.
+3. Give the Container App's runtime user-assigned managed identity **AcrPull**
+   on the registry. In `azure_container_app`, pass its resource ID as
+   `user_assigned_identity_id` and the registry login server as `acr_registry`.
+   Set the initial image to an image and tag that already exist and that the
+   runtime identity can pull. The release workflow copies a current active
+   revision; it does not create the first revision.
+4. Configure `<environment>-cd` with OIDC and restrict it to trusted deployment
+   refs. A build-and-deploy waits for any required approval before pushing, and
+   does not run on pull request or merge queue events. Ensure the release runner
+   can resolve and reach the registry to push, and the Container App environment
+   can reach it to pull. The workflow uses a GitHub-hosted runner; a registry
+   reachable only over a private endpoint is not reachable from that runner
+   without private networking.
+
+```yaml
+jobs:
+  deploy:
+    uses: pagopa/dx/.github/workflows/release-azure-containerapp-v1.yaml@main
+    permissions:
+      contents: read
+      id-token: write
+    with:
+      container_app: <app-name>
+      resource_group_name: <resource-group>
+      environment: <environment>
+      acr_login_server: <registry-login-server>
+      docker_image_name: payments/api
+      docker_image_description: "Payments API"
+```
+
+By default, the ACR build deploys the published `sha-*` commit tag, not `latest`.
+For either registry, set `docker_image_tag` to deploy a prebuilt image without
+building or publishing. A plain tag such as `1.2.3` and an Nx release tag such as
+`payments-api@1.2.3` both select the image tag `1.2.3`.
