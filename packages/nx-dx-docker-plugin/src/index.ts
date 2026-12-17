@@ -16,7 +16,10 @@ import {
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-import { getBuildLayoutOverrides } from "./docker-build-layout.ts";
+import {
+  getBuildLayoutOverrides,
+  getRegistryOverride,
+} from "./docker-build-layout.ts";
 import {
   getImageName,
   getProjectDisplayName,
@@ -138,7 +141,7 @@ export const createDockerReleaseNodes = (
     projectRoot,
   );
   const imageName = getImageName(
-    options.registry,
+    getRegistryOverride(context.workspaceRoot, projectRoot) ?? options.registry,
     options.imageNamePrefix,
     projectDisplayName,
     getBuildImageRepositoryNameOverride(context.workspaceRoot, projectRoot) ??
