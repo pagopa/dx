@@ -201,12 +201,12 @@ resource "azurerm_role_assignment" "payments_api_acr_pull" {
 
 ## 5. Publish and deploy a versioned image
 
-Publish a release with [`release-v2.yaml`](../../pipelines/nx-release.md).
-When a Docker publisher in the workspace targets ACR, the workflow signs in
-with App CD OIDC before Nx Release publishes, so pass the `ARM_*` secrets as
-described in the
+Publish a release with [`release-v2.yaml`](../../pipelines/nx-release.md),
+passing the `ARM_*` secrets as described in the
 [Nx Docker ACR setup](../../containers/nx-docker-release.md#publish-and-deploy-private-images-from-azure-container-registry).
-No separate image push is needed to create the app.
+The workflow uses App CD OIDC to get a short-lived ACR token, and
+`@pagopa/nx-docker` uses it to push the image. No separate image push is needed
+to create the app.
 
 Once the version tag is available, follow
 [Deploy a versioned container image with Nx](./deploy-container-image.md).
