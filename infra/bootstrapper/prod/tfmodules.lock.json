@@ -2,12 +2,12 @@
   "lockFileVersion": 2,
   "modules": {
     "aws.bootstrap": {
-      "hash": "b852a712d23b062012f00154573e820a061f9efee5db4887d881ea3a9e7b8990",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/aws-github-environment-bootstrap/aws/2.4.0"
+      "hash": "1983e4355b026928064dff7d16b9ebf0f6376892bf4832393a791bc193fcba13",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/aws-github-environment-bootstrap/aws/2.1.2"
     },
     "aws.bootstrap.github_runner": {
-      "hash": "715ba36254d69756fe290aac31dda7f14f5a9f02f9fada0ee66aa45cc550962b",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/github-selfhosted-runner-on-codebuild/aws/3.0.5"
+      "hash": "a8845f7a7bab0bf7a8e725d450ac8b25dff8606a67c9183a3ff2aa703066a5e8",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/github-selfhosted-runner-on-codebuild/aws/3.0.3"
     },
     "aws.core_values": {
       "hash": "0b0382e62cb494712dc15f925b93828bb79958347f2e53a42adb1ea7f6a247bb",
@@ -18,12 +18,12 @@
       "source": "https://registry.terraform.io/modules/pagopa-dx/azure-github-environment-bootstrap/azurerm/7.3.0"
     },
     "azure.bootstrap.github_runner": {
-      "hash": "8bd091c1f83e5d423edcb4589c2015bb559488e40c78e66ed3c41e2951a20302",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/github-selfhosted-runner-on-container-app-jobs/azurerm/5.1.0"
+      "hash": "b690d1f2ba0f79719409e3be2bcd6d801385a9a80a3bc8ae99d0d86ee0b4b38f",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/github-selfhosted-runner-on-container-app-jobs/azurerm/5.2.0"
     },
     "azure.bootstrap.github_runner_dx": {
-      "hash": "8bd091c1f83e5d423edcb4589c2015bb559488e40c78e66ed3c41e2951a20302",
-      "source": "https://registry.terraform.io/modules/pagopa-dx/github-selfhosted-runner-on-container-app-jobs/azurerm/5.1.0"
+      "hash": "b690d1f2ba0f79719409e3be2bcd6d801385a9a80a3bc8ae99d0d86ee0b4b38f",
+      "source": "https://registry.terraform.io/modules/pagopa-dx/github-selfhosted-runner-on-container-app-jobs/azurerm/5.2.0"
     },
     "azure.core_values": {
       "hash": "3655768ea7df0efe5fe54e220301cba6907f7cf615a12de8b8ae734d024b7c8f",
