@@ -28,49 +28,31 @@ the admin user, and authenticates every push and pull with a managed identity.
 
 :::
 
-## Who can do what
-
-| Identity                                      | Role on the registry                                                    | Used for                                                 |
-| --------------------------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------- |
-| App CD identity (GitHub OIDC, `<env>-cd`)     | **AcrPush**, inherited from the `DX App CD Resource Groups` custom role | Publishing images from GitHub Actions                    |
-| Container App runtime user-assigned identity  | **AcrPull**, assigned on the registry                                   | Pulling the image when Azure starts a revision           |
-| Registry admin user, tokens, or personal keys | None: keep them disabled                                                | Not used. No registry credentials are stored in secrets. |
-
 ## Prerequisites
 
 - An Nx workspace managed with pnpm that uses
   [`@pagopa/nx-docker`](../../containers/nx-docker-release.md) and has a
   `Dockerfile` for the application.
 - A DX environment bootstrapped with `azure_github_environment_bootstrap`, so
-  the repository has the `<environment>-cd` GitHub environment and its App CD
-  OIDC identity.
+  the repository has the `<environment>-cd` GitHub environment, with core
+  infrastructure on a version that supports publishing to ACR.
 - A Container App Environment for the application.
 
-## 1. Prepare the App CD identity
+## 1. How access works
 
-Do these steps once per subscription and environment, before the first push:
+Two managed identities access the registry, and no registry credentials are
+stored anywhere:
 
-1. **Restrict the App CD environment.** Any job that can use the
-   `<environment>-cd` GitHub environment can request the App CD token and push
-   images. Limit its **Deployment branches and tags** to trusted release refs.
-   With `github_environment_bootstrap`, set `repository.app_cd_policy_branches`
-   and `repository.app_cd_policy_tags` (defaults: `main` and no tags), then
-   protect those branches.
-2. **Upgrade and re-apply the core infrastructure** in each subscription to the
-   `azure_core_infra` release that adds **AcrPush** to the
-   `DX App CD Resource Groups` custom role. Existing App CD role assignments
-   then inherit AcrPush. No new role assignment is needed for publishing.
-3. **Place the registry in a resource group assigned to App CD.** Use the
-   environment's main resource group or a resource group listed in the
-   bootstrap's `additional_resource_group_ids`. To use another group, add it to
-   `additional_resource_group_ids` and re-apply the bootstrap. This grants all
-   the bootstrap's usual group-level permissions, so use only groups in the
-   application's trust domain.
+- the identity behind the `<environment>-cd` GitHub environment, which the
+  workflows already use to deploy, can **push** images to registries in the
+  application's resource groups
+- a user-assigned identity of the Container App, which you create below, can
+  **pull** images from this registry
 
-The inherited role lets App CD push to and pull from **every** registry in
-those resource groups. See
-[Custom Roles](../iam/custom-roles.md) and the `azure_core_infra` README for the
-role details.
+So create the registry in the application's resource group, or in one listed
+in the bootstrap's `additional_resource_group_ids`. Because any job running in
+`<environment>-cd` can push, keep that environment limited to trusted branches,
+such as `main`.
 
 ## 2. Create the registry and the pull identity
 
@@ -148,8 +130,8 @@ Why these settings:
 - **`role_assignment_mode = "LegacyRegistryPermissions"`** is shown as **RBAC
   Registry Permissions** in the Azure portal. It is the `azurerm` default; set
   it explicitly so the intent is visible. In **RBAC Registry + ABAC Repository
-  Permissions** mode, Azure does not honor AcrPush and AcrPull, so both the
-  workflow and the Container App would lose access.
+  Permissions** mode, Azure ignores the registry-wide roles that DX uses, so
+  both the workflows and the Container App would lose access.
 - **`admin_enabled = false`** and **`anonymous_pull_enabled = false`** keep
   managed identities as the only way in.
 - **A user-assigned identity** exists and holds AcrPull before the Container
@@ -230,7 +212,7 @@ exits successfully, so running it locally does not push an image.
 The release workflow updates an existing Container App by copying its active
 revision. It cannot create the first revision, and Terraform needs an image
 that already exists to create the app. Publish one image first with a separate
-manual workflow that runs as App CD:
+manual workflow that runs in the `<environment>-cd` GitHub environment:
 
 ```yaml title=".github/workflows/publish-payments-api-image.yaml"
 name: Publish payments-api image
@@ -296,9 +278,9 @@ jobs:
 Run it from `main`, or another ref allowed by the `prod-cd` environment, after
 any required approval. Replace `prod` with your environment name. The job:
 
-- authenticates as App CD through OIDC, without registry credentials
-- logs Docker in to the exact login server. `az acr login` is not used because
-  it needs read access to the registry resource, which AcrPush does not grant
+- authenticates through OIDC with the deployment identity, without registry
+  credentials
+- logs Docker in to the registry the same way as the release workflow
 - pushes the `sha-<7>` and branch tags, plus `latest` on the default branch
 - prints the immutable image reference in the job summary
 
@@ -378,7 +360,7 @@ jobs:
       project_name: payments-api
 ```
 
-On each run, after any required approval, the release job logs in as App CD,
+On each run, after any required approval, the release job logs in to Azure,
 runs `docker:push`, and deploys the digest that this push reported. Rebuilding
 the same commit cannot change the image of an existing revision. The workflow
 does not build on pull request or merge queue events.
