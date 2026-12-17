@@ -180,33 +180,8 @@ jobs:
           fi
           printf 'repository=%s\nregistry=%s\n' "$repository" "${repository%%/*}" >> "$GITHUB_OUTPUT"
 
-      - name: Resolve Deployment Image
-        id: image
-        env:
-          ACR_REPOSITORY: ${{ steps.acr.outputs.repository }}
-          GIT_SHA: ${{ github.sha }}
-          RELEASE_TAG: ${{ inputs.docker_image_tag }}
-          SHORT_SHA: ${{ steps.get_commit_sha.outputs.short_sha }}
-        run: |
-          set -euo pipefail
-
-          if [[ -n "$RELEASE_TAG" ]]; then
-            image_tag="${RELEASE_TAG##*@}"
-          elif [[ -n "$ACR_REPOSITORY" ]]; then
-            image_tag="sha-${GIT_SHA:0:7}"
-          else
-            image_tag="sha-$SHORT_SHA"
-          fi
-
-          image_ref="${ACR_REPOSITORY:-ghcr.io/$IMAGE_NAME}:$image_tag"
-          if [[ "$image_ref" == *$'\n'* || "$image_ref" == *$'\r'* ]]; then
-            echo "::error::The deployment image reference must be a single line."
-            exit 1
-          fi
-          echo "::notice::Deploying image: $image_ref"
-          echo "image_ref=$image_ref" >> "$GITHUB_OUTPUT"
-
-      - name: Cloud Login
+      - name: Cloud Login for ACR Build
+        if: ${{ inputs.project_name != '' && inputs.docker_image_tag == '' }}
         uses: pagopa/dx/actions/csp-login@main
 
       - name: Set Up QEMU for Nx Docker
@@ -218,6 +193,7 @@ jobs:
         uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4.2.0
 
       - name: Publish Nx Image to ACR
+        id: acr_push
         if: ${{ inputs.project_name != '' && inputs.docker_image_tag == '' }}
         env:
           PROJECT_NAME: ${{ inputs.project_name }}
@@ -234,7 +210,44 @@ jobs:
             "https://$ACR_LOGIN_SERVER/oauth2/exchange" | jq -er '.refresh_token | strings | select(length > 0)')"
           printf '%s' "$refresh_token" | docker login "$ACR_LOGIN_SERVER" \
             --username 00000000-0000-0000-0000-000000000000 --password-stdin
-          pnpm nx run "$PROJECT_NAME:docker:push"
+          metadata_file="$(mktemp "$RUNNER_TEMP/acr-build.XXXXXXXX")"
+          trap 'rm -f -- "$metadata_file"' EXIT
+          pnpm nx run "$PROJECT_NAME:docker:push" --metadataFile="$metadata_file"
+          if ! digest="$(jq -er '."containerimage.digest" | strings' "$metadata_file")" ||
+            [[ ! "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::The ACR build did not return an image digest."
+            exit 1
+          fi
+          printf 'digest=%s\n' "$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve Deployment Image
+        id: image
+        env:
+          ACR_REPOSITORY: ${{ steps.acr.outputs.repository }}
+          ACR_DIGEST: ${{ steps.acr_push.outputs.digest }}
+          RELEASE_TAG: ${{ inputs.docker_image_tag }}
+          SHORT_SHA: ${{ steps.get_commit_sha.outputs.short_sha }}
+        run: |
+          set -euo pipefail
+
+          repository="${ACR_REPOSITORY:-ghcr.io/$IMAGE_NAME}"
+          if [[ -n "$RELEASE_TAG" ]]; then
+            image_ref="$repository:${RELEASE_TAG##*@}"
+          elif [[ -n "$ACR_REPOSITORY" ]]; then
+            image_ref="$repository@$ACR_DIGEST"
+          else
+            image_ref="$repository:sha-$SHORT_SHA"
+          fi
+
+          if [[ "$image_ref" == *$'\n'* || "$image_ref" == *$'\r'* ]]; then
+            echo "::error::The deployment image reference must be a single line."
+            exit 1
+          fi
+          echo "::notice::Deploying image: $image_ref"
+          echo "image_ref=$image_ref" >> "$GITHUB_OUTPUT"
+
+      - name: Cloud Login for Deployment
+        uses: pagopa/dx/actions/csp-login@main
 
       - name: Configure AZ CLI
         run: |
