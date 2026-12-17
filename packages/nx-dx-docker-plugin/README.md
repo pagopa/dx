@@ -333,10 +333,48 @@ a DNS hash that cannot be derived from the registry name.
 `<registry>/<repositoryName>` as the image name. Read it with
 `nx show project my-app --json` at `targets["docker:push"].options.imageName`.
 
-The plugin does not log in. Authenticate Docker to the registry before
-pushing. For ACR, sign in to Azure with a federated managed identity that has
-push permissions, then run `az acr login` or exchange the Azure CLI token at
-the login server; avoid registry admin credentials and personal access tokens.
+### Azure Container Registry Login
+
+For registries ending in `.azurecr.io`, `docker:push` and `nx-release-publish`
+log in on their own, using a temporary token passed by the workflow:
+
+1. read `ACR_ACCESS_TOKEN`, an Entra token for the
+   `https://containerregistry.azure.net` audience, and the optional
+   `ARM_TENANT_ID`;
+2. exchange the token at `https://<registry>/oauth2/exchange` for an ACR
+   refresh token;
+3. pass the refresh token to `docker login` on stdin;
+4. push with Buildx, then run `docker logout`, even when the push fails.
+
+The plugin never runs `az` and does not need an Azure CLI session. Sign in to
+Azure in the workflow with a federated identity that has `AcrPush` on the
+registry, export the token, then sign out before running Nx:
+
+```yaml
+- uses: pagopa/dx/actions/csp-login@main
+- name: Push image
+  run: |
+    ACR_ACCESS_TOKEN="$(az account get-access-token \
+      --resource https://containerregistry.azure.net \
+      --query accessToken --output tsv)"
+    echo "::add-mask::$ACR_ACCESS_TOKEN"
+    export ACR_ACCESS_TOKEN
+    az logout
+    pnpm nx run my-app:docker:push
+```
+
+Keep the token in the step's shell instead of `$GITHUB_ENV`, so later steps
+cannot read it.
+
+A missing token fails the push with a clear error before Buildx runs. Without
+`ARM_TENANT_ID`, the exchange omits the tenant. Registries other than ACR are
+not affected. Locally, export `ACR_ACCESS_TOKEN` yourself to push to ACR.
+
+The token never appears in command arguments or plugin logs, and it is removed
+from the Buildx environment. It remains readable by all Nx code and plugins
+running in the same step, and is valid for about an hour on every ACR where
+the identity has `AcrPush`. Keep that step limited to the Nx push. Avoid
+registry admin credentials and personal access tokens.
 
 ## Package Development
 
