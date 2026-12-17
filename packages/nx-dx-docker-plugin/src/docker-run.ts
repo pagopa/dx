@@ -55,6 +55,27 @@ const getAnnotationLevels = (platform: string): string =>
     ? "index,manifest"
     : "manifest";
 
+const getPushArgs = (
+  platform: string,
+  labels: Readonly<Record<string, string>>,
+  metadataFile?: string,
+): readonly string[] => {
+  const args = ["--push"];
+  if (metadataFile !== undefined) {
+    args.push("--metadata-file", metadataFile);
+  }
+  // The registry exporter supports index and manifest annotations; a
+  // single-platform export has no index.
+  const annotationLevels = getAnnotationLevels(platform);
+  for (const [key, value] of Object.entries(labels)) {
+    args.push(
+      "--annotation",
+      `${annotationLevels}:org.opencontainers.image.${key}=${value}`,
+    );
+  }
+  return args;
+};
+
 /**
  * Runs `docker build`/`docker buildx build --push` with full OCI labels and
  * a multi-tag strategy (RFC-DX-076 feature parity with
@@ -71,7 +92,7 @@ const getAnnotationLevels = (platform: string): string =>
  */
 export const runDockerCommand = async (
   mode: "build" | "push",
-  options: DockerRunOptions,
+  options: DockerRunOptions & { readonly metadataFile?: string },
   workspaceRoot: string,
   npmConfigUserconfig?: string,
   releaseVersion?: string,
@@ -83,6 +104,7 @@ export const runDockerCommand = async (
     imageAuthors,
     imageName,
     imageUrl,
+    metadataFile,
     platform,
     projectDisplayName,
     projectRoot,
@@ -181,23 +203,7 @@ export const runDockerCommand = async (
   }
 
   if (mode === "push") {
-    // Annotations (unlike labels) attach to the OCI index and per-platform
-    // manifests, and Docker only writes them through the registry exporter:
-    // the Docker Engine's local image store can't even load an image that
-    // has annotations (https://docs.docker.com/build/building/annotations/),
-    // so this is only safe/possible once `--push` is also set. `index,manifest`
-    // mirrors docker/metadata-action's recommended
-    // `DOCKER_METADATA_ANNOTATIONS_LEVELS: manifest,index`, so the annotation
-    // shows up both on the manifest list and on each per-architecture entry.
-    // A single-platform export has no OCI index, so Buildx only accepts
-    // manifest annotations in that case.
-    dockerArgs.push("--push");
-    for (const [key, value] of Object.entries(labels)) {
-      dockerArgs.push(
-        "--annotation",
-        `${getAnnotationLevels(platform)}:org.opencontainers.image.${key}=${value}`,
-      );
-    }
+    dockerArgs.push(...getPushArgs(platform, labels, metadataFile));
   }
 
   const result = spawnSync("docker", dockerArgs, {
