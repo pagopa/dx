@@ -39,17 +39,24 @@ Any provider whose complete credential set is available will be logged in; provi
 - `GH_APP_KEY`: GitHub App private key
 - `GH_APP_INSTALLATION_ID`: GitHub App installation ID
 
-When all three are set, the action creates a GitHub App token and exports it as `GITHUB_TOKEN`. Otherwise, the GitHub login is skipped and `GITHUB_TOKEN` is left unchanged.
+When all three variables are non-empty, the action creates a GitHub App token
+for the current repository and returns it as the `github-token` output,
+regardless of the `export-github-token` setting. If any variable is missing or
+empty, the action skips GitHub login, leaves `github-token` empty, and does not
+change `GITHUB_TOKEN`.
 
 These variables can be set at the workflow or job level, or in `env:` on the step that invokes this composite action. Prefer step-level `env:` to limit secret exposure.
 
 ## Scoped GitHub App tokens
 
-The `export-github-token` input defaults to `"true"` to preserve existing callers.
-While the default is `"true"`, the action emits a warning because the token becomes visible to every later step; the default will change in the next major.
-Set it to `"false"` to leave the job's `GITHUB_TOKEN` unchanged, and pass the
-`github-token` output only to the steps that need App permissions. The output is
-empty when GitHub login is not configured. `CSP_LIST` is still exported in both modes.
+By default (`export-github-token: "true"`), the action also exports the App
+token as `GITHUB_TOKEN` for every later step and emits a deprecation warning.
+The default will change in the next major release.
+
+Set `export-github-token: "false"` to keep the job's `GITHUB_TOKEN` unchanged.
+The action still creates the token and returns it as `github-token` when login
+is configured. Pass that output only to steps that need App permissions.
+The action exports `CSP_LIST` in both modes.
 
 ```yaml
 - name: Cloud Login
@@ -78,6 +85,59 @@ cloud access. Run this job only for trusted revisions, enforce GitHub environmen
 protection rules outside the PR-controlled workflow, and use least-privilege
 planning identities and App permissions. Do not treat a successful fork gate or
 moving credentials between steps as a sandbox.
+
+## Restricting GitHub App token permissions
+
+By default the GitHub App token carries every permission granted to the App
+installation. Set one or more `permission-*` inputs to request only those
+permissions; any permission you leave empty is not requested. Leaving all of
+them empty keeps the default.
+
+| Input                             | GitHub App permission | Values          |
+| --------------------------------- | --------------------- | --------------- |
+| `permission-actions`              | Actions               | `read`, `write` |
+| `permission-administration`       | Administration        | `read`, `write` |
+| `permission-contents`             | Contents              | `read`, `write` |
+| `permission-environments`         | Environments          | `read`, `write` |
+| `permission-members`              | Members               | `read`, `write` |
+| `permission-metadata`             | Metadata              | `read`, `write` |
+| `permission-pull-requests`        | Pull requests         | `read`, `write` |
+| `permission-secrets`              | Secrets               | `read`, `write` |
+| `permission-vulnerability-alerts` | Dependabot alerts     | `read`, `write` |
+| `permission-workflows`            | Workflows             | `write`         |
+
+You can only request permissions the installation already has. If you request
+more, GitHub refuses to create the token and the `GitHub Login` step fails, so
+check the App's installation permissions before narrowing a working workflow.
+The inputs have no effect when GitHub login is skipped. They do not add other
+repositories to the token's scope. `permission-members` applies to organization
+teams and members.
+
+Combine them with `export-github-token: "false"` so the narrowed token reaches
+only the steps that need it. For example, a read-only plan job:
+
+```yaml
+- name: Cloud Login
+  id: cloud-login
+  uses: pagopa/dx/actions/csp-login@main
+  with:
+    export-github-token: "false"
+    permission-administration: read
+    permission-contents: read
+    permission-environments: read
+  env:
+    GH_APP_CLIENT_ID: ${{ secrets.GH_APP_CLIENT_ID }}
+    GH_APP_KEY: ${{ secrets.GH_APP_KEY }}
+    GH_APP_INSTALLATION_ID: ${{ secrets.GH_APP_INSTALLATION_ID }}
+
+- name: Terraform Plan
+  env:
+    GITHUB_TOKEN: ${{ steps.cloud-login.outputs.github-token }}
+  run: terraform plan
+```
+
+An apply job requests the same permissions with `write` where Terraform changes
+the resource.
 
 ## Example Usage
 
