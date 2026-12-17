@@ -17,6 +17,10 @@ vi.mock("@azure/identity", () => ({
   }),
 }));
 
+const unsetConnectionString = () => {
+  vi.stubEnv("APPLICATIONINSIGHTS_CONNECTION_STRING", undefined);
+};
+
 describe("resolveAzureMonitorOptions", () => {
   const ENV_CONNECTION_STRING = "InstrumentationKey=env-key";
 
@@ -99,6 +103,7 @@ describe("resolveAzureMonitorOptions", () => {
   });
 
   it("accepts the connection string from the override when the env var is missing", async () => {
+    unsetConnectionString();
     const resolveAzureMonitorOptions = await loadResolver();
 
     const options = resolveAzureMonitorOptions({
@@ -158,6 +163,7 @@ describe("resolveAzureMonitorOptions", () => {
   });
 
   it("throws when neither the environment nor the override provide a connection string", async () => {
+    unsetConnectionString();
     const resolveAzureMonitorOptions = await loadResolver();
 
     expect(() => resolveAzureMonitorOptions()).toThrow(/connection string/i);
@@ -218,6 +224,7 @@ describe("resolveAzureMonitorExporterOptions", () => {
   });
 
   it("accepts the connection string from the override when the env var is missing", async () => {
+    unsetConnectionString();
     const resolveAzureMonitorExporterOptions = await loadExporterResolver();
 
     const exporterOptions = resolveAzureMonitorExporterOptions({
@@ -228,6 +235,7 @@ describe("resolveAzureMonitorExporterOptions", () => {
   });
 
   it("throws naming both ways to provide the connection string", async () => {
+    unsetConnectionString();
     const resolveAzureMonitorExporterOptions = await loadExporterResolver();
 
     expect(() => resolveAzureMonitorExporterOptions()).toThrow(

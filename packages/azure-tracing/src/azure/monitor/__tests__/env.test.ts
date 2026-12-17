@@ -16,6 +16,10 @@ describe("loadEnv", () => {
     );
   };
 
+  const unsetConnectionString = () => {
+    vi.stubEnv("APPLICATIONINSIGHTS_CONNECTION_STRING", undefined);
+  };
+
   it("succeeds with only the connection string (backward-compatible default)", async () => {
     stubConnectionString();
     const { loadEnv } = await import("../env.js");
@@ -30,6 +34,7 @@ describe("loadEnv", () => {
   });
 
   it("tolerates a missing connection string, which the options resolver validates", async () => {
+    unsetConnectionString();
     const { loadEnv } = await import("../env.js");
 
     const env = loadEnv();
