@@ -333,6 +333,12 @@ a DNS hash that cannot be derived from the registry name.
 `<registry>/<repositoryName>` as the image name. Read it with
 `nx show project my-app --json` at `targets["docker:push"].options.imageName`.
 
+Apps in the same repository can use different registries, for example a public
+image on GHCR and a private one on ACR. Several apps can also share one ACR,
+each with its own `repositoryName`. The workflow provides a single Entra token
+in `ACR_ACCESS_TOKEN`; for each push, the plugin exchanges it for a token
+scoped to that project's ACR and logs in to that registry only.
+
 ### Azure Container Registry Login
 
 For registries ending in `.azurecr.io`, `docker:push` and `nx-release-publish`
