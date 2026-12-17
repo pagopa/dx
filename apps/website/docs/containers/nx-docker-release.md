@@ -108,10 +108,10 @@ with Nx Release and [`deploy-v1.yaml`](../azure/application-deployment/deploy-co
 to deploy it. Neither workflow needs a registry input: it reads the registry
 and repository from the project's resolved `docker:push` target.
 
-Set `nx.docker.registry` in `package.json` (or `metadata.docker.registry` in
-`project.json`) to the exact Azure public-cloud login server, including any DNS
-hash, for example `myregistry-abc123.azurecr.io`. Set a distinct
-`nx.release.docker.repositoryName` for each application (for example
+Use one registry per Git repository. Set `release.docker.registryUrl` in
+`nx.json` to the exact Azure public-cloud login server, including any DNS hash,
+for example `myregistry-abc123.azurecr.io`. Projects cannot override it. Set a
+distinct `nx.release.docker.repositoryName` for each application (for example
 `payments/api`). For Docker-only `project.json` projects, set
 `metadata.docker.repositoryName` instead. Keep the same repository for
 `docker:push` and Nx Release.
