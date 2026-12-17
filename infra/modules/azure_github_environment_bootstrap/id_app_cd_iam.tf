@@ -6,6 +6,15 @@ resource "azurerm_role_assignment" "app_cd_subscription_reader" {
   description          = "Allow ${var.repository.name} App CD identity to read resources at subscription scope"
 }
 
+resource "azurerm_role_assignment" "app_cd_acr_push" {
+  count = var.acr_registry_id == null ? 0 : 1
+
+  scope                = var.acr_registry_id
+  role_definition_name = "AcrPush"
+  principal_id         = azurerm_user_assigned_identity.app_cd.principal_id
+  description          = "Allow ${var.repository.name} App CD identity to publish container images"
+}
+
 # Resource Group
 resource "azurerm_role_assignment" "app_cd_rgs_deploy" {
   for_each = local.resource_group_ids
