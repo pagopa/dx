@@ -439,6 +439,55 @@ run "azure_api_management_hostname_certificate_normalization" {
   }
 }
 
+run "azure_api_management_preserves_custom_proxy_hostnames" {
+  command = plan
+
+  variables {
+    hostname_configuration = {
+      proxy = {
+        custom_hostnames = [
+          {
+            host_name                = "api-internal.example.com"
+            key_vault_certificate_id = "https://kv-test.vault.azure.net/secrets/cert-internal"
+            default_ssl_binding      = true
+          },
+          {
+            host_name                = "api-app.example.com"
+            key_vault_certificate_id = "https://kv-test.vault.azure.net/secrets/cert-app/1234567890"
+          },
+        ]
+      }
+    }
+  }
+
+  assert {
+    condition = jsonencode([
+      for proxy in azurerm_api_management.this.hostname_configuration[0].proxy : {
+        host_name                = proxy.host_name
+        default_ssl_binding      = proxy.default_ssl_binding
+        key_vault_certificate_id = proxy.key_vault_certificate_id
+      }
+      ]) == jsonencode([
+      {
+        host_name                = "${azurerm_api_management.this.name}.azure-api.net"
+        default_ssl_binding      = false
+        key_vault_certificate_id = null
+      },
+      {
+        host_name                = "api-internal.example.com"
+        default_ssl_binding      = true
+        key_vault_certificate_id = "https://kv-test.vault.azure.net/secrets/cert-internal"
+      },
+      {
+        host_name                = "api-app.example.com"
+        default_ssl_binding      = false
+        key_vault_certificate_id = "https://kv-test.vault.azure.net/secrets/cert-app"
+      },
+    ])
+    error_message = "The generated hostname and both custom proxy hostnames must retain their exact SSL bindings and versionless certificate IDs."
+  }
+}
+
 run "azure_api_management_application_insights_by_id" {
   command = plan
 
