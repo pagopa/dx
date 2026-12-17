@@ -1,9 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 
+# A nested list produces one TSV row; a flat list produces two lines.
 if ! credentials="$(az account get-access-token \
   --resource https://containerregistry.azure.net \
-  --query '[accessToken, tenant]' --output tsv --only-show-errors)"; then
+  --query '[[accessToken, tenant]]' --output tsv --only-show-errors)"; then
   echo "::error::Could not get an ACR access token. Sign in to Azure CLI before calling this action." >&2
   exit 1
 fi
