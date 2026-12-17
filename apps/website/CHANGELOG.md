@@ -1,3 +1,13 @@
+## 0.22.34 (2026-12-17)
+
+### 🩹 Fixes
+
+- Document how to migrate from legacy workflows, the npm/Yarn deprecation, the DX CLI codemods, and the Gen2/Nx workflows. ([#2647](https://github.com/pagopa/dx/pull/2647))
+
+### ❤️ Thank You
+
+- Danilo Spinelli @gunzip
+
 ## 0.22.33 (2026-12-17)
 
 ### 🩹 Fixes
