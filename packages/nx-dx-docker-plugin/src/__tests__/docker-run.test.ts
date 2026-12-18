@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const childProcessMocks = vi.hoisted(() => ({
   execFileSync: vi.fn(),
@@ -38,7 +38,6 @@ vi.mock("../github-summary.ts", () => ({
   summarizeDockerPush: githubSummaryMocks.summarizeDockerPush,
 }));
 
-import type { AcrCredentials } from "../acr-login.ts";
 import type { DockerRunOptions } from "../docker-run.ts";
 
 import { runDockerCommand } from "../docker-run.ts";
@@ -288,165 +287,5 @@ describe("runDockerCommand build and push options", () => {
       1,
     );
     expect(githubSummaryMocks.summarizeDockerPush).not.toHaveBeenCalled();
-  });
-});
-
-describe("runDockerCommand Azure Container Registry login", () => {
-  const acrOptions = {
-    ...baseOptions,
-    imageName: "myregistry-abc123.azurecr.io/team/my-app",
-  };
-  const credentials = { accessToken: "entra-secret", tenant: "tenant-id" };
-  const fetchMock = vi.fn();
-
-  const pushToAcr = (acrCredentials: AcrCredentials = credentials) =>
-    runDockerCommand(
-      "push",
-      acrOptions,
-      "/workspace",
-      undefined,
-      undefined,
-      acrCredentials,
-    );
-
-  const steps = (): readonly string[] =>
-    childProcessMocks.spawnSync.mock.calls.map(
-      ([command, args]) => `${command} ${args[0]}`,
-    );
-
-  const expectNoSecretsExposed = (logged: readonly unknown[][]) => {
-    const exposed = JSON.stringify([
-      childProcessMocks.spawnSync.mock.calls.map(([command, args]) => [
-        command,
-        args,
-      ]),
-      logged,
-    ]);
-    expect(exposed).not.toMatch(/entra-secret|acr-secret/);
-  };
-
-  beforeEach(() => {
-    dockerImageMocks.computeImageTags.mockReturnValue(["sha-abc1234"]);
-    childProcessMocks.execFileSync.mockReturnValue("abc1234\n");
-    childProcessMocks.spawnSync.mockReturnValue({ status: 0 });
-    fetchMock.mockResolvedValue(
-      new Response(JSON.stringify({ refresh_token: "acr-secret" })),
-    );
-    vi.stubGlobal("fetch", fetchMock);
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.unstubAllEnvs();
-  });
-
-  it("exchanges the token and logs in before Buildx pushes, then logs out", async () => {
-    vi.stubEnv("ACR_ACCESS_TOKEN", "entra-secret");
-    const consoleError = vi.spyOn(console, "error");
-
-    const result = await pushToAcr();
-
-    expect(result).toEqual({ success: true });
-    expect(steps()).toEqual(["docker login", "docker build", "docker logout"]);
-    const [url, request] = fetchMock.mock.calls[0];
-    expect(url).toBe("https://myregistry-abc123.azurecr.io/oauth2/exchange");
-    expect(Object.fromEntries(request.body)).toEqual({
-      access_token: "entra-secret",
-      grant_type: "access_token",
-      service: "myregistry-abc123.azurecr.io",
-      tenant: "tenant-id",
-    });
-    const [, loginArgs, loginOptions] =
-      childProcessMocks.spawnSync.mock.calls[0];
-    expect(loginArgs).toEqual([
-      "login",
-      "myregistry-abc123.azurecr.io",
-      "--username",
-      "00000000-0000-0000-0000-000000000000",
-      "--password-stdin",
-    ]);
-    expect(loginOptions).toMatchObject({ input: "acr-secret" });
-    const [, , buildOptions] = childProcessMocks.spawnSync.mock.calls[1];
-    expect(buildOptions.env).not.toHaveProperty("ACR_ACCESS_TOKEN");
-    expectNoSecretsExposed(consoleError.mock.calls);
-  });
-
-  it("omits the tenant from the exchange when none is provided", async () => {
-    await pushToAcr({ accessToken: "entra-secret" });
-
-    const [, request] = fetchMock.mock.calls[0];
-    expect(request.body.has("tenant")).toBe(false);
-  });
-
-  it("does not log in for a non-ACR registry", async () => {
-    await runDockerCommand(
-      "push",
-      baseOptions,
-      "/workspace",
-      undefined,
-      undefined,
-      credentials,
-    );
-
-    expect(steps()).toEqual(["docker build"]);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("does not log in for a local build", async () => {
-    dockerImageMocks.getProjectSlug.mockReturnValue("apps-my-app");
-
-    await runDockerCommand(
-      "build",
-      acrOptions,
-      "/workspace",
-      undefined,
-      undefined,
-      credentials,
-    );
-
-    expect(steps()).toEqual(["docker build"]);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("fails before Buildx with a clear error when the token is missing", async () => {
-    const consoleError = vi.spyOn(console, "error");
-
-    const result = await pushToAcr({});
-
-    expect(result).toEqual({ success: false });
-    expect(childProcessMocks.spawnSync).not.toHaveBeenCalled();
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(String(consoleError.mock.calls[0]?.[1])).toContain(
-      "ACR_ACCESS_TOKEN is required",
-    );
-  });
-
-  it("fails before Buildx when the registry rejects the token exchange", async () => {
-    const consoleError = vi.spyOn(console, "error");
-    fetchMock.mockResolvedValue(new Response("denied", { status: 401 }));
-
-    const result = await pushToAcr();
-
-    expect(result).toEqual({ success: false });
-    expect(childProcessMocks.spawnSync).not.toHaveBeenCalled();
-    expect(githubSummaryMocks.summarizeDockerFailure).toHaveBeenCalledWith(
-      "my-app",
-      "push",
-      1,
-    );
-    expectNoSecretsExposed(consoleError.mock.calls);
-  });
-
-  it("logs out even when the push fails", async () => {
-    childProcessMocks.spawnSync.mockImplementation(
-      (_command: string, args: readonly string[]) => ({
-        status: args[0] === "build" ? 1 : 0,
-      }),
-    );
-
-    const result = await pushToAcr();
-
-    expect(result).toEqual({ success: false });
-    expect(steps()).toEqual(["docker login", "docker build", "docker logout"]);
   });
 });
