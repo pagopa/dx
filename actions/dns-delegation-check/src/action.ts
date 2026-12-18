@@ -74,6 +74,53 @@ const runOperation = async (
   );
 };
 
+const errorMessage = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+const extractStderr = (error: unknown): string | undefined => {
+  if (typeof error !== "object" || error === null || !("stderr" in error)) {
+    return undefined;
+  }
+  const { stderr } = error;
+  if (typeof stderr !== "string") {
+    return undefined;
+  }
+  const trimmed = stderr.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+};
+
+const isSchemaValidationError = (error: unknown): boolean =>
+  typeof error === "object" &&
+  error !== null &&
+  "issues" in error &&
+  Array.isArray(error.issues);
+
+const formatFailure = (error: unknown): string => {
+  const lines = [`ERROR: ${errorMessage(error)}`];
+  const seen = new Set<unknown>([error]);
+  let current: unknown = error instanceof Error ? error.cause : undefined;
+  while (current !== undefined && current !== null && !seen.has(current)) {
+    seen.add(current);
+    const message = errorMessage(current);
+    const stderr = extractStderr(current);
+    // Schema validation causes duplicate the wrapper message with verbose issues.
+    if (!isSchemaValidationError(current) && message.length > 0) {
+      lines.push(`  cause: ${message}`);
+    }
+    if (stderr !== undefined && !message.includes(stderr)) {
+      lines.push(
+        ...stderr
+          .split("\n")
+          .map((line, index) =>
+            index === 0 ? `  stderr: ${line}` : `    ${line}`,
+          ),
+      );
+    }
+    current = current instanceof Error ? current.cause : undefined;
+  }
+  return `${lines.join("\n")}\n`;
+};
+
 export const runAction = async (
   inputs: ActionInputs,
   dependencies: ActionDependencies,
@@ -81,9 +128,8 @@ export const runAction = async (
   try {
     return await runOperation(inputs, dependencies);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
     return {
-      stderr: `ERROR: ${message}\n`,
+      stderr: formatFailure(error),
       stdout: "",
       success: false,
     };

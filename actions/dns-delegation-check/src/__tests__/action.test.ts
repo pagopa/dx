@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { AzDnsClient } from "../azure-dns-client.js";
 
 import { type ActionInputs, runAction } from "../action.js";
+import { createAzureDnsClient } from "../azure-dns-client.js";
 
 const unusedAzureClient: AzDnsClient = {
   listNameServerRecordSets: async () => {
@@ -140,7 +141,8 @@ describe("input validation", () => {
     });
 
     expect(outcome).toEqual({
-      stderr: "ERROR: Invalid JSON in parent-data\n",
+      stderr:
+        "ERROR: Invalid JSON in parent-data\n  cause: Unexpected token 'o', \"not json\" is not valid JSON\n",
       stdout: "",
       success: false,
     });
@@ -153,7 +155,8 @@ describe("input validation", () => {
     );
 
     expect(outcome).toEqual({
-      stderr: "ERROR: Invalid JSON in children-data\n",
+      stderr:
+        "ERROR: Invalid JSON in children-data\n  cause: Unexpected token 'o', \"not json\" is not valid JSON\n",
       stdout: "",
       success: false,
     });
@@ -456,5 +459,69 @@ describe("collection", () => {
       const outcome = await runAction(inputs, { az: unusedAzureClient });
       expect(outcome).toEqual({ stderr, stdout: "", success: false });
     }
+  });
+});
+
+describe("failure reporting", () => {
+  it("surfaces the underlying Azure CLI error and stderr when collection fails", async () => {
+    const cliError = Object.assign(
+      new Error("Command failed: az network dns zone list -o json"),
+      {
+        stderr:
+          "ERROR: Please run 'az login' to setup account.\nHint: use --help\n",
+      },
+    );
+    const az = createAzureDnsClient({
+      run: async () => {
+        throw cliError;
+      },
+    });
+
+    const outcome = await runAction(
+      {
+        childrenData: "[]",
+        labels: "",
+        operation: "collect-parent",
+        parentData: "",
+        zone: "dx.pagopa.it",
+      },
+      { az },
+    );
+
+    expect(outcome).toEqual({
+      stderr:
+        "ERROR: Failed to run az network dns zone list -o json\n  cause: Command failed: az network dns zone list -o json\n  stderr: ERROR: Please run 'az login' to setup account.\n    Hint: use --help\n",
+      stdout: "",
+      success: false,
+    });
+  });
+
+  it("includes nested causes once and stops when a cause cycle is present", async () => {
+    const rootCause = new Error("root cause");
+    const wrapper = new Error("wrapper message", { cause: rootCause });
+    const az: AzDnsClient = {
+      listNameServerRecordSets: async () => [],
+      listZones: async () => {
+        throw wrapper;
+      },
+    };
+    rootCause.cause = wrapper;
+
+    const outcome = await runAction(
+      {
+        childrenData: "[]",
+        labels: "",
+        operation: "collect-parent",
+        parentData: "",
+        zone: "dx.pagopa.it",
+      },
+      { az },
+    );
+
+    expect(outcome).toEqual({
+      stderr: "ERROR: wrapper message\n  cause: root cause\n",
+      stdout: "",
+      success: false,
+    });
   });
 });
