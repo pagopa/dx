@@ -38,12 +38,15 @@ Manager, so the registry must be in the subscription App CD signs in to.
 Both the runner and the workload must be able to reach the registry.
 
 For registries in "RBAC Registry + ABAC Repository Permissions" mode, App CD
-needs **Container Registry Repository Writer** (or Reader) to verify the image,
-and the workload identity needs its own
-**Container Registry Repository Reader** role; ACR ignores `AcrPull` in that
-mode. For `azure_container_app`, configure
-`acr_registry` and `user_assigned_identity_id`, and provision an initial
+verifies the image with the repository-scoped
+**Container Registry Repository Writer** role already granted for publishing,
+or with **Container Registry Repository Reader** when it deploys from an
+environment that does not publish. ACR ignores `AcrPull` and `AcrPush` in that
+mode. For `azure_container_app`, configure `acr_registry`, grant the Container
+App's system-assigned identity a repository-scoped
+**Container Registry Repository Reader** role, and provision an initial
 pullable image. The workflow stages from an existing revision and requires
-multiple revision mode. For Linux App Service or Function Apps, configure ACR
-pull access for both production and the `staging` slot before deploying. The
+multiple revision mode. For Linux App Service or Function Apps, grant pull
+access (the repository Reader role in ABAC mode) for both production and the
+`staging` slot before deploying. The
 deploy action does not change registry authentication.
