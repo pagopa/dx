@@ -46,28 +46,51 @@ const NameServerRecordSchema = z.union([
 
 const NameServerRecordListSchema = z.array(NameServerRecordSchema);
 
+const resolveNameServerList = (
+  primary: string[] | undefined,
+  alternate: string[] | undefined,
+): string[] => {
+  if (primary !== undefined && primary.length > 0) {
+    return primary;
+  }
+  if (alternate !== undefined && alternate.length > 0) {
+    return alternate;
+  }
+  return primary ?? alternate ?? [];
+};
+
 const RawZoneSchema = z
   .object({
     name: z.string(),
     NameServers: NameServerRecordListSchema.optional(),
     nameServers: NameServerRecordListSchema.optional(),
-    resourceGroup: z.string().optional().default(""),
+    resourceGroup: z.string(),
   })
+  .refine(
+    ({ NameServers, nameServers }) =>
+      NameServers !== undefined || nameServers !== undefined,
+    { message: "Missing zone name servers" },
+  )
   .transform(({ name, nameServers, NameServers, resourceGroup }) => ({
     name,
-    nameServers: nameServers ?? NameServers ?? [],
+    nameServers: resolveNameServerList(nameServers, NameServers),
     resourceGroup,
   }));
 
 const RawRecordSetSchema = z
   .object({
-    name: z.string().optional().default(""),
+    name: z.string(),
     NSRecords: NameServerRecordListSchema.optional(),
     nsRecords: NameServerRecordListSchema.optional(),
   })
+  .refine(
+    ({ NSRecords, nsRecords }) =>
+      NSRecords !== undefined || nsRecords !== undefined,
+    { message: "Missing NS record set records" },
+  )
   .transform(({ name, NSRecords, nsRecords }) => ({
     name,
-    nameServers: NSRecords ?? nsRecords ?? [],
+    nameServers: resolveNameServerList(NSRecords, nsRecords),
   }));
 
 const createDefaultRunner =

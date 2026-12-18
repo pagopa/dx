@@ -44,6 +44,24 @@ describe("dns delegation check action", () => {
     });
   });
 
+  it("normalizes payload zones, delegation keys, and child labels before comparing", async () => {
+    const parentData =
+      '{"zone":"DX.PAGOPA.IT.","delegations":{"@":["ns1-99.azure-dns.com"],"DEV.":["NS2-05.AZURE-DNS.NET.","ns1-05.azure-dns.com"]}}';
+    const childrenData =
+      '[{"zone":"Dx.Pagopa.It.","children":{"Dev.":{"zone":"DEV.DX.PAGOPA.IT.","exists":true,"nameServers":["ns1-05.azure-dns.com.","NS2-05.AZURE-DNS.NET"]}}}]';
+
+    const outcome = await runAction(compareInputs(parentData, childrenData), {
+      az: unusedAzureClient,
+    });
+
+    expect(outcome).toEqual({
+      stderr: "",
+      stdout:
+        "OK dev.dx.pagopa.it: ns1-05.azure-dns.com, ns2-05.azure-dns.net\nOK: 1 DNS delegation(s) match their child zone name servers\n",
+      success: true,
+    });
+  });
+
   it("fails with both name server sets when a parent delegation does not match the child zone", async () => {
     const parentData =
       '{"zone":"dx.pagopa.it","delegations":{"dev":["ns1-05.azure-dns.com","ns2-05.azure-dns.net"]}}';
@@ -115,6 +133,24 @@ describe("dns delegation check action", () => {
     });
   });
 
+  it("reports a child with no name servers and continues checking remaining delegations", async () => {
+    const parentData =
+      '{"zone":"dx.pagopa.it","delegations":{"dev":["ns1-05.azure-dns.com"],"uat":["ns1-01.azure-dns.com"]}}';
+    const childrenData =
+      '[{"zone":"dx.pagopa.it","children":{"dev":{"zone":"dev.dx.pagopa.it","exists":true,"nameServers":[]},"uat":{"zone":"uat.dx.pagopa.it","exists":false,"nameServers":[]}}}]';
+
+    const outcome = await runAction(compareInputs(parentData, childrenData), {
+      az: unusedAzureClient,
+    });
+
+    expect(outcome).toEqual({
+      stderr:
+        "ERROR dev.dx.pagopa.it: child zone has no name servers\n  parent NS: ns1-05.azure-dns.com\n  child NS:  []\nERROR uat.dx.pagopa.it: child DNS zone was not found in its subscription\n",
+      stdout: "",
+      success: false,
+    });
+  });
+
   it("fails when the parent has a delegation without any checked child zone", async () => {
     const parentData =
       '{"zone":"dx.pagopa.it","delegations":{"dev":["ns1-05.azure-dns.com"],"legacy":["NS2-99.AZURE-DNS.NET.","ns1-99.azure-dns.com"]}}';
@@ -168,7 +204,8 @@ describe("input validation", () => {
     });
 
     expect(outcome).toEqual({
-      stderr: "ERROR: invalid parent delegation payload\n",
+      stderr:
+        "ERROR: invalid parent delegation payload\n  issue: delegations: Invalid input: expected record, received undefined\n  issue: zone: Invalid input: expected string, received undefined\n",
       stdout: "",
       success: false,
     });
@@ -178,13 +215,30 @@ describe("input validation", () => {
     const outcome = await runAction(
       compareInputs(
         '{"zone":"dx.pagopa.it","delegations":{}}',
-        '{"zone":"dx.pagopa.it"}',
+        '[{"zone":"dx.pagopa.it"}]',
       ),
       { az: unusedAzureClient },
     );
 
     expect(outcome).toEqual({
-      stderr: "ERROR: invalid child delegation payload\n",
+      stderr:
+        "ERROR: invalid child delegation payload\n  issue: children: Invalid input: expected record, received undefined\n",
+      stdout: "",
+      success: false,
+    });
+  });
+
+  it("fails when children data is not a JSON array", async () => {
+    const outcome = await runAction(
+      compareInputs(
+        '{"zone":"dx.pagopa.it","delegations":{}}',
+        '{"zone":"dx.pagopa.it","children":{}}',
+      ),
+      { az: unusedAzureClient },
+    );
+
+    expect(outcome).toEqual({
+      stderr: "ERROR: children-data must be a JSON array\n",
       stdout: "",
       success: false,
     });
@@ -235,7 +289,8 @@ describe("input validation", () => {
     );
 
     expect(outcome).toEqual({
-      stderr: "ERROR: invalid parent delegation payload\n",
+      stderr:
+        "ERROR: invalid parent delegation payload\n  issue: delegations.dev: Invalid input: expected array, received string\n",
       stdout: "",
       success: false,
     });
@@ -251,7 +306,8 @@ describe("input validation", () => {
     );
 
     expect(outcome).toEqual({
-      stderr: "ERROR: invalid parent delegation payload\n",
+      stderr:
+        "ERROR: invalid parent delegation payload\n  issue: delegations.dev.1: Invalid input: expected string, received number\n",
       stdout: "",
       success: false,
     });
@@ -261,26 +317,27 @@ describe("input validation", () => {
     const outcome = await runAction(
       compareInputs(
         '{"zone":"dx.pagopa.it","delegations":{}}',
-        '{"zone":"dx.pagopa.it","children":{"dev":{"exists":"yes"}}}',
+        '[{"zone":"dx.pagopa.it","children":{"dev":{"exists":"yes"}}}]',
       ),
       { az: unusedAzureClient },
     );
 
     expect(outcome).toEqual({
-      stderr: "ERROR: invalid child delegation payload\n",
+      stderr:
+        "ERROR: invalid child delegation payload\n  issue: children.dev.exists: Invalid input: expected boolean, received string\n",
       stdout: "",
       success: false,
     });
   });
 
-  it("fails without error lines when no children were provided", async () => {
+  it("fails with an explicit error when no delegations were checked", async () => {
     const outcome = await runAction(
       compareInputs('{"zone":"dx.pagopa.it","delegations":{}}', "[]"),
       { az: unusedAzureClient },
     );
 
     expect(outcome).toEqual({
-      stderr: "",
+      stderr: "ERROR: no DNS delegations were checked\n",
       stdout: "",
       success: false,
     });
@@ -407,7 +464,7 @@ describe("collection", () => {
     const outcome = await runAction(
       {
         childrenData: "[]",
-        labels: "dev,uat,missing",
+        labels: "DEV.,uat.,missing",
         operation: "collect-children",
         parentData: "",
         zone: "DX.PAGOPA.IT.",
@@ -459,6 +516,69 @@ describe("collection", () => {
       const outcome = await runAction(inputs, { az: unusedAzureClient });
       expect(outcome).toEqual({ stderr, stdout: "", success: false });
     }
+  });
+});
+
+describe("normalized label validation", () => {
+  it("fails when child labels collide after normalization", async () => {
+    const outcome = await runAction(
+      compareInputs(
+        '{"zone":"dx.pagopa.it","delegations":{"dev":["ns1-05.azure-dns.com"]}}',
+        '[{"zone":"dx.pagopa.it","children":{"dev":{"zone":"dev.dx.pagopa.it","exists":true,"nameServers":["ns1-05.azure-dns.com"]},"DEV.":{"zone":"dev.dx.pagopa.it","exists":true,"nameServers":["ns1-05.azure-dns.com"]}}}]',
+      ),
+      { az: unusedAzureClient },
+    );
+
+    expect(outcome).toEqual({
+      stderr: "ERROR: duplicate child data for dev\n",
+      stdout: "",
+      success: false,
+    });
+  });
+
+  it("fails when parent delegation labels collide after normalization", async () => {
+    const outcome = await runAction(
+      compareInputs(
+        '{"zone":"dx.pagopa.it","delegations":{"dev":["ns1-05.azure-dns.com"],"DEV.":["ns1-05.azure-dns.com"]}}',
+        "[]",
+      ),
+      { az: unusedAzureClient },
+    );
+
+    expect(outcome).toEqual({
+      stderr: "ERROR: duplicate parent delegation data for dev\n",
+      stdout: "",
+      success: false,
+    });
+  });
+
+  it("rejects duplicate child labels after normalization", async () => {
+    let listZonesCalls = 0;
+    const az: AzDnsClient = {
+      listNameServerRecordSets: async () => [],
+      listZones: async () => {
+        listZonesCalls += 1;
+        return [];
+      },
+    };
+
+    const outcome = await runAction(
+      {
+        childrenData: "[]",
+        labels: "dev,DEV.",
+        operation: "collect-children",
+        parentData: "",
+        zone: "dx.pagopa.it",
+      },
+      { az },
+    );
+
+    expect(outcome).toEqual({
+      stderr: "ERROR: Duplicate child DNS label: dev\n",
+      stdout: "",
+      success: false,
+    });
+    expect(listZonesCalls).toBe(0);
   });
 });
 

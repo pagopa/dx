@@ -37,14 +37,21 @@ export const parseLabels = (rawLabels: string): string[] => {
   if (rawLabels.length === 0) {
     throw new Error("labels must not be empty");
   }
-  const labels = rawLabels.split(",");
-  for (const label of labels) {
+  const labels: string[] = [];
+  const seen = new Set<string>();
+  for (const rawLabel of rawLabels.split(",")) {
+    const label = normalizeDnsName(rawLabel);
     if (label.length === 0) {
       throw new Error("Empty child DNS label in labels");
     }
     if (!LABEL_PATTERN.test(label)) {
-      throw new Error(`Invalid child DNS label: ${label}`);
+      throw new Error(`Invalid child DNS label: ${rawLabel}`);
     }
+    if (seen.has(label)) {
+      throw new Error(`Duplicate child DNS label: ${label}`);
+    }
+    seen.add(label);
+    labels.push(label);
   }
   return labels;
 };

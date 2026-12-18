@@ -25,9 +25,10 @@ export const parseParentPayload = (raw: string): ParentPayload => {
 
 export const parseChildPayloads = (raw: string): ChildPayload[] => {
   const parsedJson = parseJsonInput(raw, "children-data");
-  const candidates: unknown[] = Array.isArray(parsedJson)
-    ? parsedJson
-    : [parsedJson];
+  if (!Array.isArray(parsedJson)) {
+    throw new Error("children-data must be a JSON array");
+  }
+  const candidates: unknown[] = parsedJson;
   return candidates.map((candidate) => {
     const parsed = ChildPayloadSchema.safeParse(candidate);
     if (!parsed.success) {

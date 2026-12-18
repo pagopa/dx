@@ -5,6 +5,8 @@
  * returns the collected JSON output plus human-readable check results.
  */
 
+import { z } from "zod";
+
 import type { AzDnsClient } from "./azure-dns-client.js";
 
 import { collectChildren, collectParent } from "./collection.js";
@@ -89,33 +91,46 @@ const extractStderr = (error: unknown): string | undefined => {
   return trimmed.length > 0 ? trimmed : undefined;
 };
 
-const isSchemaValidationError = (error: unknown): boolean =>
-  typeof error === "object" &&
-  error !== null &&
-  "issues" in error &&
-  Array.isArray(error.issues);
+const formatIssuePath = (path: readonly PropertyKey[]): string =>
+  path.length > 0 ? path.map(String).join(".") : "(root)";
+
+const formatZodIssues = (error: z.ZodError): string[] =>
+  error.issues.map(
+    (issue) => `  issue: ${formatIssuePath(issue.path)}: ${issue.message}`,
+  );
+
+const formatCause = (error: unknown): string[] => {
+  if (error instanceof z.ZodError) {
+    return formatZodIssues(error);
+  }
+  const lines: string[] = [];
+  const message = errorMessage(error);
+  const stderr = extractStderr(error);
+  if (message.length > 0) {
+    lines.push(`  cause: ${message}`);
+  }
+  if (stderr !== undefined && !message.includes(stderr)) {
+    lines.push(
+      ...stderr
+        .split("\n")
+        .map((line, index) =>
+          index === 0 ? `  stderr: ${line}` : `    ${line}`,
+        ),
+    );
+  }
+  return lines;
+};
 
 const formatFailure = (error: unknown): string => {
   const lines = [`ERROR: ${errorMessage(error)}`];
+  if (error instanceof z.ZodError) {
+    lines.push(...formatZodIssues(error));
+  }
   const seen = new Set<unknown>([error]);
   let current: unknown = error instanceof Error ? error.cause : undefined;
   while (current !== undefined && current !== null && !seen.has(current)) {
     seen.add(current);
-    const message = errorMessage(current);
-    const stderr = extractStderr(current);
-    // Schema validation causes duplicate the wrapper message with verbose issues.
-    if (!isSchemaValidationError(current) && message.length > 0) {
-      lines.push(`  cause: ${message}`);
-    }
-    if (stderr !== undefined && !message.includes(stderr)) {
-      lines.push(
-        ...stderr
-          .split("\n")
-          .map((line, index) =>
-            index === 0 ? `  stderr: ${line}` : `    ${line}`,
-          ),
-      );
-    }
+    lines.push(...formatCause(current));
     current = current instanceof Error ? current.cause : undefined;
   }
   return `${lines.join("\n")}\n`;

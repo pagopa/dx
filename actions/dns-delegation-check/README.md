@@ -37,7 +37,7 @@ current Azure subscription:
 
 Run each collection operation under the Azure login for the subscription that
 contains those zones. `collect-children` reports missing child zones and fails
-on invalid labels or duplicate child zones.
+on invalid or duplicate labels.
 
 Combine the collected payloads with `compare` in a job that does not need Azure
 authentication:
@@ -55,10 +55,11 @@ authentication:
       ]
 ```
 
-`compare` fails when a delegated child is missing, a child zone has no parent
+`compare` expects `children-data` to be a JSON array of `collect-children`
+outputs and fails when a delegated child is missing, a child zone has no parent
 delegation, name server sets differ, a parent delegation was not checked, or a
 child zone has no name servers. Matching normalizes case, ordering, and trailing
-dots.
+dots for zones, labels, and name servers.
 
 DX runs this check from the scheduled `Drift Detection` workflow for the parent
 `dx.pagopa.it` zone and its `dev`, `uat`, and `e2e` children.

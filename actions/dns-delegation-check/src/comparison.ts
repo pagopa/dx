@@ -18,6 +18,9 @@ interface ComparisonLine {
   ok: boolean;
 }
 
+const isApexLabel = (label: string): boolean =>
+  label.length === 0 || label === "@";
+
 const compareChild = (
   label: string,
   child: ChildEntry,
@@ -40,7 +43,10 @@ const compareChild = (
     };
   }
   if (childNs.length === 0) {
-    throw new Error(`child zone ${childZone} returned no name servers`);
+    return {
+      line: `ERROR ${childZone}: child zone has no name servers\n  parent NS: ${parentNs.join(", ")}\n  child NS:  []`,
+      ok: false,
+    };
   }
   if (parentNs.length === 0) {
     return {
@@ -64,21 +70,31 @@ export const compareDelegations = (
   parent: ParentPayload,
   childPayloads: ChildPayload[],
 ): ComparisonOutcome => {
+  const parentZone = normalizeDnsName(parent.zone);
   const parentDelegations = new Map<string, string[]>();
-  for (const [label, nameServers] of Object.entries(parent.delegations)) {
-    if (label === "" || label === "@") {
+  for (const [rawLabel, nameServers] of Object.entries(parent.delegations)) {
+    const label = normalizeDnsName(rawLabel);
+    if (isApexLabel(label)) {
       continue;
+    }
+    if (parentDelegations.has(label)) {
+      throw new Error(`duplicate parent delegation data for ${label}`);
     }
     parentDelegations.set(label, normalizeNameServers(nameServers));
   }
   const children = new Map<string, ChildEntry>();
   for (const childPayload of childPayloads) {
-    if (childPayload.zone !== parent.zone) {
+    const childPayloadZone = normalizeDnsName(childPayload.zone);
+    if (childPayloadZone !== parentZone) {
       throw new Error(
-        `child payload zone ${childPayload.zone} does not match parent zone ${parent.zone}`,
+        `child payload zone ${childPayloadZone} does not match parent zone ${parentZone}`,
       );
     }
-    for (const [label, child] of Object.entries(childPayload.children)) {
+    for (const [rawLabel, child] of Object.entries(childPayload.children)) {
+      const label = normalizeDnsName(rawLabel);
+      if (isApexLabel(label)) {
+        continue;
+      }
       if (children.has(label)) {
         throw new Error(`duplicate child data for ${label}`);
       }
@@ -92,7 +108,7 @@ export const compareDelegations = (
     const comparison = compareChild(
       label,
       child,
-      parent.zone,
+      parentZone,
       parentDelegations,
     );
     if (comparison.ok) {
@@ -105,25 +121,31 @@ export const compareDelegations = (
   for (const [label, parentNs] of parentDelegations) {
     if (!children.has(label)) {
       errorLines.push(
-        `ERROR ${label}.${parent.zone}: delegated by ${parent.zone} but no child zone was checked for this delegation\n  parent NS: ${parentNs.join(", ")}`,
+        `ERROR ${label}.${parentZone}: delegated by ${parentZone} but no child zone was checked for this delegation\n  parent NS: ${parentNs.join(", ")}`,
       );
     }
   }
 
-  if (errorLines.length === 0 && okLines.length > 0) {
-    okLines.push(
-      `OK: ${okLines.length} DNS delegation(s) match their child zone name servers`,
-    );
+  if (errorLines.length > 0) {
     return {
-      stderr: "",
-      stdout: `${okLines.join("\n")}\n`,
-      success: true,
+      stderr: `${errorLines.join("\n")}\n`,
+      stdout: "",
+      success: false,
     };
   }
-
+  if (okLines.length === 0) {
+    return {
+      stderr: "ERROR: no DNS delegations were checked\n",
+      stdout: "",
+      success: false,
+    };
+  }
+  okLines.push(
+    `OK: ${okLines.length} DNS delegation(s) match their child zone name servers`,
+  );
   return {
-    stderr: errorLines.length > 0 ? `${errorLines.join("\n")}\n` : "",
-    stdout: "",
-    success: false,
+    stderr: "",
+    stdout: `${okLines.join("\n")}\n`,
+    success: true,
   };
 };

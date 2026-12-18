@@ -6,6 +6,7 @@
 import type { AzDnsClient, AzureDnsZone } from "./azure-dns-client.js";
 
 import {
+  normalizeDnsName,
   normalizeNameServers,
   normalizeZone,
   parseLabels,
@@ -17,7 +18,7 @@ const selectUniqueZone = (
   zone: string,
 ): AzureDnsZone | undefined => {
   const matches = zones.filter(
-    (candidate) => candidate.name.toLowerCase() === zone,
+    (candidate) => normalizeDnsName(candidate.name) === zone,
   );
   if (matches.length > 1) {
     throw new Error(
@@ -49,7 +50,7 @@ export const collectParent = async (
   );
   const delegations: Record<string, string[]> = {};
   for (const record of records) {
-    const rawName = record.name.toLowerCase();
+    const rawName = normalizeDnsName(record.name);
     if (rawName === "" || rawName === "@") {
       continue;
     }

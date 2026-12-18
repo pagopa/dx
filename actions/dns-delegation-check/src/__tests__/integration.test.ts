@@ -10,7 +10,11 @@ import { type AzDnsClient, createAzureDnsClient } from "../azure-dns-client.js";
 import { ChildPayloadSchema, ParentPayloadSchema } from "../schema.js";
 
 const ZONES_FIXTURE = [
-  { name: "dx.pagopa.it", resourceGroup: "dx-p-itn-network-rg-01" },
+  {
+    name: "dx.pagopa.it",
+    nameServers: ["ns1-01.azure-dns.com.", "ns2-01.azure-dns.net."],
+    resourceGroup: "dx-p-itn-network-rg-01",
+  },
   {
     name: "DEV.dx.pagopa.it",
     nameServers: ["NS1-05.AZURE-DNS.COM.", "ns2-05.azure-dns.net."],
@@ -89,6 +93,24 @@ const collectChildrenOutcome = (az: AzDnsClient, labels: string) =>
     { az },
   );
 
+const parseParentFixture = (data: string | undefined) => {
+  const parsed = ParentPayloadSchema.safeParse(JSON.parse(data ?? ""));
+  if (!parsed.success) {
+    throw new Error("Invalid parent payload fixture", { cause: parsed.error });
+  }
+  return parsed.data;
+};
+
+const parseChildrenFixture = (data: string | undefined) => {
+  const parsed = ChildPayloadSchema.safeParse(JSON.parse(data ?? ""));
+  if (!parsed.success) {
+    throw new Error("Invalid children payload fixture", {
+      cause: parsed.error,
+    });
+  }
+  return parsed.data;
+};
+
 describe("DNS delegation check with fake az CLI", () => {
   it("collects parent delegations and child zones through the az CLI", async () => {
     const { az, calls } = createFakeAz();
@@ -123,12 +145,8 @@ describe("DNS delegation check with fake az CLI", () => {
     const parentOutcome = await collectParentOutcome(az);
     const childrenOutcome = await collectChildrenOutcome(az, "dev,uat");
 
-    const parent = ParentPayloadSchema.parse(
-      JSON.parse(parentOutcome.data ?? ""),
-    );
-    const children = ChildPayloadSchema.parse(
-      JSON.parse(childrenOutcome.data ?? ""),
-    );
+    const parent = parseParentFixture(parentOutcome.data);
+    const children = parseChildrenFixture(childrenOutcome.data);
     const parentWithoutLegacy = {
       ...parent,
       delegations: Object.fromEntries(
@@ -161,9 +179,7 @@ describe("DNS delegation check with fake az CLI", () => {
     const { az } = createFakeAz();
     const parentOutcome = await collectParentOutcome(az);
     const childrenOutcome = await collectChildrenOutcome(az, "dev,uat");
-    const children = ChildPayloadSchema.parse(
-      JSON.parse(childrenOutcome.data ?? ""),
-    );
+    const children = parseChildrenFixture(childrenOutcome.data);
 
     const compareOutcome = await runAction(
       {

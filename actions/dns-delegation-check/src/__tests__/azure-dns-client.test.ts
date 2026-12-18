@@ -53,6 +53,114 @@ describe("azure dns cli client", () => {
     expect(calls).toEqual([LIST_ZONES_COMMAND, LIST_RECORD_SETS_COMMAND]);
   });
 
+  it("uses the populated alternate key when the primary name server list is empty", async () => {
+    const client = createAzureDnsClient({
+      run: async (args) => {
+        const command = args.join(" ");
+        if (command === LIST_ZONES_COMMAND) {
+          return '[{"name":"dx.pagopa.it","resourceGroup":"dx-p-itn-network-rg-01","nameServers":[],"NameServers":["ns1-01.azure-dns.com."]}]';
+        }
+        if (command === LIST_RECORD_SETS_COMMAND) {
+          return '[{"name":"dev","NSRecords":[],"nsRecords":["ns1-05.azure-dns.com."]}]';
+        }
+        throw new Error(`unexpected az invocation: ${command}`);
+      },
+    });
+
+    const zones = await client.listZones();
+    const recordSets = await client.listNameServerRecordSets(
+      "dx.pagopa.it",
+      "dx-p-itn-network-rg-01",
+    );
+
+    expect(zones).toEqual([
+      {
+        name: "dx.pagopa.it",
+        nameServers: ["ns1-01.azure-dns.com."],
+        resourceGroup: "dx-p-itn-network-rg-01",
+      },
+    ]);
+    expect(recordSets).toEqual([
+      { name: "dev", nameServers: ["ns1-05.azure-dns.com."] },
+    ]);
+  });
+
+  it("accepts an explicitly empty name server array", async () => {
+    const client = createAzureDnsClient({
+      run: async (args) => {
+        const command = args.join(" ");
+        if (command === LIST_ZONES_COMMAND) {
+          return '[{"name":"dx.pagopa.it","resourceGroup":"dx-p-itn-network-rg-01","nameServers":[]}]';
+        }
+        if (command === LIST_RECORD_SETS_COMMAND) {
+          return '[{"name":"dev","NSRecords":[]}]';
+        }
+        throw new Error(`unexpected az invocation: ${command}`);
+      },
+    });
+
+    const zones = await client.listZones();
+    const recordSets = await client.listNameServerRecordSets(
+      "dx.pagopa.it",
+      "dx-p-itn-network-rg-01",
+    );
+
+    expect(zones).toEqual([
+      {
+        name: "dx.pagopa.it",
+        nameServers: [],
+        resourceGroup: "dx-p-itn-network-rg-01",
+      },
+    ]);
+    expect(recordSets).toEqual([{ name: "dev", nameServers: [] }]);
+  });
+
+  it.each([
+    {
+      caseName: "a zone missing resourceGroup",
+      command: LIST_ZONES_COMMAND,
+      payload:
+        '[{"name":"dx.pagopa.it","nameServers":["ns1-01.azure-dns.com."]}]',
+    },
+    {
+      caseName: "a zone missing both name server fields",
+      command: LIST_ZONES_COMMAND,
+      payload:
+        '[{"name":"dx.pagopa.it","resourceGroup":"dx-p-itn-network-rg-01"}]',
+    },
+    {
+      caseName: "a record set missing both NS record fields",
+      command: LIST_RECORD_SETS_COMMAND,
+      payload: '[{"name":"dev"}]',
+    },
+    {
+      caseName: "a record set missing name",
+      command: LIST_RECORD_SETS_COMMAND,
+      payload: '[{"NSRecords":["ns1-05.azure-dns.com."]}]',
+    },
+  ])(
+    "fails validation when az returns $caseName",
+    async ({ command, payload }) => {
+      const client = createAzureDnsClient({
+        run: async () => payload,
+      });
+      const outcome =
+        command === LIST_ZONES_COMMAND
+          ? client.listZones()
+          : client.listNameServerRecordSets(
+              "dx.pagopa.it",
+              "dx-p-itn-network-rg-01",
+            );
+
+      await expect(outcome).rejects.toThrow(
+        `Unexpected JSON returned by az ${command}`,
+      );
+      await expect(outcome).rejects.toMatchObject({
+        cause: expect.any(Error),
+      });
+    },
+  );
+
   it("fails with the original process error as cause when az exits non-zero", async () => {
     const failure = new Error("Please run az login");
     const client = createAzureDnsClient({

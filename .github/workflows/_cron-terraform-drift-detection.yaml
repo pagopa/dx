@@ -35,7 +35,9 @@ jobs:
   dns_delegation_parent:
     name: Collect parent DNS delegations
     runs-on: ubuntu-26.04
-    environment: infra-prod-ci
+    environment:
+      name: infra-prod-ci
+      deployment: false
     permissions:
       id-token: write
       contents: read
@@ -45,8 +47,6 @@ jobs:
       ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
       ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
       ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
-      ARM_USE_OIDC: true
-      ARM_USE_AZUREAD: true
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -66,7 +66,9 @@ jobs:
   dns_delegation_dev:
     name: Collect DEV child DNS zone
     runs-on: ubuntu-26.04
-    environment: infra-dev-ci
+    environment:
+      name: infra-dev-ci
+      deployment: false
     permissions:
       id-token: write
       contents: read
@@ -76,8 +78,6 @@ jobs:
       ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
       ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
       ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
-      ARM_USE_OIDC: true
-      ARM_USE_AZUREAD: true
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -98,7 +98,9 @@ jobs:
   dns_delegation_uat:
     name: Collect UAT child DNS zones
     runs-on: ubuntu-26.04
-    environment: infra-uat-ci
+    environment:
+      name: infra-uat-ci
+      deployment: false
     permissions:
       id-token: write
       contents: read
@@ -108,8 +110,6 @@ jobs:
       ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
       ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
       ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
-      ARM_USE_OIDC: true
-      ARM_USE_AZUREAD: true
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
