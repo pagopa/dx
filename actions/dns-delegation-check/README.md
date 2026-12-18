@@ -5,12 +5,13 @@ name servers returned by their child zones.
 
 ## Requirements
 
-- Azure CLI with `jq` on the runner.
+- Azure CLI on the runner.
 - For `collect-parent` and `collect-children`, an Azure CLI login that can read
   DNS zones and NS record sets in the current subscription.
 
-The action only reads Azure DNS data. It does not require checking out the DX
-repository.
+The collection operations only read Azure DNS data. Jobs that use the local
+action path, as DX's scheduled Drift Detection workflow does, still need to
+check out the repository so the runner can load `dist/main.cjs`.
 
 ## Usage
 
