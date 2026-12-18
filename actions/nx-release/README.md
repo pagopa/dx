@@ -58,11 +58,16 @@ This action automates the Nx release flow in three phases:
 1. Extracts versioned projects from the latest merged `Version Packages` PR and
    intersects them with projects that expose `nx-release-publish`; manual runs
    select every project that exposes that target
-2. Builds only selected publisher projects that expose `build`, then runs
+2. When `acr-login` is `true`, reads each selected project's resolved
+   `docker:push` image name; for each distinct `*.azurecr.io` login server it
+   signs in to Azure with OIDC, runs the [`acr-login`](../acr-login/README.md)
+   action, and signs out of Azure CLI before publishing. Docker logs out of
+   those registries at the end of the job, even on failure
+3. Builds only selected publisher projects that expose `build`, then runs
    `npx nx release publish --projects=<selected publishers>` with provenance enabled
-3. Reads the `<!-- nx-release-tags -->` metadata from **all** past merged `Version Packages` PRs
-4. Creates any missing annotated git tags and pushes them
-5. Creates any missing GitHub Releases with extracted changelog notes
+4. Reads the `<!-- nx-release-tags -->` metadata from **all** past merged `Version Packages` PRs
+5. Creates any missing annotated git tags and pushes them
+6. Creates any missing GitHub Releases with extracted changelog notes
 
 > [!TIP]
 > `workflow_dispatch` can be used to recover from failed runs: it builds and publishes all projects with
@@ -71,11 +76,13 @@ This action automates the Nx release flow in three phases:
 
 ## Inputs
 
-| Input          | Description                                    | Default | Required |
-| -------------- | ---------------------------------------------- | ------- | -------- |
-| `github-token` | Pre-generated GitHub App installation token    |         | true     |
-| `app-slug`     | GitHub App slug associated with `github-token` |         | true     |
-| `base-branch`  | Base branch where release flow runs            | `main`  | false    |
+| Input                                                         | Description                                                                               | Default | Required |
+| ------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------- | -------- |
+| `github-token`                                                | Pre-generated GitHub App installation token                                               |         | true     |
+| `app-slug`                                                    | GitHub App slug associated with `github-token`                                            |         | true     |
+| `base-branch`                                                 | Base branch where release flow runs                                                       | `main`  | false    |
+| `acr-login`                                                   | Log Docker in to the ACRs of the selected Docker publishers                               | `false` | false    |
+| `azure-client-id`, `azure-tenant-id`, `azure-subscription-id` | App CD OIDC identity used for `acr-login`; required only when a selected project uses ACR |         | false    |
 
 ## Outputs
 
