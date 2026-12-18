@@ -260,13 +260,36 @@ module "payments_api_registry_roles" {
 
 ## 5. Publish and deploy a versioned image
 
-Publish with [`release-v2.yaml`](../../pipelines/nx-release.md), setting
-`environment` to the App CD environment (for example `app-prod-cd`). The caller
-needs no extra inputs or secrets for ACR: the release job runs in that GitHub
-environment and reads its `ARM_CLIENT_ID`, `ARM_TENANT_ID`, and
-`ARM_SUBSCRIPTION_ID` secrets, which the DX bootstrap already configures. The
-workflow logs in to ACR only when a project being released publishes to an
-`*.azurecr.io` registry, so GHCR-only releases are unaffected.
+Call [`release-v2.yaml`](../../pipelines/nx-release.md) with `environment` set
+to the App CD environment, and pass its `ARM_*` secrets by name next to the
+GitHub App secrets:
+
+```yaml
+jobs:
+  release:
+    uses: pagopa/dx/.github/workflows/release-v2.yaml@main
+    permissions:
+      contents: write
+      id-token: write
+      packages: write
+      pull-requests: write
+    with:
+      environment: app-prod-cd
+    secrets:
+      app-client-id: ${{ secrets.GH_APP_CLIENT_ID }}
+      app-private-key: ${{ secrets.GH_APP_KEY }}
+      ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+```
+
+The values come from the `app-prod-cd` environment, where the DX bootstrap
+already sets them; GitHub requires the caller to pass environment secrets to a
+reusable workflow even though the release job runs in that environment. There
+is no input to enable ACR: the workflow logs in when a project being released
+publishes to an `*.azurecr.io` registry. Callers that publish only to GHCR or
+npm don't pass the `ARM_*` secrets. If they are missing when an ACR project is
+released, the workflow fails with an explicit error.
 
 When it publishes, the workflow signs in with App CD and runs `az acr login`
 once for each distinct ACR used by the projects being released, then signs out
