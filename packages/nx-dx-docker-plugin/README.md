@@ -297,6 +297,46 @@ Docker-only projects use `project.json` instead:
 Nx Release updates `metadata.version`; the custom publisher consumes the same
 value in a later job, without relying on a temporary file.
 
+## Per-Project Registry
+
+Images go to the project's `release.docker.registryUrl`, the same setting Nx
+Release reads. When a project does not set it, they go to the workspace
+`release.docker.registryUrl` in `nx.json`, or `ghcr.io` when that is unset too.
+Apps in the same repository can therefore publish to different registries, for
+example a public image on GHCR and a private one on an Azure Container Registry
+(ACR):
+
+```json
+{
+  "name": "private-app",
+  "nx": {
+    "release": {
+      "docker": {
+        "registryUrl": "myregistry-abc123.azurecr.io",
+        "repositoryName": "private-app"
+      }
+    }
+  }
+}
+```
+
+Docker-only projects set `release.docker.registryUrl` in `project.json`. A
+project value must start with a registry host that contains a dot or a port,
+or is `localhost`; a bare name such as `myregistry` fails, because Docker would
+treat it as a Docker Hub namespace.
+Several apps can share one registry, each with its own `repositoryName`. For
+ACR, use the registry's exact `loginServer`: hostnames can include a DNS hash
+that cannot be derived from the registry name.
+
+`docker:push` and `nx-release-publish` use `<registryUrl>/<repositoryName>` as
+the image name. Read it with `nx show project my-app --json` at
+`targets["docker:push"].options.imageName`.
+
+The plugin is registry-agnostic and does not log in. Authenticate Docker to
+each registry before pushing. For ACR, the release workflow logs Docker in with
+the App CD identity, which needs the repository-scoped Container Registry
+Repository Writer role.
+
 ## Package Development
 
 Build the package from the workspace root with:
