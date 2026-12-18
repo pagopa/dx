@@ -6,12 +6,11 @@ variable "principal_id" {
 variable "container_registry" {
   description = "A list of repository-scoped role assignments for ABAC-enabled Azure Container Registries"
   type = list(object({
-    id                   = string
-    role                 = string
-    description          = string
-    repositories         = optional(list(string), [])
-    repository_prefixes  = optional(list(string), [])
-    az_acr_login_enabled = optional(bool, false)
+    id                  = string
+    role                = string
+    description         = string
+    repositories        = optional(list(string), [])
+    repository_prefixes = optional(list(string), [])
   }))
 
   default = []

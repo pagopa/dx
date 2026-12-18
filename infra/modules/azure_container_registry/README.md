@@ -21,14 +21,14 @@ The registry name follows DX ordering without hyphens, for example `dxpitncoreim
 
 The registry and its consumers usually live in different states, so this module does not create role assignments. Use the `container_registry` input of [`azure_role_assignments`](https://registry.terraform.io/modules/pagopa-dx/azure-role-assignments/azurerm/latest) (`~> 5.1`) where each identity is owned:
 
-| Identity                                          | Role       | Built-in role                          |
-| ------------------------------------------------- | ---------- | -------------------------------------- |
-| Release identity that publishes images (App CD)   | `writer`   | Container Registry Repository Writer   |
-| Each Container App's system-assigned identity     | `reader`   | Container Registry Repository Reader   |
+| Identity                                        | Role     | Built-in role                        |
+| ----------------------------------------------- | -------- | ------------------------------------ |
+| Release identity that publishes images (App CD) | `writer` | Container Registry Repository Writer |
+| Each Container App's system-assigned identity   | `reader` | Container Registry Repository Reader |
 
 Each assignment is restricted to repositories by an ABAC condition. Use one repository prefix per application, such as `my-app/`, and grant each identity only its own prefix.
 
-`az acr login` also needs control-plane read on the registry. Set `az_acr_login_enabled = true` on the release identity's entry to grant it.
+Registry-wide roles are not granted. `az acr login --name <registry>` may need a registry-level Azure Resource Manager read that has no ABAC support, so publish by logging in to the `login_server` output with a Microsoft Entra token instead.
 
 ### Validation status
 
@@ -36,6 +36,7 @@ Only mocked Terraform tests cover this module. Before production use, validate i
 
 - the Writer condition, which follows Microsoft's Reader pattern extended to all four Writer data actions, allows pushes to the granted prefix and denies others;
 - a Container App pulls an image with its system-assigned identity and a Reader assignment.
+- the release identity can log in to `login_server` and push with only the Writer assignment.
 
 ## Usage Example
 

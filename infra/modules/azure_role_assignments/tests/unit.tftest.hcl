@@ -151,22 +151,16 @@ run "role_assignments_maps_container_registry_reader" {
     condition     = module.container_registry.azurerm_role_assignment["/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/rg-test/providers/microsoft.containerregistry/registries/acrtest|reader"].condition_version == "2.0"
     error_message = "Container registry conditions must use version 2.0."
   }
-
-  assert {
-    condition     = length(module.container_registry.azurerm_role_assignment) == 1
-    error_message = "Container registry reader must not assign the login role by default."
-  }
 }
 
 run "role_assignments_maps_container_registry_writer" {
   command = plan
   variables {
     container_registry = [{
-      id                   = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ContainerRegistry/registries/acrtest"
-      role                 = "writer"
-      description          = "Push app images"
-      repository_prefixes  = ["my-app/"]
-      az_acr_login_enabled = true
+      id                  = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ContainerRegistry/registries/acrtest"
+      role                = "writer"
+      description         = "Push app images"
+      repository_prefixes = ["my-app/"]
     }]
   }
 
@@ -181,12 +175,7 @@ run "role_assignments_maps_container_registry_writer" {
   }
 
   assert {
-    condition     = module.container_registry.azurerm_role_assignment["/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/rg-test/providers/microsoft.containerregistry/registries/acrtest|login"].role_definition_name == "Container Registry Configuration Reader and Data Access Configuration Reader"
-    error_message = "az_acr_login_enabled must assign the registry configuration reader role."
-  }
-
-  assert {
-    condition     = module.container_registry.azurerm_role_assignment["/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/rg-test/providers/microsoft.containerregistry/registries/acrtest|login"].condition == null
-    error_message = "The login role must not carry a repository condition."
+    condition     = length(module.container_registry.azurerm_role_assignment) == 1
+    error_message = "Container registry access must create only the repository-scoped role assignment."
   }
 }

@@ -335,12 +335,6 @@ REPOSITORY SCOPE (at least one entry is required):
 - repository_prefixes: Repository prefixes ending with "/" (e.g., "my-app/")
 - repositories: Exact repository names (e.g., "my-app/api")
 
-OPTIONAL FIELDS:
-- az_acr_login_enabled: Also assign "Container Registry Configuration Reader and
-  Data Access Configuration Reader" on the registry so `az acr login` can read
-  registry configuration through ARM (default: false). This role is not
-  repository scoped.
-
 Role mapping:
 - reader → Container Registry Repository Reader (pull)
 - writer → Container Registry Repository Writer (push and pull)
@@ -350,12 +344,11 @@ repository name. Legacy AcrPull and AcrPush roles are not honored by
 ABAC-enabled registries and are not used.
 EOT
   type = list(object({
-    id                   = string
-    role                 = string
-    description          = string
-    repositories         = optional(list(string), [])
-    repository_prefixes  = optional(list(string), [])
-    az_acr_login_enabled = optional(bool, false)
+    id                  = string
+    role                = string
+    description         = string
+    repositories        = optional(list(string), [])
+    repository_prefixes = optional(list(string), [])
   }))
 
   validation {

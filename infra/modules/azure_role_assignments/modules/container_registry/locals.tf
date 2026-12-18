@@ -20,9 +20,6 @@ locals {
     writer = "Container Registry Repository Writer"
   }
 
-  # Grants the control-plane registry read used by `az acr login`; it is not repository scoped.
-  login_role_definition_name = "Container Registry Configuration Reader and Data Access Configuration Reader"
-
   norm_registries = [for registry in var.container_registry : merge(registry, {
     id   = provider::azurerm::normalise_resource_id(registry.id)
     role = lower(registry.role)
@@ -40,9 +37,5 @@ locals {
 
   repository_assignments = {
     for registry in local.norm_registries : "${lower(registry.id)}|${registry.role}" => registry
-  }
-
-  login_assignments = {
-    for registry in local.norm_registries : lower(registry.id) => registry... if registry.az_acr_login_enabled
   }
 }
