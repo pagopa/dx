@@ -1,11 +1,10 @@
-import { z } from "zod/v4";
+import {
+  type DockerRunOptions,
+  dockerRunOptionsSchema,
+} from "../../docker-run.ts";
 
-import { dockerRunOptionsSchema } from "../../docker-run.ts";
-
-export const dockerPushExecutorSchema = dockerRunOptionsSchema.extend({
-  metadataFile: z.string().min(1).optional(),
-});
+export const dockerPushExecutorSchema = dockerRunOptionsSchema;
 
 export type DockerPushExecutorInput = Partial<DockerPushExecutorSchema>;
 
-export type DockerPushExecutorSchema = z.infer<typeof dockerPushExecutorSchema>;
+export type DockerPushExecutorSchema = DockerRunOptions;

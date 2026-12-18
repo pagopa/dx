@@ -38,11 +38,6 @@
       "description": "OCI 'source'/'url' label value",
       "type": "string"
     },
-    "metadataFile": {
-      "description": "Absolute or workspace-relative path to write Buildx metadata for this push",
-      "type": "string",
-      "minLength": 1
-    },
     "platform": {
       "description": "Comma-separated `docker buildx --platform` value",
       "type": "string",

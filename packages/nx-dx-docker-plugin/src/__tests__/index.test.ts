@@ -208,6 +208,36 @@ describe("createDockerReleaseNodes", () => {
       ]);
     });
 
+    it.each([123, "", "myregistry"])(
+      "rejects %j as a project registryUrl",
+      (registryUrl) => {
+        mockProjectFiles({
+          "/workspace/apps/my-app/package.json": {
+            nx: { release: { docker: { registryUrl } } },
+          },
+        });
+
+        expect(() => imageNames("apps/my-app")).toThrow(
+          /Invalid release\.docker\.registryUrl for project 'apps\/my-app'/,
+        );
+      },
+    );
+
+    it.each(["localhost:5000", "registry.example.com/team"])(
+      "accepts %s as a project registryUrl",
+      (registryUrl) => {
+        mockProjectFiles({
+          "/workspace/apps/my-app/package.json": {
+            nx: {
+              release: { docker: { registryUrl, repositoryName: "my-app" } },
+            },
+          },
+        });
+
+        expect(imageNames("apps/my-app")[0]).toBe(`${registryUrl}/my-app`);
+      },
+    );
+
     it("reads the project registry from project.json release.docker", () => {
       mockProjectFiles({
         "/workspace/containers/runner/project.json": {
