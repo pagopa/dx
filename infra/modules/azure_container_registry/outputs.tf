@@ -17,3 +17,13 @@ output "login_server" {
   description = "The login server returned by Azure. Use it as the image hostname and the Container Apps registry server; do not derive it from the registry name."
   value       = azurerm_container_registry.this.login_server
 }
+
+output "sku" {
+  description = "The SKU of the container registry."
+  value       = azurerm_container_registry.this.sku
+}
+
+output "role_assignment_mode" {
+  description = "The role assignment mode of the container registry. AbacRepositoryPermissions requires the Container Registry Repository roles."
+  value       = azurerm_container_registry.this.role_assignment_mode
+}

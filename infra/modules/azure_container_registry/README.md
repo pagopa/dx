@@ -80,4 +80,6 @@ No modules.
 | <a name="output_login_server"></a> [login\_server](#output\_login\_server) | The login server returned by Azure. Use it as the image hostname and the Container Apps registry server; do not derive it from the registry name. |
 | <a name="output_name"></a> [name](#output\_name) | The name of the container registry. |
 | <a name="output_resource_group_name"></a> [resource\_group\_name](#output\_resource\_group\_name) | The name of the resource group containing the container registry. |
+| <a name="output_role_assignment_mode"></a> [role\_assignment\_mode](#output\_role\_assignment\_mode) | The role assignment mode of the container registry. AbacRepositoryPermissions requires the Container Registry Repository roles. |
+| <a name="output_sku"></a> [sku](#output\_sku) | The SKU of the container registry. |
 <!-- END_TF_DOCS -->

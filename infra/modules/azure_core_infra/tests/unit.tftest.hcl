@@ -57,6 +57,16 @@ run "core_infra_creates_product_container_registry" {
     condition     = output.container_registry.resource_group_name == "dx-u-itn-common-rg-01"
     error_message = "Core must create the registry in the common resource group."
   }
+
+  assert {
+    condition     = module.container_registry.sku == "Premium"
+    error_message = "Core must create a Premium registry."
+  }
+
+  assert {
+    condition     = module.container_registry.role_assignment_mode == "AbacRepositoryPermissions"
+    error_message = "Core must create the registry with ABAC repository permissions."
+  }
 }
 
 run "core_infra_new_log_analytics_workspace_sku" {
