@@ -29,7 +29,7 @@
     }
   },
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com/"
+    "@pagopa:registry": "https://npm.pkg.github.com/"
   },
   "dependencies": {
     "@nx/devkit": "23.2.1",

@@ -31,7 +31,7 @@
     }
   },
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com/"
+    "@pagopa:registry": "https://npm.pkg.github.com/"
   },
   "devDependencies": {
     "@tsconfig/node24": "catalog:",

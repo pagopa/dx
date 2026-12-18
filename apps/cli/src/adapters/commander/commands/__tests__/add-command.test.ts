@@ -39,6 +39,7 @@ vi.mock("../../../plop/index.js", () => ({
 }));
 vi.mock("../../../execa/terraform.js", () => ({ tf$: mocks.tf$ }));
 
+import { extractCliSpec } from "../../spec.js";
 import {
   getEnvironmentInitialAnswers,
   makeAddCommand,
@@ -60,9 +61,7 @@ const payload: EnvironmentPayload = {
   },
   github: { owner: "pagopa", repo: "dx" },
   tags: {
-    BusinessUnit: "Platform",
     CostCenter: "TS000 - TECNOLOGIA & SERVIZI",
-    ManagementTeam: "Engineering",
     Owner: "DX Platform",
   },
   workspace: {
@@ -95,9 +94,47 @@ const makeProgram = () => {
     .configureOutput(silentOutput);
 };
 
+it("registers flags for the agreed add environment inputs", () => {
+  const program = makeProgram();
+  const environmentCommand = extractCliSpec(program, "1.0.0").commands[0]
+    ?.commands[0];
+
+  const flags = environmentCommand?.options.map((option) => option.flags) ?? [];
+
+  expect(flags).toEqual(
+    expect.arrayContaining([
+      "-y, --yes",
+      "--name <name>",
+      "--account <subscription-id>",
+      "--location <subscription-id=region>",
+      "--prefix <prefix>",
+      "--domain <domain>",
+      "--cost-center <cost-center>",
+      "--owner <owner>",
+      "--gh-app-runner-id <id>",
+      "--gh-app-runner-client-id <client-id>",
+      "--gh-app-runner-installation-id <installation-id>",
+      "--gh-app-runner-private-key-path <private-key-path>",
+    ]),
+  );
+  expect(
+    flags.filter((flag) =>
+      /^--(?:runner-app-id|client-id|installation-id|private-key-path)(?: |$)/.test(
+        flag,
+      ),
+    ),
+  ).toEqual([]);
+  const help = program.commands[0]?.commands[0]?.helpInformation();
+  expect(help).toContain("--gh-app-runner-client-id");
+  expect(help).not.toMatch(
+    /^\s+--(?:runner-app-id|client-id|installation-id|private-key-path)\s/m,
+  );
+});
+
 describe("makeAddCommand", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("MISE_SHELL", "zsh");
     mocks.getPlopInstance.mockResolvedValue({});
     mocks.collectDeploymentEnvironmentPayload.mockResolvedValue({
       generator: {},
@@ -109,42 +146,6 @@ describe("makeAddCommand", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-  });
-
-  it("registers flags for the agreed add environment inputs", () => {
-    const requireGitHubAuth: GitHubAuthFactory = () =>
-      okAsync({
-        authorizationService: mock<AuthorizationService>(),
-        gitHubService: mock<GitHubService>(),
-      });
-    const environmentCommand = makeAddCommand(requireGitHubAuth, {
-      CI: false,
-    }).commands[0];
-
-    const flags =
-      environmentCommand?.options.flatMap((option) => [
-        option.flags,
-        option.long,
-      ]) ?? [];
-
-    expect(flags).toEqual(
-      expect.arrayContaining([
-        "-y, --yes",
-        "--name <name>",
-        "--account <subscription-id>",
-        "--location <subscription-id=region>",
-        "--prefix <prefix>",
-        "--domain <domain>",
-        "--business-unit <business-unit>",
-        "--cost-center <cost-center>",
-        "--management-team <management-team>",
-        "--owner <owner>",
-        "--runner-app-id <runner-app-id>",
-        "--client-id <client-id>",
-        "--installation-id <installation-id>",
-        "--private-key-path <private-key-path>",
-      ]),
-    );
   });
 
   it("passes provided flags to the deployment environment generator as prefilled answers", async () => {
@@ -169,12 +170,8 @@ describe("makeAddCommand", () => {
       "dx",
       "--domain",
       "payments",
-      "--business-unit",
-      "Platform",
       "--cost-center",
       "TS330 - PDND & INTEROPERABILITA'",
-      "--management-team",
-      "Engineering",
       "--owner",
       " DX Platform ",
     ]);
@@ -194,9 +191,7 @@ describe("makeAddCommand", () => {
           prefix: "dx",
         },
         tags: {
-          BusinessUnit: "Platform",
           CostCenter: "TS330 - PDND & INTEROPERABILITA'",
-          ManagementTeam: "Engineering",
           Owner: "DX Platform",
         },
         workspace: {
@@ -211,51 +206,69 @@ describe("makeAddCommand", () => {
     );
   });
 
-  it("passes provided initialization flags to the deployment environment generator as prefilled answers", async () => {
-    const program = makeProgram();
-    const tempDir = await mkdtemp(path.join(tmpdir(), "dx-cli-add-command-"));
-    const privateKeyPath = path.join(tempDir, "runner-app.pem");
+  it.each([
+    [
+      "prefixed",
+      "--gh-app-runner-id",
+      "--gh-app-runner-client-id",
+      "--gh-app-runner-installation-id",
+      "--gh-app-runner-private-key-path",
+    ],
+    [
+      "legacy",
+      "--runner-app-id",
+      "--client-id",
+      "--installation-id",
+      "--private-key-path",
+    ],
+  ])(
+    "passes %s Runner App flags to the deployment environment generator",
+    async (_, idFlag, clientIdFlag, installationIdFlag, privateKeyPathFlag) => {
+      const program = makeProgram();
+      const tempDir = await mkdtemp(path.join(tmpdir(), "dx-cli-add-command-"));
+      const privateKeyPath = path.join(tempDir, "runner-app.pem");
 
-    await writeFile(privateKeyPath, "private-key-from-file\n");
+      await writeFile(privateKeyPath, "private-key-from-file\n");
 
-    try {
-      await program.parseAsync([
-        "node",
-        "dx",
-        "add",
-        "environment",
-        "--yes",
-        "--runner-app-id",
-        "app-id",
-        "--client-id",
-        "app-client-id",
-        "--installation-id",
-        "installation-id",
-        "--private-key-path",
-        privateKeyPath,
-      ]);
+      try {
+        await program.parseAsync([
+          "node",
+          "dx",
+          "add",
+          "environment",
+          "--yes",
+          idFlag,
+          "app-id",
+          clientIdFlag,
+          "app-client-id",
+          installationIdFlag,
+          "installation-id",
+          privateKeyPathFlag,
+          privateKeyPath,
+        ]);
 
-      expect(mocks.collectDeploymentEnvironmentPayload).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.anything(),
-        undefined,
-        {
-          init: {
-            confirm: true,
-            runnerAppCredentials: {
-              clientId: "app-client-id",
-              id: "app-id",
-              installationId: "installation-id",
-              key: "private-key-from-file\n",
+        expect(mocks.collectDeploymentEnvironmentPayload).toHaveBeenCalledWith(
+          expect.anything(),
+          expect.anything(),
+          undefined,
+          {
+            init: {
+              confirm: true,
+              runnerAppCredentials: {
+                clientId: "app-client-id",
+                id: "app-id",
+                installationId: "installation-id",
+                key: "private-key-from-file\n",
+              },
             },
           },
-        },
-        false,
-      );
-    } finally {
-      await rm(tempDir, { force: true, recursive: true });
-    }
-  });
+          false,
+        );
+      } finally {
+        await rm(tempDir, { force: true, recursive: true });
+      }
+    },
+  );
 
   it("rejects an empty private key file", async () => {
     const tempDir = await mkdtemp(path.join(tmpdir(), "dx-cli-add-command-"));
@@ -311,6 +324,7 @@ describe("add environment tag options", () => {
 describe("makeAddCommand tenant-qualified environments", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubEnv("MISE_SHELL", "zsh");
     mocks.getPlopInstance.mockResolvedValue({});
     mocks.collectDeploymentEnvironmentPayload.mockResolvedValue({
       generator: {},

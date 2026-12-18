@@ -58,12 +58,11 @@ resource "azurerm_container_app_job" "import" {
 
   workload_profile_name = "Consumption"
 
-  # Reuse the Container App Environment managed identity for Key Vault access.
-  # The portal's IAM role assignment already grants this identity "Secrets Reader".
+  # Reuse the dedicated user-assigned identity for Key Vault access.
   identity {
     type = "UserAssigned"
     identity_ids = [
-      var.container_app_user_assigned_identity_id
+      azurerm_user_assigned_identity.this.id
     ]
   }
 
@@ -78,25 +77,25 @@ resource "azurerm_container_app_job" "import" {
   secret {
     name                = "database-url"
     key_vault_secret_id = azurerm_key_vault_secret.database_url.versionless_id
-    identity            = var.container_app_user_assigned_identity_id
+    identity            = azurerm_user_assigned_identity.this.id
   }
 
   secret {
     name                = "github-app-id"
     key_vault_secret_id = azurerm_key_vault_secret.github_app_id.versionless_id
-    identity            = var.container_app_user_assigned_identity_id
+    identity            = azurerm_user_assigned_identity.this.id
   }
 
   secret {
     name                = "github-app-installation-id"
     key_vault_secret_id = azurerm_key_vault_secret.github_app_installation_id.versionless_id
-    identity            = var.container_app_user_assigned_identity_id
+    identity            = azurerm_user_assigned_identity.this.id
   }
 
   secret {
     name                = "github-app-private-key"
     key_vault_secret_id = azurerm_key_vault_secret.github_app_private_key.versionless_id
-    identity            = var.container_app_user_assigned_identity_id
+    identity            = azurerm_user_assigned_identity.this.id
   }
 
   template {

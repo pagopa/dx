@@ -16,7 +16,6 @@ const commandFactoryMocks = vi.hoisted(() => ({
   makeAddCommand: vi.fn(() => new Command("add")),
   makeCodemodCommand: vi.fn(() => new Command("codemod")),
   makeDoctorCommand: vi.fn(() => new Command("doctor")),
-  makeInfoCommand: vi.fn(() => new Command("info")),
   makeInitCommand: vi.fn(() => new Command("init")),
 }));
 
@@ -28,9 +27,6 @@ vi.mock("../commands/codemod.js", () => ({
 }));
 vi.mock("../commands/doctor.js", () => ({
   makeDoctorCommand: commandFactoryMocks.makeDoctorCommand,
-}));
-vi.mock("../commands/info.js", () => ({
-  makeInfoCommand: commandFactoryMocks.makeInfoCommand,
 }));
 vi.mock("../commands/init.js", () => ({
   makeInitCommand: commandFactoryMocks.makeInitCommand,
@@ -57,10 +53,6 @@ describe("makeCli", () => {
     );
     expect(commandFactoryMocks.makeInitCommand).toHaveBeenCalledWith(
       dependencies.requireGitHubAuth,
-      env,
-    );
-    expect(commandFactoryMocks.makeInfoCommand).toHaveBeenCalledWith(
-      dependencies,
       env,
     );
     expect(commandFactoryMocks.makeAddCommand).toHaveBeenCalledWith(

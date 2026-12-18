@@ -87,7 +87,7 @@ env:
 jobs:
   build:
     name: Build Artifact
-    if: ${{ github.event_name != 'pull_request' || github.event.action != 'closed' }}
+    if: ${{ !startsWith(github.event_name, 'pull_request') || (github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository) }}
     # Fork PRs never run on private agents: their code is untrusted.
     runs-on: ${{ (startsWith(github.event_name, 'pull_request') && github.event.pull_request.head.repo.full_name != github.repository) && 'ubuntu-26.04' || (inputs.use_labels && inputs.use_private_agent && (inputs.override_labels != '' && inputs.override_labels || inputs.environment) || inputs.use_private_agent && 'self-hosted' || 'ubuntu-26.04') }}
     permissions:
@@ -140,7 +140,7 @@ jobs:
     needs: [build]
     # Allow preview cleanup on closed PRs even when the build job was skipped.
     # Note: !cancelled() blocks superseded runs.
-    if: ${{ always() && !cancelled() && !github.event.act && ((github.event_name == 'pull_request' && github.event.action == 'closed') || needs.build.result == 'success') }}
+    if: ${{ always() && !cancelled() && !github.event.act && (!startsWith(github.event_name, 'pull_request') || github.event.pull_request.head.repo.full_name == github.repository) && ((github.event_name == 'pull_request' && github.event.action == 'closed') || needs.build.result == 'success') }}
     environment: ${{ inputs.environment }}-${{ github.event_name == 'pull_request' && 'ci' || 'cd' }}
     permissions:
       id-token: write
@@ -173,26 +173,16 @@ jobs:
           ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
           ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
 
-      - name: Find API Key
-        id: find_api_key
-        run: |
-          api_key=$(az staticwebapp secrets list --name $STATIC_WEB_APP_NAME --resource-group $RESOURCE_GROUP_NAME | jq -r '.properties.apiKey')
-          echo "::add-mask::$api_key"
-          echo "api_key=$api_key" >> $GITHUB_OUTPUT
-        env:
-          STATIC_WEB_APP_NAME: ${{ inputs.static_web_app_name }}
-          RESOURCE_GROUP_NAME: ${{ inputs.resource_group_name }}
-
       - name: Deploy Static Website
         id: deploy
         if: github.event_name != 'pull_request' || github.event.action != 'closed'
-        uses: Azure/static-web-apps-deploy@4d27395796ac319302594769cfe812bd207490b1 # v1
+        uses: pagopa/dx/actions/static-web-app-deploy@main
         with:
-          azure_static_web_apps_api_token: ${{ steps.find_api_key.outputs.api_key }}
+          static_web_app_name: ${{ inputs.static_web_app_name }}
+          resource_group_name: ${{ inputs.resource_group_name }}
           repo_token: ${{ secrets.GITHUB_TOKEN }}
           action: "upload"
           app_location: "./${{ env.OUTPUT_DIR }}"
-          skip_app_build: true
 
       - name: Cleanup Stale Preview Environments
         if: inputs.cleanup_stale_previews && github.event_name != 'pull_request' && steps.deploy.outcome == 'success'
@@ -234,10 +224,10 @@ jobs:
 
       - name: Delete Preview Environment
         if: github.event_name == 'pull_request' && github.event.action == 'closed'
-        uses: Azure/static-web-apps-deploy@4d27395796ac319302594769cfe812bd207490b1 # v1
+        uses: pagopa/dx/actions/static-web-app-deploy@main
         with:
-          azure_static_web_apps_api_token: ${{ steps.find_api_key.outputs.api_key }}
+          static_web_app_name: ${{ inputs.static_web_app_name }}
+          resource_group_name: ${{ inputs.resource_group_name }}
           repo_token: ${{ secrets.GITHUB_TOKEN }}
-          app_location: "./${{ env.OUTPUT_DIR }}"
           action: "close"
-          skip_app_build: true
+          app_location: "./${{ env.OUTPUT_DIR }}"

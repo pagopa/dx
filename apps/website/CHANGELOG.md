@@ -1,3 +1,35 @@
+## 0.22.34 (2026-12-17)
+
+### 🩹 Fixes
+
+- Document how to migrate from legacy workflows, the npm/Yarn deprecation, the DX CLI codemods, and the Gen2/Nx workflows. ([#2647](https://github.com/pagopa/dx/pull/2647))
+
+### ❤️ Thank You
+
+- Danilo Spinelli @gunzip
+
+## 0.22.33 (2026-12-17)
+
+### 🩹 Fixes
+
+- Update the DX CLI requirements page with the new prerequisites ([#2635](https://github.com/pagopa/dx/pull/2635))
+- Update the Azure deployment guides for manual environment approvals and document migration away from legacy staging inputs. ([#2651](https://github.com/pagopa/dx/pull/2651))
+- Rework the DX CLI reference around init and add environment, with a FAQ for workspace concepts, permissions, and tenant-specific examples. ([#2655](https://github.com/pagopa/dx/pull/2655))
+
+### ❤️ Thank You
+
+- Luca Cavallaro
+
+## 0.22.32 (2026-12-15)
+
+### 🩹 Fixes
+
+- Update supported tooling versions ([#2649](https://github.com/pagopa/dx/pull/2649))
+
+### ❤️ Thank You
+
+- Andrea Grillo
+
 ## 0.22.31 (2026-12-04)
 
 ### 🩹 Fixes

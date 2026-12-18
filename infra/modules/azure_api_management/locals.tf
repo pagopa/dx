@@ -311,6 +311,7 @@ locals {
 
   custom_hostname_configuration = {
     for hostname_type, domains in {
+      proxy            = var.hostname_configuration.proxy.custom_hostnames
       management       = var.hostname_configuration.management
       portal           = var.hostname_configuration.portal
       developer_portal = var.hostname_configuration.developer_portal
@@ -321,13 +322,13 @@ locals {
   }
 
   hostname_configuration = merge(local.custom_hostname_configuration, {
-    proxy = [
+    proxy = concat([
       {
-        default_ssl_binding      = try(var.hostname_configuration.proxy.use_resource_name_as_default, false)
+        default_ssl_binding      = var.hostname_configuration.proxy.use_resource_name_as_default
         host_name                = "${local.apim.name}.azure-api.net"
         key_vault_certificate_id = null
       }
-    ]
+    ], local.custom_hostname_configuration.proxy)
   })
 
   zone_multiplier = local.use_case_features.zones != null ? length(local.use_case_features.zones) : 1
