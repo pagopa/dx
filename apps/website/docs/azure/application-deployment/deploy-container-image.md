@@ -24,8 +24,9 @@ jobs:
       environment: app-prod-cd
 ```
 
-The caller must pass the `ARM_*` secrets. `secrets: inherit` forwards them even
-when they exist only in the deployment environment.
+`deploy-v1.yaml` declares no secrets, so the caller must use `secrets: inherit`
+to forward the `ARM_*` secrets of the deployment environment. This differs from
+`release-v2.yaml`, where ACR callers pass the `ARM_*` secrets by name.
 
 `version` is the published image tag and defaults to `latest`. Prefer a release
 version so all staging targets select the same release. For GHCR, the workflow
