@@ -9,11 +9,11 @@ This module provisions one product-level [Azure Container Registry](https://lear
 - **ARM-audience authentication** enabled, so Container Apps managed identities can pull images.
 - **Exact `login_server` output** returned by Azure. Use it as the image hostname; do not derive it from the registry name.
 
-## One registry per product
+## Where to instantiate it
 
-Create one registry per product, not per application or environment. Instantiate this module in exactly one Terraform state that owns the product's shared resources, typically the production core or shared state. Do not add it to a configuration applied once per environment (for example, a `dev`/`uat`/`prod` core layout), or you get one registry per environment.
+[`azure_core_infra`](https://registry.terraform.io/modules/pagopa-dx/azure-core-infra/azurerm/latest) uses this module, so every core instance already has its own registry. Do not add another one next to core.
 
-The module is standalone: repositories that don't use `azure_core_infra`, such as `io-infra`, can use it directly. Pass the outputs (`id`, `login_server`) to application states through remote state, data sources, or variables.
+The module is standalone: repositories that don't use `azure_core_infra`, such as `io-infra`, can use it directly. Create one registry per product, not per application, in the Terraform state that owns the product's shared resources. Pass the outputs (`id`, `login_server`) to application states through remote state, data sources, or variables.
 
 The registry name follows DX ordering without hyphens, for example `dxpitncoreimagescr01`. Registry names are globally unique and limited to 5-50 alphanumeric characters.
 

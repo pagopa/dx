@@ -45,6 +45,20 @@ run "core_infra_preserves_private_dns_zone_outputs" {
   }
 }
 
+run "core_infra_creates_product_container_registry" {
+  command = plan
+
+  assert {
+    condition     = output.container_registry.name == "dxuitnmodulestestcr01"
+    error_message = "Core must create the product registry named from its environment values."
+  }
+
+  assert {
+    condition     = output.container_registry.resource_group_name == "dx-u-itn-common-rg-01"
+    error_message = "Core must create the registry in the common resource group."
+  }
+}
+
 run "core_infra_new_log_analytics_workspace_sku" {
   command = plan
 
