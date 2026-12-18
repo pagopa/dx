@@ -1,0 +1,17 @@
+{
+  "name": "acr-login",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Action to log Docker in to Azure Container Registries with the current Azure CLI identity.",
+  "keywords": [
+    "acr",
+    "action",
+    "azure",
+    "docker",
+    "login"
+  ],
+  "type": "module",
+  "scripts": {
+    "test": "bash test.sh"
+  }
+}
