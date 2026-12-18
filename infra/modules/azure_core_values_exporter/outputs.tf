@@ -158,3 +158,8 @@ output "private_dns_zones" {
   description = "List of private DNS zones linked to the virtual network."
   value       = try(local.values.private_dns_zones, [])
 }
+
+output "container_registry" {
+  description = "Details of the product Container Registry created by azure-core-infra: ID, name, resource group name, and login server. Null when the core state predates the registry."
+  value       = try(local.values.container_registry, null)
+}
