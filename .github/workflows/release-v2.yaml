@@ -8,11 +8,6 @@ on:
         required: true
         type: string
         default: "app-prod-cd"
-      acr_login:
-        description: "Log in to the Azure Container Registries used by the released Docker images, with the environment's App CD identity"
-        required: false
-        type: boolean
-        default: false
     secrets:
       app-client-id:
         description: "GitHub App Client ID for authentication"
@@ -74,10 +69,10 @@ jobs:
         env:
           GH_APP_CLIENT_ID: ${{ secrets.app-client-id }}
           GH_APP_KEY: ${{ secrets.app-private-key }}
+          # Used only when a selected Docker publisher targets Azure Container Registry.
+          ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+          ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+          ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
         with:
           app-slug: ${{ steps.generate-token.outputs.app-slug }}
           github-token: ${{ steps.generate-token.outputs.token }}
-          acr-login: ${{ inputs.acr_login }}
-          azure-client-id: ${{ secrets.ARM_CLIENT_ID }}
-          azure-tenant-id: ${{ secrets.ARM_TENANT_ID }}
-          azure-subscription-id: ${{ secrets.ARM_SUBSCRIPTION_ID }}
