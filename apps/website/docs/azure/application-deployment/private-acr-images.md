@@ -48,8 +48,10 @@ with its system-assigned identity.
 `azure_core_infra` creates a Premium registry in the common resource group of
 every core state and exposes it in the `container_registry` output, with `id`,
 `name`, `resource_group_name`, and `login_server`. If you use DX core
-infrastructure, upgrade it to a version that includes the registry and use that
-output; you don't need to create one.
+infrastructure, upgrade it to a version that includes the registry, then read
+it in your application's configuration through
+[`azure_core_values_exporter`](https://registry.terraform.io/modules/pagopa-dx/azure-core-values-exporter/azurerm/latest),
+as in the examples below. You don't need to create a registry.
 
 Repositories without DX core infrastructure, such as `io-infra`, create it with
 the
@@ -91,8 +93,8 @@ The registry has admin user and anonymous pull disabled, and uses **ABAC
 repository permissions**: access is granted per repository instead of on the
 whole registry. Legacy `AcrPull` and `AcrPush` roles have no effect on it.
 
-Pass the `id` and `login_server` values to the states that need them, through
-remote state, data sources, or variables. Always use `login_server` as the
+Without core, pass the `id` and `login_server` outputs to the states that need
+them through remote state, data sources, or variables. Always use `login_server` as the
 image host: some registries have a DNS hash in it, such as
 `iopitnimagescr01-abc123.azurecr.io`, which you cannot derive from the name.
 
@@ -117,18 +119,25 @@ each identity only that prefix with the `container_registry` input of
 | The Container App's system-assigned identity  | `reader` | pull `payments/`          |
 
 Add the publisher assignment where the bootstrap is managed. The examples in
-this guide read the registry from the outputs of step 1:
+this guide read the registry from DX core infrastructure:
 
 ```hcl
+module "azure_core_values" {
+  source  = "pagopa-dx/azure-core-values-exporter/azurerm"
+  version = "~> 3.0"
+
+  core_state = local.core_state
+}
+
 locals {
-  # The registry from step 1, known at plan time.
-  container_registry = {
-    id           = "<registry resource ID>"
-    login_server = "<registry login server>"
-  }
+  container_registry       = module.azure_core_values.container_registry
   registry_subscription_id = "<registry subscription ID>"
 }
 ```
+
+Without core, set `local.container_registry` to an object with the registry's
+`id` and `login_server` instead. The registry ID must be known at plan time,
+so don't take it from a resource created in the same apply.
 
 ```hcl
 module "app_cd_registry_roles" {
@@ -147,8 +156,7 @@ module "app_cd_registry_roles" {
 }
 ```
 
-The registry ID must be known at plan time, so read it from remote state or a
-variable rather than from a resource created in the same apply. Any job running
+Any job running
 in `<environment>-cd` can push to `payments/`, so keep that environment limited
 to trusted branches, such as `main`. The Container App's assignment is shown in
 [step 4](#4-create-the-container-app).
@@ -303,7 +311,7 @@ bootstrap revision without changing the app's registry authentication.
 - The setup has not been tested end to end on Azure yet.
 - The release and deploy workflows find the registry only in the subscription
   App CD signs in to. Environments in other subscriptions cannot publish to or
-  deploy from the product registry with these workflows, although their
+  deploy from that registry with these workflows, although their
   workloads can still pull from it with a `reader` assignment.
 - The registry login stays in the runner's Docker configuration until the end
   of the job, so any Nx code running during publishing can read it.
