@@ -1,0 +1,69 @@
+# DNS Delegation Check
+
+Collect Azure DNS delegation data and compare parent NS record sets with the
+name servers returned by their child zones.
+
+## Requirements
+
+- Azure CLI with `jq` on the runner.
+- For `collect-parent` and `collect-children`, an Azure CLI login that can read
+  DNS zones and NS record sets in the current subscription.
+
+The action only reads Azure DNS data. It does not require checking out the DX
+repository.
+
+## Usage
+
+Collection operations return compact JSON in the `data` output, scoped to the
+current Azure subscription:
+
+```yaml
+- name: Collect parent DNS delegations
+  id: parent
+  uses: pagopa/dx/actions/dns-delegation-check@main
+  with:
+    operation: collect-parent
+    zone: dx.pagopa.it
+
+- name: Collect UAT child zones
+  id: uat
+  uses: pagopa/dx/actions/dns-delegation-check@main
+  with:
+    operation: collect-children
+    zone: dx.pagopa.it
+    labels: uat,e2e
+```
+
+Run each collection operation under the Azure login for the subscription that
+contains those zones. `collect-children` reports missing child zones and fails
+on invalid labels or duplicate child zones.
+
+Combine the collected payloads with `compare` in a job that does not need Azure
+authentication:
+
+```yaml
+- name: Compare DNS delegations
+  uses: pagopa/dx/actions/dns-delegation-check@main
+  with:
+    operation: compare
+    parent-data: ${{ needs.parent.outputs.data }}
+    children-data: |
+      [
+        ${{ needs.dev.outputs.data }},
+        ${{ needs.uat.outputs.data }}
+      ]
+```
+
+`compare` fails when a delegated child is missing, a child zone has no parent
+delegation, name server sets differ, a parent delegation was not checked, or a
+child zone has no name servers. Matching normalizes case, ordering, and trailing
+dots.
+
+DX runs this check from the scheduled `Drift Detection` workflow for the parent
+`dx.pagopa.it` zone and its `dev`, `uat`, and `e2e` children.
+
+## Tests
+
+```bash
+pnpm nx test dns-delegation-check
+```

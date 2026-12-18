@@ -1,0 +1,11 @@
+{
+  "name": "dns-delegation-check",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Compare Azure DNS parent delegations with child zone name servers",
+  "type": "module",
+  "scripts": {
+    "test": "bash test.sh"
+  },
+  "devDependencies": {}
+}

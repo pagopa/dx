@@ -229,6 +229,75 @@ else
   assert_contains "collect-children validates labels" "$output" "Invalid child DNS label"
 fi
 
+# 9. Composite action adapter reads inputs and writes outputs.
+if output="$(OPERATION=invalid bash "$SCRIPT_DIR/action.sh" 2>&1)"; then
+  fail "invalid composite action operation should fail"
+else
+  assert_contains "invalid composite action operation is reported" "$output" "Unsupported DNS delegation operation"
+fi
+
+action_output="$TMP_DIR/action-output"
+: > "$action_output"
+if output="$(PATH="$TMP_DIR/bin:$PATH" \
+  FAKE_AZ_LOG="$TMP_DIR/az.log" \
+  FAKE_ZONES_FILE="$TMP_DIR/zones.json" \
+  FAKE_NS_FILE="$TMP_DIR/ns.json" \
+  GITHUB_OUTPUT="$action_output" \
+  OPERATION=collect-parent \
+  ZONE=dx.pagopa.it \
+  bash "$SCRIPT_DIR/action.sh" 2>&1)"; then
+  pass "composite action collects parent delegations"
+else
+  fail "composite action collects parent delegations" "$output"
+fi
+assert_contains "composite action prints parent payload" "$output" '"delegations"'
+action_parent="$(sed -n '/^data<<DNS_DELEGATION_DATA_EOF$/,/^DNS_DELEGATION_DATA_EOF$/p' "$action_output" | sed '1d;$d')"
+assert_jq "composite action writes parent data output" "$action_parent" \
+  '.zone == "dx.pagopa.it" and (.delegations | length) == 3 and .delegations.dev == ["ns1-05.azure-dns.com", "ns2-05.azure-dns.net"]'
+
+: > "$action_output"
+if output="$(PATH="$TMP_DIR/bin:$PATH" \
+  FAKE_AZ_LOG="$TMP_DIR/az.log" \
+  FAKE_ZONES_FILE="$TMP_DIR/zones.json" \
+  FAKE_NS_FILE="$TMP_DIR/ns.json" \
+  GITHUB_OUTPUT="$action_output" \
+  OPERATION=collect-children \
+  ZONE=dx.pagopa.it \
+  LABELS=dev,uat \
+  bash "$SCRIPT_DIR/action.sh" 2>&1)"; then
+  pass "composite action collects child zones"
+else
+  fail "composite action collects child zones" "$output"
+fi
+action_children="$(sed -n '/^data<<DNS_DELEGATION_DATA_EOF$/,/^DNS_DELEGATION_DATA_EOF$/p' "$action_output" | sed '1d;$d')"
+assert_jq "composite action writes child data output" "$action_children" \
+  '(.children | keys | sort) == ["dev", "uat"] and .children.uat.nameServers == ["ns1-01.azure-dns.com", "ns2-01.azure-dns.net"]'
+
+action_parent_filtered="$(printf '%s' "$action_parent" | jq -c 'del(.delegations.legacy)')"
+combined_children="$(jq -nc --argjson children "$action_children" '[$children]')"
+if output="$(OPERATION=compare \
+  PARENT_DATA="$action_parent_filtered" \
+  CHILDREN_DATA="$combined_children" \
+  bash "$SCRIPT_DIR/action.sh" 2>&1)"; then
+  assert_contains "composite action compares an array of child payloads" "$output" \
+    "OK: 2 DNS delegation(s) match their child zone name servers"
+else
+  fail "composite action compares an array of child payloads" "$output"
+fi
+
+combined_children_mismatch="$(jq -nc --argjson children "$action_children" \
+  '[$children | .children.uat.nameServers = ["ns1-99.azure-dns.com"]]')"
+if output="$(OPERATION=compare \
+  PARENT_DATA="$action_parent_filtered" \
+  CHILDREN_DATA="$combined_children_mismatch" \
+  bash "$SCRIPT_DIR/action.sh" 2>&1)"; then
+  fail "composite action reports mismatched child name servers" "comparison unexpectedly passed:
+$output"
+else
+  assert_contains "composite action reports mismatched child name servers" "$output" \
+    "ERROR uat.dx.pagopa.it: parent delegation does not match child zone name servers"
+fi
+
 if [[ "$failures" -gt 0 ]]; then
   printf '\n%s of %s checks failed\n' "$failures" "$checks" >&2
   exit 1

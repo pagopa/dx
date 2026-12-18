@@ -12,7 +12,8 @@ Collect live Azure DNS delegations from the current subscription and compare
 them with the name servers returned by the delegated child zones.
 
 collect-parent and collect-children require an authenticated Azure CLI; every
-subcommand requires jq.
+subcommand requires jq. Each --children-json accepts either one child payload or
+an array of child payloads.
 EOF
 }
 
@@ -253,7 +254,9 @@ compare_delegations() {
   for child_json in "${child_payloads[@]}"; do
     printf '%s' "$child_json" | jq -e . >/dev/null 2>&1 \
       || die "Invalid JSON passed to --children-json"
-    children_array="$(printf '%s' "$children_array" | jq -c --argjson child "$child_json" '. + [$child]')"
+    children_array="$(printf '%s' "$children_array" | jq -c --argjson child "$child_json" '
+      if ($child | type) == "array" then . + $child else . + [$child] end
+    ')"
   done
   printf '%s' "$parent_json" | jq -e . >/dev/null 2>&1 \
     || die "Invalid JSON passed to --parent-json"
