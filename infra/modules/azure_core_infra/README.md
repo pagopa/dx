@@ -13,6 +13,7 @@ This Terraform module provisions the core infrastructure required for the initia
 - **Private DNS Zones**: Configures private DNS zones for all resource types.
 - **Log Analytics Workspace**: Creates a Log Analytics Workspace for monitoring and diagnostics.
 - **GitHub Runner**: Provisions a GitHub Runner for CI/CD workflows.
+- **Container Registry**: Creates a Premium Azure Container Registry with ABAC repository permissions for private application images.
 - **Merged Custom Roles**: Creates subscription-scoped merged custom roles for DX CI/CD identities and Function App storage access, including opt-in state-safe Infra CI/CD roles.
 
 ## Custom Role Naming
@@ -30,6 +31,17 @@ Example role names:
 - `<subscription display name> DX Function Host Storage`
 
 The two additional Infra roles are intended for the bootstrap's opt-in per-container mode; the legacy subscription roles remain unchanged. The CI role omits `Reader and Data Access`, and the CD role omits subscription RBAC administration.
+
+## Container Registry
+
+Every core instance creates one Premium Azure Container Registry in the common resource group through the [`azure_container_registry`](https://registry.terraform.io/modules/pagopa-dx/azure-container-registry/azurerm/latest) module. With one core state per environment, you get one registry per environment. The Premium SKU has a fixed daily cost per registry, so check it against your budget before upgrading.
+
+The registry uses ABAC repository permissions, so legacy `AcrPull` and `AcrPush` are not honored. Use the `container_registry` output (`id`, `login_server`) and grant repository-scoped access with the `container_registry` input of [`azure_role_assignments`](https://registry.terraform.io/modules/pagopa-dx/azure-role-assignments/azurerm/latest):
+
+- `writer` (Container Registry Repository Writer) for the release identity that publishes images, such as App CD;
+- `reader` (Container Registry Repository Reader) for each Container App's system-assigned identity.
+
+Limit each identity to its own repository prefix, such as `my-app/`.
 
 ## Usage Example
 
@@ -53,6 +65,7 @@ For detailed usage examples, refer to the [examples folder](https://github.com/p
 | ---- | ------ | ------- |
 | <a name="module_application_insights"></a> [application\_insights](#module\_application\_insights) | ./modules/application_insights | n/a |
 | <a name="module_common_log_analytics"></a> [common\_log\_analytics](#module\_common\_log\_analytics) | ./modules/log_analytics | n/a |
+| <a name="module_container_registry"></a> [container\_registry](#module\_container\_registry) | pagopa-dx/azure-container-registry/azurerm | ~> 0.1 |
 | <a name="module_custom_roles"></a> [custom\_roles](#module\_custom\_roles) | ./modules/custom_roles | n/a |
 | <a name="module_dns"></a> [dns](#module\_dns) | ./modules/dns | n/a |
 | <a name="module_github_runner"></a> [github\_runner](#module\_github\_runner) | ./modules/github_runner | n/a |
@@ -101,6 +114,7 @@ For detailed usage examples, refer to the [examples folder](https://github.com/p
 | <a name="output_common_test_snet"></a> [common\_test\_snet](#output\_common\_test\_snet) | Details of the test subnet, including its name and ID. |
 | <a name="output_common_vnet"></a> [common\_vnet](#output\_common\_vnet) | Details of the common virtual network, including its name and ID. |
 | <a name="output_common_vpn_snet"></a> [common\_vpn\_snet](#output\_common\_vpn\_snet) | Details of the VPN subnet, including its name and ID. |
+| <a name="output_container_registry"></a> [container\_registry](#output\_container\_registry) | Details of the product Premium Container Registry, including its ID, name, resource group name, and the login server returned by Azure. |
 | <a name="output_dns_forwarder"></a> [dns\_forwarder](#output\_dns\_forwarder) | DNS forwarder configuration and endpoints |
 | <a name="output_github_runner"></a> [github\_runner](#output\_github\_runner) | Details of the GitHub runner, including environment ID, resource group name, and subnet ID. |
 | <a name="output_network_resource_group_id"></a> [network\_resource\_group\_id](#output\_network\_resource\_group\_id) | The ID of the network resource group. |

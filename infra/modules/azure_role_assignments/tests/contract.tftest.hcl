@@ -29,3 +29,54 @@ run "role_assignments_rejects_invalid_managed_redis_role" {
   }
   expect_failures = [var.managed_redis]
 }
+
+run "role_assignments_rejects_invalid_container_registry_id" {
+  command = plan
+  variables {
+    container_registry = [{ id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.Storage/storageAccounts/sttest", role = "reader", description = "Wrong type", repository_prefixes = ["app/"] }]
+  }
+  expect_failures = [var.container_registry]
+}
+
+run "role_assignments_rejects_legacy_container_registry_role" {
+  command = plan
+  variables {
+    container_registry = [{ id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ContainerRegistry/registries/acrtest", role = "owner", description = "Unsupported role", repository_prefixes = ["app/"] }]
+  }
+  expect_failures = [var.container_registry]
+}
+
+run "role_assignments_rejects_registry_wide_container_registry_access" {
+  command = plan
+  variables {
+    container_registry = [{ id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ContainerRegistry/registries/acrtest", role = "writer", description = "No repository scope" }]
+  }
+  expect_failures = [var.container_registry]
+}
+
+run "role_assignments_rejects_container_registry_prefix_without_slash" {
+  command = plan
+  variables {
+    container_registry = [{ id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ContainerRegistry/registries/acrtest", role = "reader", description = "Ambiguous prefix", repository_prefixes = ["app"] }]
+  }
+  expect_failures = [var.container_registry]
+}
+
+run "role_assignments_rejects_container_registry_condition_injection" {
+  command = plan
+  variables {
+    container_registry = [{ id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ContainerRegistry/registries/acrtest", role = "reader", description = "Quoted name", repositories = ["app' OR 'x"] }]
+  }
+  expect_failures = [var.container_registry]
+}
+
+run "role_assignments_rejects_duplicate_container_registry_roles" {
+  command = plan
+  variables {
+    container_registry = [
+      { id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ContainerRegistry/registries/acrtest", role = "reader", description = "First", repository_prefixes = ["a/"] },
+      { id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ContainerRegistry/registries/acrtest", role = "reader", description = "Second", repository_prefixes = ["b/"] },
+    ]
+  }
+  expect_failures = [var.container_registry]
+}
