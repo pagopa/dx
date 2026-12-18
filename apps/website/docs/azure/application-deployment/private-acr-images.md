@@ -8,7 +8,7 @@ sidebar_label: Private Images on Azure Container Registry
 This guide walks through running an Azure Container App from a private image in
 Azure Container Registry (ACR), end to end:
 
-1. create one registry for the product
+1. get the registry from DX core infrastructure, or create it
 2. let the release workflow push and the Container App pull, each limited to
    the app's repositories
 3. configure the Nx project to publish to the registry
@@ -43,21 +43,18 @@ with its system-assigned identity.
   identity.
 - A Container App Environment for the application.
 
-## 1. Create the product registry
+## 1. Get the registry
 
-Create **one registry per product**, shared by all its applications and
-environments. Add the
+`azure_core_infra` creates a Premium registry in the common resource group of
+every core state and exposes it in the `container_registry` output, with `id`,
+`name`, `resource_group_name`, and `login_server`. If you use DX core
+infrastructure, upgrade it to a version that includes the registry and use that
+output; you don't need to create one.
+
+Repositories without DX core infrastructure, such as `io-infra`, create it with
+the
 [`azure_container_registry`](https://registry.terraform.io/modules/pagopa-dx/azure-container-registry/azurerm/latest)
-module to exactly one Terraform state that owns the product's shared
-resources, such as the production core state. Do not add it to a configuration
-applied once per environment, or you get one registry per environment. The
-module does not depend on `azure_core_infra`, so infrastructure repositories
-such as `io-infra` can use it directly.
-
-Create the registry in the subscription where App CD signs in to publish and
-deploy, usually production. The release and deploy workflows look up the
-registry in that subscription, as explained in
-[step 5](#5-publish-and-deploy-a-versioned-image).
+module, the same one core uses:
 
 ```hcl
 module "container_registry" {
@@ -84,11 +81,17 @@ output "container_registry" {
 }
 ```
 
-The registry is Premium, with admin user and anonymous pull disabled, and uses
-**ABAC repository permissions**: access is granted per repository instead of on
-the whole registry. Legacy `AcrPull` and `AcrPush` roles have no effect on it.
+Each core state, or each instance of the module, is one registry. Premium has a
+fixed monthly cost, so with one core state per environment you pay for one
+registry per environment. Applications publish to and deploy from the registry
+in the subscription where App CD signs in, as explained in
+[step 5](#5-publish-and-deploy-a-versioned-image).
 
-Pass the `id` and `login_server` outputs to the states that need them, through
+The registry has admin user and anonymous pull disabled, and uses **ABAC
+repository permissions**: access is granted per repository instead of on the
+whole registry. Legacy `AcrPull` and `AcrPush` roles have no effect on it.
+
+Pass the `id` and `login_server` values to the states that need them, through
 remote state, data sources, or variables. Always use `login_server` as the
 image host: some registries have a DNS hash in it, such as
 `iopitnimagescr01-abc123.azurecr.io`, which you cannot derive from the name.
@@ -118,7 +121,7 @@ this guide read the registry from the outputs of step 1:
 
 ```hcl
 locals {
-  # Outputs of the state that owns the registry, known at plan time.
+  # The registry from step 1, known at plan time.
   container_registry = {
     id           = "<registry resource ID>"
     login_server = "<registry login server>"
@@ -246,8 +249,9 @@ module "payments_api_registry_roles" {
 
 ## 5. Publish and deploy a versioned image
 
-Enable ACR login in the caller of [`release-v2.yaml`](../../pipelines/nx-release.md)
-and pass the App CD secrets:
+Call [`release-v2.yaml`](../../pipelines/nx-release.md) from the App CD
+environment and pass its `ARM_*` secrets by name, together with the GitHub App
+secrets the workflow already needs:
 
 ```yaml
 jobs:
@@ -260,14 +264,17 @@ jobs:
       pull-requests: write
     with:
       environment: app-prod-cd
-      acr_login: true
-    secrets: inherit
+    secrets:
+      app-client-id: ${{ secrets.GH_APP_CLIENT_ID }}
+      app-private-key: ${{ secrets.GH_APP_KEY }}
+      ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
 ```
 
-`secrets: inherit` forwards `ARM_CLIENT_ID`, `ARM_TENANT_ID`, and
-`ARM_SUBSCRIPTION_ID` even when they exist only in the `app-prod-cd`
-environment. The secrets are required only when a project being released
-publishes to ACR.
+There is no input to enable ACR: the workflow logs in automatically when a
+project being released publishes to an `*.azurecr.io` registry. Releases that
+publish only to GHCR don't use the `ARM_*` secrets.
 
 When it publishes, the workflow signs in with App CD and runs `az acr login`
 once for each distinct ACR used by the projects being released, then signs out
