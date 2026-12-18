@@ -333,9 +333,9 @@ the image name. Read it with `nx show project my-app --json` at
 `targets["docker:push"].options.imageName`.
 
 The plugin is registry-agnostic and does not log in. Authenticate Docker to
-each registry before pushing. For ACR, sign in to Azure with a federated
-identity that has `AcrPush`, then log Docker in to the login server; avoid
-registry admin credentials and personal access tokens.
+each registry before pushing. For ACR, the release workflow logs Docker in with
+the App CD identity, which needs the repository-scoped Container Registry
+Repository Writer role.
 
 ## Package Development
 
