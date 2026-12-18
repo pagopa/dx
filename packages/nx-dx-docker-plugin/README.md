@@ -310,76 +310,39 @@ value in a later job, without relying on a temporary file.
 
 ## Per-Project Registry
 
-Images go to `release.docker.registryUrl` from `nx.json`, or `ghcr.io` when
-unset. A project can push to a different registry, such as a private Azure
-Container Registry (ACR), by declaring its exact login server:
+Images go to the project's `release.docker.registryUrl`, the same setting Nx
+Release reads. When a project does not set it, they go to the workspace
+`release.docker.registryUrl` in `nx.json`, or `ghcr.io` when that is unset too.
+Apps in the same repository can therefore publish to different registries, for
+example a public image on GHCR and a private one on an Azure Container Registry
+(ACR):
 
 ```json
 {
-  "name": "my-app",
+  "name": "private-app",
   "nx": {
-    "docker": { "registry": "myregistry-abc123.azurecr.io" },
-    "release": { "docker": { "repositoryName": "my-app" } }
+    "release": {
+      "docker": {
+        "registryUrl": "myregistry-abc123.azurecr.io",
+        "repositoryName": "private-app"
+      }
+    }
   }
 }
 ```
 
-Docker-only projects set `metadata.docker.registry` in `project.json`. The
-value is a lowercase host (optionally with a port), without scheme or path.
-Copy it from the registry's `loginServer` property: ACR hostnames can include
-a DNS hash that cannot be derived from the registry name.
+Docker-only projects set `release.docker.registryUrl` in `project.json`.
+Several apps can share one registry, each with its own `repositoryName`. For
+ACR, use the registry's exact `loginServer`: hostnames can include a DNS hash
+that cannot be derived from the registry name.
 
-`docker:push` and `nx-release-publish` then use
-`<registry>/<repositoryName>` as the image name. Read it with
-`nx show project my-app --json` at `targets["docker:push"].options.imageName`.
+`docker:push` and `nx-release-publish` use `<registryUrl>/<repositoryName>` as
+the image name. Read it with `nx show project my-app --json` at
+`targets["docker:push"].options.imageName`.
 
-Apps in the same repository can use different registries, for example a public
-image on GHCR and a private one on ACR. Several apps can also share one ACR,
-each with its own `repositoryName`. The workflow provides a single Entra token
-in `ACR_ACCESS_TOKEN`; for each push, the plugin exchanges it for a token
-scoped to that project's ACR and logs in to that registry only.
-
-### Azure Container Registry Login
-
-For registries ending in `.azurecr.io`, `docker:push` and `nx-release-publish`
-log in on their own, using a temporary token passed by the workflow:
-
-1. read `ACR_ACCESS_TOKEN`, an Entra token for the
-   `https://containerregistry.azure.net` audience, and the optional
-   `ARM_TENANT_ID`;
-2. exchange the token at `https://<registry>/oauth2/exchange` for an ACR
-   refresh token;
-3. pass the refresh token to `docker login` on stdin;
-4. push with Buildx, then run `docker logout`, even when the push fails.
-
-The plugin never runs `az` and does not need an Azure CLI session. Sign in to
-Azure in the workflow with a federated identity that has `AcrPush` on the
-registry, export the token, then sign out before running Nx:
-
-```yaml
-- uses: pagopa/dx/actions/csp-login@main
-- name: Push image
-  run: |
-    ACR_ACCESS_TOKEN="$(az account get-access-token \
-      --resource https://containerregistry.azure.net \
-      --query accessToken --output tsv)"
-    echo "::add-mask::$ACR_ACCESS_TOKEN"
-    export ACR_ACCESS_TOKEN
-    az logout
-    pnpm nx run my-app:docker:push
-```
-
-Keep the token in the step's shell instead of `$GITHUB_ENV`, so later steps
-cannot read it.
-
-A missing token fails the push with a clear error before Buildx runs. Without
-`ARM_TENANT_ID`, the exchange omits the tenant. Registries other than ACR are
-not affected. Locally, export `ACR_ACCESS_TOKEN` yourself to push to ACR.
-
-The token never appears in command arguments or plugin logs, and it is removed
-from the Buildx environment. It remains readable by all Nx code and plugins
-running in the same step, and is valid for about an hour on every ACR where
-the identity has `AcrPush`. Keep that step limited to the Nx push. Avoid
+The plugin is registry-agnostic and does not log in. Authenticate Docker to
+each registry before pushing. For ACR, sign in to Azure with a federated
+identity that has `AcrPush`, then log Docker in to the login server; avoid
 registry admin credentials and personal access tokens.
 
 ## Package Development
