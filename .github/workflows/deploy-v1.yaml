@@ -187,7 +187,7 @@ jobs:
       - name: Cloud Login
         uses: pagopa/dx/actions/csp-login@main
 
-      # az acr manifest is in preview; AcrPull is enough and no ARM read is needed.
+      # az acr manifest is in preview; it reads the registry through ARM, then repository metadata.
       - name: Resolve ACR image digest
         id: acr
         if: ${{ needs.verify-image.outputs.is_acr == 'true' }}

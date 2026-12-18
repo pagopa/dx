@@ -33,12 +33,15 @@ verifies the tag on a GitHub-hosted runner using its GitHub token. For Azure
 Container Registry (ACR), each stage verifies the tag on its self-hosted
 `<env>` runner after App CD signs in to Azure, then stages the image by digest.
 It resolves the digest with `az acr manifest show-metadata`, which is a preview
-Azure CLI command. It needs pull access but not read access to the registry
-resource.
+Azure CLI command. It reads the registry resource through Azure Resource
+Manager, so the registry must be in the subscription App CD signs in to.
 Both the runner and the workload must be able to reach the registry.
 
-App CD needs pull access to verify the image. The workload identity needs its
-own **AcrPull** role on the registry. For `azure_container_app`, configure
+For registries in "RBAC Registry + ABAC Repository Permissions" mode, App CD
+needs **Container Registry Repository Writer** (or Reader) to verify the image,
+and the workload identity needs its own
+**Container Registry Repository Reader** role; ACR ignores `AcrPull` in that
+mode. For `azure_container_app`, configure
 `acr_registry` and `user_assigned_identity_id`, and provision an initial
 pullable image. The workflow stages from an existing revision and requires
 multiple revision mode. For Linux App Service or Function Apps, configure ACR
