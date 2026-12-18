@@ -12,7 +12,8 @@ specifications.**
 - **High Performance** - Parallel rendering with deterministic ordering
 - **Type-Safe** - Full TypeScript with Zod runtime validation
 
-OpEx Dashboard is distributed as an **npm package** with two components:
+OpEx Dashboard is distributed as an **npm package**, published to both npmjs
+and GitHub Packages, with two components:
 
 - **CLI tool** (`opex-dashboard`) - Command-line interface for end users
 - **TypeScript library** - Programmatic API for integration

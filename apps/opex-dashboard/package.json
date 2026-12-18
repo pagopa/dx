@@ -26,8 +26,7 @@
   "type": "module",
   "main": "dist/index.js",
   "publishConfig": {
-    "access": "public",
-    "registry": "https://registry.npmjs.org/"
+    "access": "public"
   },
   "scripts": {
     "build": "tsup && tsx scripts/generate-json-schema.ts",
@@ -53,5 +52,35 @@
   },
   "engines": {
     "node": ">=22.0.0"
+  },
+  "nx": {
+    "targets": {
+      "nx-release-publish": {
+        "executor": "nx:run-commands",
+        "cache": false,
+        "options": {
+          "commands": [
+            "npx nx run @pagopa/opex-dashboard:publish-npmjs",
+            "npx nx run @pagopa/opex-dashboard:publish-github-packages"
+          ],
+          "forwardAllArgs": false,
+          "parallel": false
+        }
+      },
+      "publish-npmjs": {
+        "executor": "@nx/js:release-publish",
+        "cache": false,
+        "options": {
+          "registry": "https://registry.npmjs.org/"
+        }
+      },
+      "publish-github-packages": {
+        "executor": "@nx/js:release-publish",
+        "cache": false,
+        "options": {
+          "registry": "https://npm.pkg.github.com/"
+        }
+      }
+    }
   }
 }

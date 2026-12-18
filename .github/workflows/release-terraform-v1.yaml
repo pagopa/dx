@@ -54,33 +54,35 @@ jobs:
         run: |
           set -euo pipefail
 
-          # GitHub environments named `infra-<env>-cd` gate the Terraform
-          # apply for that environment. The paired `infra-<env>-ci`
-          # environment (no required reviewers) runs the preceding plan.
-          candidate_environments="$(
+          repository_environments="$(
             gh api \
               --paginate \
               --slurp \
               "/repos/$GITHUB_REPOSITORY/environments?per_page=100" |
-              jq --compact-output '
-              [
-                .[].environments[]
-                | select(.name | test("^infra-.+-cd$"))
-                | (.name | capture("^infra-(?<env>.+)-cd$").env) as $env
-                | {
-                    "env-name": $env,
-                    "plan-github-environment": "infra-\($env)-ci",
-                    "apply-github-environment": .name
-                  }
-              ]
-            '
+              jq --compact-output '[.[].environments[].name]'
+          )"
+
+          # GitHub environments named `infra-<env>-cd` or `opex-<env>-cd`
+          # gate the Terraform apply for that environment. Their paired
+          # `-ci` environment (no required reviewers) runs the plan.
+          candidate_environments="$(
+            jq --compact-output '
+            [
+              .[]
+              | select(test("^(infra|opex)-.+-cd$"))
+              | capture("^(infra|opex)-(?<env>.+)-cd$")
+              | .env
+            ]
+            | unique
+            | map({ "env-name": . })
+            ' <<< "$repository_environments"
           )"
 
           project_targets='[]'
           while IFS= read -r environment; do
             env_name="$(jq --raw-output '."env-name"' <<< "$environment")"
-            plan_env="$(jq --raw-output '."plan-github-environment"' <<< "$environment")"
-            apply_env="$(jq --raw-output '."apply-github-environment"' <<< "$environment")"
+            plan_env="infra-$env_name-ci"
+            apply_env="infra-$env_name-cd"
 
             # Manual runs plan every Terraform project for the environment;
             # other events only plan what Nx reports as affected.
@@ -114,11 +116,21 @@ jobs:
                   project_plan_env="bootstrapper-$env_name-ci"
                   project_apply_env="bootstrapper-$env_name-cd"
                   ;;
+                infra/opex/*)
+                  project_plan_env="opex-$env_name-ci"
+                  project_apply_env="opex-$env_name-cd"
+                  ;;
                 infra/repository)
                   project_plan_env="bootstrapper-$env_name-ci"
                   project_apply_env="bootstrapper-$env_name-cd"
                   ;;
               esac
+              # Only schedule projects whose matching apply environment exists,
+              # so a missing environment cannot be created without its approval gate.
+              if ! jq --exit-status --arg environment "$project_apply_env" \
+                'index($environment) != null' <<< "$repository_environments" > /dev/null; then
+                continue
+              fi
               project_targets="$(
                 jq --compact-output \
                   --arg env_name "$env_name" \

@@ -173,33 +173,37 @@ dependency lockfile before adopting this flow.
 
 `release-terraform-v1.yaml` contains the release logic and follows the same
 environment discovery approach used by `validate-v2.yaml`: it reads the
-repository GitHub environments named `infra-<env>-cd` (and the paired
-`infra-<env>-ci` used for planning), and checks which Terraform Nx projects are
-affected for each environment.
+repository GitHub environments named `infra-<env>-cd` or `opex-<env>-cd` (and
+the paired `-ci` environment used for planning), and checks which Terraform Nx
+projects are affected for each environment.
 
-Projects under `infra/bootstrapper/` and the `infra/repository` project are the
-exception. They use the paired `bootstrapper-<env>-ci` environment for planning
-and `bootstrapper-<env>-cd` for apply, because those environments hold the
-GitHub App secrets (`GH_APP_*`) needed by the GitHub provider. Their approval
-rules are those of the `bootstrapper-<env>-cd` environment, not
-`infra-<env>-cd`. All other projects keep using `infra-<env>-ci` and
-`infra-<env>-cd`.
+Projects under `infra/bootstrapper/` and the `infra/repository` project use the
+paired `bootstrapper-<env>-ci` environment for planning and
+`bootstrapper-<env>-cd` for apply, because those environments hold the GitHub
+App secrets (`GH_APP_*`) needed by the GitHub provider. Their approval rules are
+those of the `bootstrapper-<env>-cd` environment, not `infra-<env>-cd`.
+
+Projects under `infra/opex/` use `opex-<env>-ci` for planning and
+`opex-<env>-cd` for apply. The OpEx dashboard flow is described in
+[Deploy OpEx Dashboards](../pipelines/opex-dashboard.md).
+
+All other projects keep using `infra-<env>-ci` and `infra-<env>-cd`.
 
 Like the current `infra_apply` workflow, releases follow a **Plan → Approve →
 Apply** flow, so the plan a reviewer approves is what gets applied:
 
 1. **Plan** (`release-plan`): runs on the matching self-hosted runner label,
    under the `infra-<env>-ci` GitHub environment (or `bootstrapper-<env>-ci` for
-   the bootstrapper and repository projects; no required reviewers). Runs the
-   Terraform Nx `plan` target for each affected project and uploads the
-   resulting plan bundle to the same storage backend used for the Terraform
-   state.
+   the bootstrapper and repository projects, or `opex-<env>-ci` for OpEx
+   dashboard projects; no required reviewers). Runs the Terraform Nx `plan`
+   target for each affected project and uploads the resulting plan bundle to
+   the same storage backend used for the Terraform state.
 2. **Apply** (`release-apply`): runs under the `infra-<env>-cd` GitHub
    environment (or `bootstrapper-<env>-cd` for the bootstrapper and repository
-   projects), so any required reviewers configured on it must approve the run
-   before it proceeds. Downloads the plan bundle uploaded by `release-plan` and
-   runs the Terraform Nx `apply` target against that exact plan file, instead of
-   recomputing a new plan.
+   projects, or `opex-<env>-cd` for OpEx dashboard projects), so any required
+   reviewers configured on it must approve the run before it proceeds. Downloads
+   the plan bundle uploaded by `release-plan` and runs the Terraform Nx `apply`
+   target against that exact plan file, instead of recomputing a new plan.
 
 If no matching Nx project is found, both jobs are skipped.
 
