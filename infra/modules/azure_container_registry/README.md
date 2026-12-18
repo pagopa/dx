@@ -28,7 +28,7 @@ The registry and its consumers usually live in different states, so this module 
 
 Each assignment is restricted to repositories by an ABAC condition. Use one repository prefix per application, such as `my-app/`, and grant each identity only its own prefix.
 
-Registry-wide roles are not granted. `az acr login --name <registry>` may need a registry-level Azure Resource Manager read that has no ABAC support, so publish by logging in to the `login_server` output with a Microsoft Entra token instead.
+The module grants no registry-wide role. `az acr login --name <login_server>` needs Azure Resource Manager read on the registry, such as subscription Reader when the identity is in the same subscription. ABAC mode affects only data-plane roles. Otherwise, log in to `login_server` with a Microsoft Entra token exchange.
 
 ### Validation status
 
@@ -36,7 +36,7 @@ Only mocked Terraform tests cover this module. Before production use, validate i
 
 - the Writer condition, which follows Microsoft's Reader pattern extended to all four Writer data actions, allows pushes to the granted prefix and denies others;
 - a Container App pulls an image with its system-assigned identity and a Reader assignment.
-- the release identity can log in to `login_server` and push with only the Writer assignment.
+- the release identity can log in to `login_server` and push with the Writer assignment plus ARM read on the registry.
 
 ## Usage Example
 

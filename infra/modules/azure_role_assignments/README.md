@@ -118,11 +118,11 @@ module "app_registry_roles" {
 }
 ```
 
-The module never assigns registry-wide roles. `az acr login --name <registry>`
-may also read the registry through Azure Resource Manager, which needs a
-registry-level role without ABAC support. Instead, log in to the registry's
-`login_server` with a Microsoft Entra token and verify that flow in a real
-subscription.
+The module grants no registry-wide role. `az acr login --name <login_server>`
+needs Azure Resource Manager read on the registry, such as subscription Reader
+in the same subscription; ABAC mode affects only data-plane roles. Otherwise,
+log in to `login_server` with a Microsoft Entra token exchange. Neither login
+path has been verified live.
 
 The Writer condition follows Microsoft's published Reader pattern extended to
 all four Writer data actions. Microsoft documents only Reader examples, so
