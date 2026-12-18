@@ -3,7 +3,6 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod/v4";
 
-import { readAcrCredentials } from "../../acr-login.ts";
 import { computeReleaseTags } from "../../docker-image.ts";
 import { runDockerCommand } from "../../docker-run.ts";
 import { releasePublishSchema } from "./schema.ts";
@@ -117,7 +116,6 @@ export const releasePublishExecutor = async (
     context.root,
     process.env.NPM_CONFIG_USERCONFIG,
     release.version,
-    readAcrCredentials(process.env),
   );
 };
 

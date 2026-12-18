@@ -3,7 +3,6 @@
 // docker-run.ts, shared with the `docker:build` executor.
 import type { ExecutorContext, PromiseExecutor } from "@nx/devkit";
 
-import { readAcrCredentials } from "../../acr-login.ts";
 import { runDockerCommand } from "../../docker-run.ts";
 import {
   type DockerPushExecutorInput,
@@ -28,8 +27,6 @@ const runExecutor: PromiseExecutor<DockerPushExecutorInput> = async (
     parseResult.data,
     context.root,
     process.env.NPM_CONFIG_USERCONFIG,
-    undefined,
-    readAcrCredentials(process.env),
   );
 };
 

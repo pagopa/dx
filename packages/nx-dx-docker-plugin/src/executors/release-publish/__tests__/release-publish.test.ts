@@ -60,8 +60,6 @@ describe("release-publish executor", () => {
 
   it("builds and pushes tags derived from the released package version", async () => {
     vi.stubEnv("NPM_CONFIG_USERCONFIG", "/runner/temp/dx-npmrc");
-    vi.stubEnv("ACR_ACCESS_TOKEN", "entra-token");
-    vi.stubEnv("ARM_TENANT_ID", "tenant-id");
     await expect(
       releasePublishExecutor(createOptions(), createContext()),
     ).resolves.toEqual({ success: true });
@@ -80,7 +78,6 @@ describe("release-publish executor", () => {
       "/workspace",
       "/runner/temp/dx-npmrc",
       "1.2.3",
-      { accessToken: "entra-token", tenant: "tenant-id" },
     );
   });
 
@@ -122,7 +119,6 @@ describe("release-publish executor", () => {
       "/workspace",
       "/runner/temp/dx-npmrc",
       "0.0.2",
-      expect.anything(),
     );
   });
 

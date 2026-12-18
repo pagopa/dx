@@ -16,10 +16,7 @@ import {
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-import {
-  getBuildLayoutOverrides,
-  getRegistryOverride,
-} from "./docker-build-layout.ts";
+import { getBuildLayoutOverrides } from "./docker-build-layout.ts";
 import {
   getImageName,
   getProjectDisplayName,
@@ -36,11 +33,19 @@ import {
 
 const dockerfileGlob = "**/Dockerfile";
 
+interface DockerReleaseConfiguration {
+  readonly registryUrl?: string;
+  readonly repositoryName?: string;
+}
+
 interface ProjectJson {
   readonly metadata?: {
     readonly docker?: {
       readonly repositoryName?: string;
     };
+  };
+  readonly release?: {
+    readonly docker?: DockerReleaseConfiguration;
   };
 }
 
@@ -53,15 +58,11 @@ interface ProjectPackageJson {
       readonly repositoryName?: string;
     };
     readonly release?: {
-      readonly docker?: {
-        readonly repositoryName?: string;
-      };
+      readonly docker?: DockerReleaseConfiguration;
     };
   };
   readonly release?: {
-    readonly docker?: {
-      readonly repositoryName?: string;
-    };
+    readonly docker?: DockerReleaseConfiguration;
   };
 }
 
@@ -125,6 +126,28 @@ const getBuildImageRepositoryNameOverride = (
   );
 };
 
+/**
+ * Project-level `release.docker.registryUrl`, the same setting Nx Release
+ * reads: `release.docker` in project.json, or `nx.release.docker` (also the
+ * top-level `release.docker`) in package.json. Project configuration wins
+ * over the workspace `nx.json` default, as in Nx Release, so apps in one
+ * repository can publish to different registries.
+ */
+const getRegistryUrlOverride = (
+  workspaceRoot: string,
+  projectRoot: string,
+): string | undefined => {
+  const packageJsonPath = join(workspaceRoot, projectRoot, "package.json");
+  const packageJson = existsSync(packageJsonPath)
+    ? readJsonFile<ProjectPackageJson>(packageJsonPath)
+    : undefined;
+  return (
+    getProjectJson(workspaceRoot, projectRoot)?.release?.docker?.registryUrl ??
+    packageJson?.nx?.release?.docker?.registryUrl ??
+    packageJson?.release?.docker?.registryUrl
+  );
+};
+
 export const createDockerReleaseNodes = (
   projectRoot: string,
   options: DockerPluginOptions,
@@ -141,7 +164,8 @@ export const createDockerReleaseNodes = (
     projectRoot,
   );
   const imageName = getImageName(
-    getRegistryOverride(context.workspaceRoot, projectRoot) ?? options.registry,
+    getRegistryUrlOverride(context.workspaceRoot, projectRoot) ??
+      options.registry,
     options.imageNamePrefix,
     projectDisplayName,
     getBuildImageRepositoryNameOverride(context.workspaceRoot, projectRoot) ??

@@ -133,7 +133,7 @@ describe("createDockerReleaseNodes", () => {
     );
   });
 
-  describe("per-project registry", () => {
+  describe("registry", () => {
     const options: DockerPluginOptions = {
       buildTargetName: "docker:build",
       defaultBranch: "main",
@@ -145,62 +145,81 @@ describe("createDockerReleaseNodes", () => {
       registry: "ghcr.io",
     };
 
+    const mockProjectFiles = (files: Readonly<Record<string, object>>) => {
+      fileSystemMocks.existsSync.mockImplementation((path) =>
+        Object.hasOwn(files, String(path)),
+      );
+      vi.mocked(readJsonFile).mockImplementation((path) => files[path]);
+    };
+
+    const imageNames = (projectRoot: string) => {
+      const targets = createDockerReleaseNodes(projectRoot, options, {
+        workspaceRoot: "/workspace",
+      }).projects[projectRoot].targets;
+      return ["docker:push", "nx-release-publish"].map(
+        (target) => targets?.[target]?.options.imageName,
+      );
+    };
+
     beforeEach(() => {
       vi.clearAllMocks();
     });
 
-    it("pushes to the registry declared in package.json", () => {
-      fileSystemMocks.existsSync.mockReturnValue(true);
-      vi.mocked(readJsonFile).mockReturnValue({
-        name: "my-app",
-        nx: {
-          docker: { registry: "myregistry-abc123.azurecr.io" },
-          release: { docker: { repositoryName: "team/my-app" } },
+    it("falls back to the workspace registry when the project sets none", () => {
+      mockProjectFiles({
+        "/workspace/apps/public-app/package.json": {
+          name: "public-app",
+          nx: { release: { docker: { repositoryName: "pagopa/public-app" } } },
         },
       });
 
-      const targets = createDockerReleaseNodes("apps/my-app", options, {
-        workspaceRoot: "/workspace",
-      }).projects["apps/my-app"].targets;
-
-      for (const target of ["docker:push", "nx-release-publish"]) {
-        expect(targets?.[target]?.options).toMatchObject({
-          imageName: "myregistry-abc123.azurecr.io/team/my-app",
-        });
-      }
+      expect(imageNames("apps/public-app")).toEqual([
+        "ghcr.io/pagopa/public-app",
+        "ghcr.io/pagopa/public-app",
+      ]);
     });
 
-    it("pushes to the registry declared in project.json metadata", () => {
-      fileSystemMocks.existsSync.mockImplementation(
-        (path) => !String(path).endsWith("package.json"),
-      );
-      vi.mocked(readJsonFile).mockReturnValue({
-        metadata: { docker: { registry: "myregistry.azurecr.io" } },
+    it("lets two apps in one repository publish to different registries", () => {
+      mockProjectFiles({
+        "/workspace/apps/private-app/package.json": {
+          name: "private-app",
+          nx: {
+            release: {
+              docker: {
+                registryUrl: "myregistry-abc123.azurecr.io",
+                repositoryName: "private-app",
+              },
+            },
+          },
+        },
+        "/workspace/apps/public-app/package.json": {
+          name: "public-app",
+          nx: { release: { docker: { repositoryName: "pagopa/public-app" } } },
+        },
       });
 
-      const targets = createDockerReleaseNodes("apps/my-app", options, {
-        workspaceRoot: "/workspace",
-      }).projects["apps/my-app"].targets;
-
-      expect(targets?.["docker:push"]?.options).toMatchObject({
-        imageName: "myregistry.azurecr.io/pagopa/dx/apps-my-app",
-      });
+      expect(imageNames("apps/private-app")).toEqual([
+        "myregistry-abc123.azurecr.io/private-app",
+        "myregistry-abc123.azurecr.io/private-app",
+      ]);
+      expect(imageNames("apps/public-app")).toEqual([
+        "ghcr.io/pagopa/public-app",
+        "ghcr.io/pagopa/public-app",
+      ]);
     });
 
-    it.each(["https://myregistry.azurecr.io", "myregistry.azurecr.io/team"])(
-      "rejects %s as a registry",
-      (registry) => {
-        fileSystemMocks.existsSync.mockReturnValue(true);
-        vi.mocked(readJsonFile).mockReturnValue({
-          nx: { docker: { registry } },
-        });
+    it("reads the project registry from project.json release.docker", () => {
+      mockProjectFiles({
+        "/workspace/containers/runner/project.json": {
+          metadata: { docker: { repositoryName: "pagopa/runner" } },
+          release: { docker: { registryUrl: "myregistry.azurecr.io" } },
+        },
+      });
 
-        expect(() =>
-          createDockerReleaseNodes("apps/my-app", options, {
-            workspaceRoot: "/workspace",
-          }),
-        ).toThrow(/Invalid Docker registry/);
-      },
-    );
+      expect(imageNames("containers/runner")).toEqual([
+        "myregistry.azurecr.io/pagopa/runner",
+        "myregistry.azurecr.io/pagopa/runner",
+      ]);
+    });
   });
 });

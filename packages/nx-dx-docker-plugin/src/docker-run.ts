@@ -14,13 +14,6 @@ import { resolve } from "node:path";
 import { z } from "zod/v4";
 
 import {
-  acrAccessTokenVariable,
-  type AcrCredentials,
-  getAcrLoginServer,
-  loginToAcr,
-  logoutFromAcr,
-} from "./acr-login.ts";
-import {
   computeImageTags,
   computeReleaseTags,
   getProjectSlug,
@@ -84,51 +77,6 @@ const getPushArgs = (
 };
 
 /**
- * Runs Buildx and returns its exit code. Pushes to ACR are wrapped in a
- * Docker login and logout; a failed login returns 1 without building.
- */
-const runBuildx = async (
-  dockerArgs: readonly string[],
-  workspaceRoot: string,
-  acrLoginServer: string | undefined,
-  acrCredentials: AcrCredentials,
-): Promise<number> => {
-  if (acrLoginServer) {
-    try {
-      await loginToAcr(acrLoginServer, acrCredentials);
-    } catch (error) {
-      console.error(
-        "[@pagopa/nx-docker] Azure Container Registry login failed:",
-        error,
-      );
-      return 1;
-    }
-  }
-
-  // spawnSync reports failures in its result instead of throwing, so the
-  // logout below always runs after a successful login.
-  const result = spawnSync("docker", dockerArgs, {
-    cwd: workspaceRoot,
-    // The ACR token is only needed for the login above; keep it out of the
-    // Buildx environment, where `--build-arg NAME` could read it.
-    env: {
-      ...Object.fromEntries(
-        Object.entries(process.env).filter(
-          ([name]) => name !== acrAccessTokenVariable,
-        ),
-      ),
-      DOCKER_BUILDKIT: "1",
-      SOURCE_DATE_EPOCH: "0",
-    },
-    stdio: "inherit",
-  });
-  if (acrLoginServer) {
-    logoutFromAcr(acrLoginServer);
-  }
-  return result.status ?? 1;
-};
-
-/**
  * Runs `docker build`/`docker buildx build --push` with full OCI labels and
  * a multi-tag strategy (RFC-DX-076 feature parity with
  * `docker/metadata-action`). Shared by the `docker:build` and `docker:push`
@@ -148,7 +96,6 @@ export const runDockerCommand = async (
   workspaceRoot: string,
   npmConfigUserconfig?: string,
   releaseVersion?: string,
-  acrCredentials: AcrCredentials = {},
 ): Promise<{ readonly success: boolean }> => {
   const {
     contextPath,
@@ -259,12 +206,17 @@ export const runDockerCommand = async (
     dockerArgs.push(...getPushArgs(platform, labels, metadataFile));
   }
 
-  const exitCode = await runBuildx(
-    dockerArgs,
-    workspaceRoot,
-    mode === "push" ? getAcrLoginServer(imageName) : undefined,
-    acrCredentials,
-  );
+  const result = spawnSync("docker", dockerArgs, {
+    cwd: workspaceRoot,
+    env: {
+      ...process.env,
+      DOCKER_BUILDKIT: "1",
+      SOURCE_DATE_EPOCH: "0",
+    },
+    stdio: "inherit",
+  });
+
+  const exitCode = result.status ?? 1;
   if (exitCode !== 0) {
     summarizeDockerFailure(projectDisplayName, mode, exitCode);
     return { success: false };
