@@ -15,6 +15,7 @@ import {
 } from "@nx/devkit";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { z } from "zod/v4";
 
 import { getBuildLayoutOverrides } from "./docker-build-layout.ts";
 import {
@@ -32,6 +33,18 @@ import {
 } from "./options.ts";
 
 const dockerfileGlob = "**/Dockerfile";
+
+// Docker treats the first image-name segment as a registry only when it
+// contains a dot or a port, or is `localhost`; otherwise a value such as
+// `myregistry` silently resolves to a Docker Hub namespace.
+const registryUrlSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .refine((registryUrl) => {
+    const host = registryUrl.split("/")[0];
+    return host === "localhost" || host.includes(".") || host.includes(":");
+  }, "must start with a registry host containing a dot or a port, or localhost");
 
 interface DockerReleaseConfiguration {
   readonly registryUrl?: string;
@@ -141,11 +154,23 @@ const getRegistryUrlOverride = (
   const packageJson = existsSync(packageJsonPath)
     ? readJsonFile<ProjectPackageJson>(packageJsonPath)
     : undefined;
-  return (
+  const registryUrl =
     getProjectJson(workspaceRoot, projectRoot)?.release?.docker?.registryUrl ??
     packageJson?.nx?.release?.docker?.registryUrl ??
-    packageJson?.release?.docker?.registryUrl
-  );
+    packageJson?.release?.docker?.registryUrl;
+  if (registryUrl === undefined) {
+    return undefined;
+  }
+  // JSON may hold any type here; reject values that would otherwise be
+  // coerced into a wrong image name (e.g. `123/<repository>`).
+  const parsed = registryUrlSchema.safeParse(registryUrl);
+  if (!parsed.success) {
+    throw new Error(
+      `Invalid release.docker.registryUrl for project '${projectRoot}': use a registry host such as myregistry.azurecr.io, not a bare name that Docker treats as a Docker Hub namespace.`,
+      { cause: parsed.error },
+    );
+  }
+  return parsed.data;
 };
 
 export const createDockerReleaseNodes = (
