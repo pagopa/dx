@@ -11,6 +11,8 @@ import { z } from "zod";
 
 const execFileAsync = promisify(execFile);
 
+export type AzCommandRunner = (args: readonly string[]) => Promise<string>;
+
 /** Port used by the domain logic to read Azure DNS data. */
 export interface AzDnsClient {
   listNameServerRecordSets: (
@@ -22,6 +24,7 @@ export interface AzDnsClient {
 
 export interface AzureDnsClientOptions {
   executable?: string;
+  run?: AzCommandRunner;
 }
 
 export interface AzureDnsRecordSet {
@@ -67,63 +70,70 @@ const RawRecordSetSchema = z
     nameServers: NSRecords ?? nsRecords ?? [],
   }));
 
-const runJsonCommand = async <T>(
-  executable: string,
-  args: readonly string[],
-  schema: z.ZodType<T>,
-): Promise<T> => {
-  const commandLine = `${executable} ${args.join(" ")}`;
-  let stdout: string;
-  try {
-    ({ stdout } = await execFileAsync(executable, args, {
+const createDefaultRunner =
+  (executable: string): AzCommandRunner =>
+  async (args) => {
+    const { stdout } = await execFileAsync(executable, args, {
       encoding: "utf8",
       maxBuffer: 10 * 1024 * 1024,
-    }));
-  } catch (error) {
-    throw new Error(`Failed to run ${commandLine}`, { cause: error });
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(stdout);
-  } catch (error) {
-    throw new Error(`Invalid JSON returned by ${commandLine}`, {
-      cause: error,
     });
-  }
-  const validated = schema.safeParse(parsed);
-  if (!validated.success) {
-    throw new Error(`Unexpected JSON returned by ${commandLine}`, {
-      cause: validated.error,
-    });
-  }
-  return validated.data;
-};
+    return stdout;
+  };
 
 export const createAzureDnsClient = ({
   executable = "az",
-}: AzureDnsClientOptions = {}): AzDnsClient => ({
-  listNameServerRecordSets: async (zone, resourceGroup) =>
-    runJsonCommand(
-      executable,
-      [
-        "network",
-        "dns",
-        "record-set",
-        "ns",
-        "list",
-        "--zone-name",
-        zone,
-        "--resource-group",
-        resourceGroup,
-        "-o",
-        "json",
-      ],
-      z.array(RawRecordSetSchema),
-    ),
-  listZones: async () =>
-    runJsonCommand(
-      executable,
-      ["network", "dns", "zone", "list", "-o", "json"],
-      z.array(RawZoneSchema),
-    ),
-});
+  run = createDefaultRunner(executable),
+}: AzureDnsClientOptions = {}): AzDnsClient => {
+  const runJsonCommand = async <T>(
+    args: readonly string[],
+    schema: z.ZodType<T>,
+  ): Promise<T> => {
+    const commandLine = `${executable} ${args.join(" ")}`;
+    let stdout: string;
+    try {
+      stdout = await run(args);
+    } catch (error) {
+      throw new Error(`Failed to run ${commandLine}`, { cause: error });
+    }
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(stdout);
+    } catch (error) {
+      throw new Error(`Invalid JSON returned by ${commandLine}`, {
+        cause: error,
+      });
+    }
+    const validated = schema.safeParse(parsed);
+    if (!validated.success) {
+      throw new Error(`Unexpected JSON returned by ${commandLine}`, {
+        cause: validated.error,
+      });
+    }
+    return validated.data;
+  };
+
+  return {
+    listNameServerRecordSets: async (zone, resourceGroup) =>
+      runJsonCommand(
+        [
+          "network",
+          "dns",
+          "record-set",
+          "ns",
+          "list",
+          "--zone-name",
+          zone,
+          "--resource-group",
+          resourceGroup,
+          "-o",
+          "json",
+        ],
+        z.array(RawRecordSetSchema),
+      ),
+    listZones: async () =>
+      runJsonCommand(
+        ["network", "dns", "zone", "list", "-o", "json"],
+        z.array(RawZoneSchema),
+      ),
+  };
+};
