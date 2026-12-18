@@ -8,23 +8,35 @@ resource "github_actions_secret" "slack_webhook_url" {
   }
 }
 
-resource "github_actions_secret" "lets_encrypt_private_key" {
+import {
+  to = github_actions_environment_secret.lets_encrypt_private_key
+  id = "dx:infra-prod-cd:LETS_ENCRYPT_PRIVATE_KEY_JSON"
+}
+
+resource "github_actions_environment_secret" "lets_encrypt_private_key" {
   repository  = module.github_repository.name
+  environment = "infra-prod-cd"
   secret_name = "LETS_ENCRYPT_PRIVATE_KEY_JSON"
   value       = "placeholder"
 
   lifecycle {
-    ignore_changes = [remote_updated_at]
+    ignore_changes = [value, remote_updated_at]
   }
 }
 
-resource "github_actions_secret" "lets_encrypt_registration" {
+import {
+  to = github_actions_environment_secret.lets_encrypt_registration
+  id = "dx:infra-prod-cd:LETS_ENCRYPT_REGISTRATION_JSON"
+}
+
+resource "github_actions_environment_secret" "lets_encrypt_registration" {
   repository  = module.github_repository.name
+  environment = "infra-prod-cd"
   secret_name = "LETS_ENCRYPT_REGISTRATION_JSON"
   value       = "placeholder"
 
   lifecycle {
-    ignore_changes = [remote_updated_at]
+    ignore_changes = [value, remote_updated_at]
   }
 }
 
