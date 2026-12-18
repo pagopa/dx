@@ -12,22 +12,6 @@ inputs:
     description: "Base branch where release flow runs"
     required: false
     default: "main"
-  acr-login:
-    description: "Log Docker in to the Azure Container Registries used by the selected Docker publishers"
-    required: false
-    default: "false"
-  azure-client-id:
-    description: "App CD client ID for the Azure OIDC login used by acr-login"
-    required: false
-    default: ""
-  azure-tenant-id:
-    description: "Azure tenant ID for the Azure OIDC login used by acr-login"
-    required: false
-    default: ""
-  azure-subscription-id:
-    description: "Azure subscription ID that contains the registries, for acr-login"
-    required: false
-    default: ""
 outputs:
   pull-request-number:
     description: "PR number created/updated for Version Packages"
@@ -227,20 +211,17 @@ runs:
         echo "projects=${PUBLISHER_PROJECTS:-}" >> "$GITHUB_OUTPUT"
 
     - name: Resolve ACR login servers
-      if: inputs.acr-login == 'true' && steps.select.outputs.projects != ''
+      if: steps.select.outputs.projects != ''
       id: acr
       shell: bash
       env:
         ACTION_PATH: ${{ github.action_path }}
         PUBLISHER_PROJECTS: ${{ steps.select.outputs.projects }}
-        AZURE_CLIENT_ID: ${{ inputs.azure-client-id }}
-        AZURE_TENANT_ID: ${{ inputs.azure-tenant-id }}
-        AZURE_SUBSCRIPTION_ID: ${{ inputs.azure-subscription-id }}
       run: |
         set -euo pipefail
         SERVERS=$(projects="$PUBLISHER_PROJECTS" node "$ACTION_PATH/scripts/dist/select-acr-login-servers.js")
-        if [[ -n "$SERVERS" && ( -z "${AZURE_CLIENT_ID:-}" || -z "${AZURE_TENANT_ID:-}" || -z "${AZURE_SUBSCRIPTION_ID:-}" ) ]]; then
-          echo "::error::ACR publishing needs azure-client-id, azure-tenant-id and azure-subscription-id (the ARM_* secrets of release-v2.yaml)." >&2
+        if [[ -n "$SERVERS" && ( -z "${ARM_CLIENT_ID:-}" || -z "${ARM_TENANT_ID:-}" || -z "${ARM_SUBSCRIPTION_ID:-}" ) ]]; then
+          echo "::error::Publishing to Azure Container Registry needs ARM_CLIENT_ID, ARM_TENANT_ID and ARM_SUBSCRIPTION_ID for the App CD identity." >&2
           exit 1
         fi
         {
@@ -253,10 +234,6 @@ runs:
     - name: Azure Login
       if: steps.acr.outputs.servers != ''
       uses: pagopa/dx/actions/csp-login@main
-      env:
-        ARM_CLIENT_ID: ${{ inputs.azure-client-id }}
-        ARM_TENANT_ID: ${{ inputs.azure-tenant-id }}
-        ARM_SUBSCRIPTION_ID: ${{ inputs.azure-subscription-id }}
 
     - name: Log in to Azure Container Registries
       if: steps.acr.outputs.servers != ''

@@ -128,19 +128,18 @@ workload identity needs **Container Registry Repository Reader** to pull.
 Separate image repositories isolate permissions only when those assignments
 are scoped to the repository with ABAC conditions.
 
-For ACR, call `release-v2.yaml` with `acr_login: true`. The publishing
-environment (for example `app-prod-cd`) needs the `ARM_CLIENT_ID`,
-`ARM_TENANT_ID`, and `ARM_SUBSCRIPTION_ID` environment secrets for App CD OIDC,
-and the caller must pass them by name or with `secrets: inherit`. GHCR-only
-releases keep the default `acr_login: false` and need no Azure secrets.
+For ACR, the publishing environment (for example `app-prod-cd`) needs the
+`ARM_CLIENT_ID`, `ARM_TENANT_ID`, and `ARM_SUBSCRIPTION_ID` environment
+secrets for App CD OIDC, and the caller of `release-v2.yaml` must pass them by
+name. GHCR and npm releases need no Azure secrets.
 
-With `acr_login: true`, `nx-release` first selects the projects to publish and
+`nx-release` detects ACR on its own: after selecting the projects to publish, it
 reads each one's resolved `docker:push` image name. Only if some use a
 `*.azurecr.io` login server does it sign in to Azure with App CD OIDC and run
-`az acr login` once per distinct login server. It then signs out of Azure CLI,
-publishes with Nx Release, and logs Docker out of those registries at the end,
-even when publishing fails. `@pagopa/nx-docker` builds and pushes but does not
-authenticate.
+`az acr login` once per distinct login server; it fails if the `ARM_*` values
+are missing. It then signs out of Azure CLI, publishes with Nx Release, and
+logs Docker out of those registries at the end, even when publishing fails.
+`@pagopa/nx-docker` builds and pushes but does not authenticate.
 
 `az acr login` and the digest lookup in `deploy-v1.yaml` need ARM read on the
 registry: they find it through Azure Resource Manager in the subscription App
