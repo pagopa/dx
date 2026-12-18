@@ -128,10 +128,30 @@ workload identity needs **Container Registry Repository Reader** to pull.
 Separate image repositories isolate permissions only when those assignments
 are scoped to the repository with ABAC conditions.
 
-For ACR, the publishing environment (for example `app-prod-cd`) needs the
-`ARM_CLIENT_ID`, `ARM_TENANT_ID`, and `ARM_SUBSCRIPTION_ID` environment
-secrets for App CD OIDC, and the caller of `release-v2.yaml` must pass them by
-name. GHCR and npm releases need no Azure secrets.
+For ACR, configure `ARM_CLIENT_ID`, `ARM_TENANT_ID`, and `ARM_SUBSCRIPTION_ID`
+as secrets of the App CD environment passed to `environment` (for example
+`app-prod-cd`), and pass them by name when calling `release-v2.yaml`. The
+release job runs in that environment, so the values resolve from its secrets.
+GHCR and npm releases pass nothing.
+
+```yaml
+jobs:
+  release:
+    permissions:
+      contents: write
+      id-token: write
+      packages: write
+      pull-requests: write
+    uses: pagopa/dx/.github/workflows/release-v2.yaml@main
+    with:
+      environment: app-prod-cd
+    secrets:
+      app-client-id: ${{ secrets.GH_APP_CLIENT_ID }}
+      app-private-key: ${{ secrets.GH_APP_KEY }}
+      ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+```
 
 `nx-release` detects ACR on its own: after selecting the projects to publish, it
 reads each one's resolved `docker:push` image name. Only if some use a
