@@ -91,13 +91,11 @@ const extractStderr = (error: unknown): string | undefined => {
   return trimmed.length > 0 ? trimmed : undefined;
 };
 
-const formatIssuePath = (path: readonly PropertyKey[]): string =>
-  path.length > 0 ? path.map(String).join(".") : "(root)";
-
 const formatZodIssues = (error: z.ZodError): string[] =>
-  error.issues.map(
-    (issue) => `  issue: ${formatIssuePath(issue.path)}: ${issue.message}`,
-  );
+  z
+    .prettifyError(error)
+    .split("\n")
+    .map((line) => `  ${line}`);
 
 const formatCause = (error: unknown): string[] => {
   if (error instanceof z.ZodError) {

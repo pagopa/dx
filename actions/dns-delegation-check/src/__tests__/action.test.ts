@@ -205,7 +205,7 @@ describe("input validation", () => {
 
     expect(outcome).toEqual({
       stderr:
-        "ERROR: invalid parent delegation payload\n  issue: delegations: Invalid input: expected record, received undefined\n  issue: zone: Invalid input: expected string, received undefined\n",
+        "ERROR: invalid parent delegation payload\n  ✖ Invalid input: expected record, received undefined\n    → at delegations\n  ✖ Invalid input: expected string, received undefined\n    → at zone\n",
       stdout: "",
       success: false,
     });
@@ -222,7 +222,7 @@ describe("input validation", () => {
 
     expect(outcome).toEqual({
       stderr:
-        "ERROR: invalid child delegation payload\n  issue: children: Invalid input: expected record, received undefined\n",
+        "ERROR: invalid child delegation payload\n  ✖ Invalid input: expected record, received undefined\n    → at children\n",
       stdout: "",
       success: false,
     });
@@ -290,7 +290,7 @@ describe("input validation", () => {
 
     expect(outcome).toEqual({
       stderr:
-        "ERROR: invalid parent delegation payload\n  issue: delegations.dev: Invalid input: expected array, received string\n",
+        "ERROR: invalid parent delegation payload\n  ✖ Invalid input: expected array, received string\n    → at delegations.dev\n",
       stdout: "",
       success: false,
     });
@@ -307,7 +307,7 @@ describe("input validation", () => {
 
     expect(outcome).toEqual({
       stderr:
-        "ERROR: invalid parent delegation payload\n  issue: delegations.dev.1: Invalid input: expected string, received number\n",
+        "ERROR: invalid parent delegation payload\n  ✖ Invalid input: expected string, received number\n    → at delegations.dev[1]\n",
       stdout: "",
       success: false,
     });
@@ -324,7 +324,7 @@ describe("input validation", () => {
 
     expect(outcome).toEqual({
       stderr:
-        "ERROR: invalid child delegation payload\n  issue: children.dev.exists: Invalid input: expected boolean, received string\n",
+        "ERROR: invalid child delegation payload\n  ✖ Invalid input: expected boolean, received string\n    → at children.dev.exists\n",
       stdout: "",
       success: false,
     });
