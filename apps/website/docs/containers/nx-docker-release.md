@@ -142,13 +142,12 @@ publishes with Nx Release, and logs Docker out of those registries at the end,
 even when publishing fails. `@pagopa/nx-docker` builds and pushes but does not
 authenticate.
 
-`az acr login` and the digest lookup in `deploy-v1.yaml` find the registry
-through Azure Resource Manager in the subscription App CD signs in to. The
-subscription `Reader` role that App CD already has covers this, so keep the
-registry in that subscription. Without that role, set `az_acr_login_enabled`
-in the DX bootstrap to grant the registry-scoped configuration reader role
-instead; it grants more than read, so it is not the default. This control-plane read is separate from the
-repository permissions above, which authorize the push and pull themselves.
+`az acr login` and the digest lookup in `deploy-v1.yaml` need ARM read on the
+registry: they find it through Azure Resource Manager in the subscription App
+CD signs in to. App CD's subscription `Reader` role covers this, so keep the
+registry in that subscription. This control-plane read does not authorize
+pushes: App CD still needs a repository-scoped ABAC
+**Container Registry Repository Writer** assignment for the push itself.
 
 This keeps the Azure CLI session out of Nx, but has limits. Until the logout
 step, `~/.docker/config.json` holds an ACR refresh token valid for about three
