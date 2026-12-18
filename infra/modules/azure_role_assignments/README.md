@@ -124,6 +124,11 @@ in the same subscription; ABAC mode affects only data-plane roles. Otherwise,
 log in to `login_server` with a Microsoft Entra token exchange. Neither login
 path has been verified live.
 
+A `writer` assignment to a GitHub federated identity is available to any job
+in the authorized repository that targets its GitHub environment, because
+federation does not restrict workflows. Restrict that environment to trusted
+release branches or tags. ABAC still limits which repositories it can write.
+
 The Writer condition follows Microsoft's published Reader pattern extended to
 all four Writer data actions. Microsoft documents only Reader examples, so
 compare it with the condition the Azure portal generates and test a push

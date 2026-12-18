@@ -30,6 +30,10 @@ Each assignment is restricted to repositories by an ABAC condition. Use one repo
 
 The module grants no registry-wide role. `az acr login --name <login_server>` needs Azure Resource Manager read on the registry, such as subscription Reader when the identity is in the same subscription. ABAC mode affects only data-plane roles. Otherwise, log in to `login_server` with a Microsoft Entra token exchange.
 
+### Writer identity boundary
+
+Federated credentials do not restrict which workflow uses the release identity: any job in the authorized repository that targets its GitHub environment can obtain Writer access. Restrict that environment to trusted release branches or tags with deployment protection rules. ABAC still limits the identity to its granted repositories.
+
 ### Validation status
 
 Only mocked Terraform tests cover this module. Before production use, validate in a real subscription that:
