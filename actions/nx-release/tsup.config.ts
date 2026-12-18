@@ -8,6 +8,7 @@ export default defineConfig({
     "scripts/extract-projects-to-build.ts",
     "scripts/extract-tags.ts",
     "scripts/manage-version-pr.ts",
+    "scripts/select-acr-login-servers.ts",
     "scripts/select-projects-with-target.ts",
     "scripts/shared.ts",
     "scripts/sync-tags-releases.ts",

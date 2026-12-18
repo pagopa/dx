@@ -210,21 +210,22 @@ missing or incomplete.
 
 ## Inputs
 
-| Input         | Description                                              | Required | Default       |
-| ------------- | -------------------------------------------------------- | -------- | ------------- |
-| `environment` | Repository Environment to associate with the release job | Yes      | `app-prod-cd` |
+| Input         | Description                                                     | Required | Default       |
+| ------------- | --------------------------------------------------------------- | -------- | ------------- |
+| `environment` | Repository Environment to associate with the release job        | Yes      | `app-prod-cd` |
+| `acr_login`   | Log in to the Azure Container Registries of the released images | No       | `false`       |
 
 ## Secrets
 
-| Secret                                                  | Description                                                                       | Required |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------- | -------- |
-| `github-token`                                          | GitHub token with `contents:write` and `pull-requests:write` permissions          | Yes      |
-| `ARM_CLIENT_ID`, `ARM_TENANT_ID`, `ARM_SUBSCRIPTION_ID` | App CD OIDC identity, used only to get a temporary Azure Container Registry token | No       |
+| Secret                                                  | Description                                                              | Required |
+| ------------------------------------------------------- | ------------------------------------------------------------------------ | -------- |
+| `github-token`                                          | GitHub token with `contents:write` and `pull-requests:write` permissions | Yes      |
+| `ARM_CLIENT_ID`, `ARM_TENANT_ID`, `ARM_SUBSCRIPTION_ID` | App CD OIDC identity, used only when `acr_login` is `true`               | No       |
 
-When `ARM_CLIENT_ID` is set, the workflow signs in to Azure, gets an access
-token for Azure Container Registry, and signs out before publishing. Nx Release
-receives only that token in `ACR_ACCESS_TOKEN`; `@pagopa/nx-docker` uses it to
-log Docker in to ACR, push, and log out. See
+With `acr_login: true`, the workflow signs in to Azure and `nx-release` runs
+`az acr login` for each Azure Container Registry used by the selected Docker
+publishers, then signs out of Azure CLI before publishing. Docker logs out of
+those registries at the end of the job. See
 [Publish and deploy private images from Azure Container Registry](../containers/nx-docker-release.md#publish-and-deploy-private-images-from-azure-container-registry).
 
 ## Required Permissions
