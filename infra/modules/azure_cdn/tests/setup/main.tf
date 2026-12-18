@@ -61,8 +61,8 @@ resource "azurerm_storage_account_static_website" "cdn_origin" {
   index_document     = "index.html"
 }
 
-data "azurerm_dns_zone" "integration_dx_pagopa_it" {
-  name                = "integration.dx.pagopa.it"
+data "azurerm_dns_zone" "e2e_dx_pagopa_it" {
+  name                = "e2e.dx.pagopa.it"
   resource_group_name = data.azurerm_resource_group.network.name
 }
 
@@ -101,8 +101,8 @@ output "storage_account_host_name" {
 
 output "dns_zone" {
   value = {
-    name                = data.azurerm_dns_zone.integration_dx_pagopa_it.name
-    resource_group_name = data.azurerm_dns_zone.integration_dx_pagopa_it.resource_group_name
+    name                = data.azurerm_dns_zone.e2e_dx_pagopa_it.name
+    resource_group_name = data.azurerm_dns_zone.e2e_dx_pagopa_it.resource_group_name
   }
 }
 
