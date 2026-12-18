@@ -31,21 +31,6 @@ Example role names:
 
 The two additional Infra roles are intended for the bootstrap's opt-in per-container mode; the legacy subscription roles remain unchanged. The CI role omits `Reader and Data Access`, and the CD role omits subscription RBAC administration.
 
-### Publishing private images to ACR
-
-Before enabling ACR publishing in application release workflows, upgrade and re-apply the core infrastructure in each subscription to update its `DX App CD Resource Groups` role. Existing assignments to the GitHub OIDC `app_cd` identity then inherit `AcrPush`; `app_ci` is unchanged.
-
-The `app_cd` federated credential matches the repository and its App CD GitHub environment, not the workflow name. Any job that can use that environment and request an OIDC token can assume `app_cd` and get the same registry permissions. Before re-applying core, restrict each App CD environment's **Deployment branches and tags** to trusted release refs. With `github_environment_bootstrap`, use `repository.app_cd_policy_branches` and `repository.app_cd_policy_tags` (defaults: `main` and no tags). Protect the allowed branches and restrict who can create or update any allowed release tags.
-
-The bootstrap assigns this role on the application's resource group and any groups in `additional_resource_group_ids`. If your registry is in another resource group, add that group to `additional_resource_group_ids` and re-apply the bootstrap. This grants the bootstrap's usual group-level permissions, not just registry access. Use only groups in the application's trust domain.
-
-With **RBAC Registry Permissions**, the role lets App CD push and pull images in every registry in those resource groups. Use one image repository per application for organization, not access isolation. Per-repository ABAC is not supported by this configuration.
-
-In workload infrastructure, grant `AcrPull` separately on the registry to the managed identity that actually pulls the image:
-
-- **Container Apps:** Set `acr_registry` to the registry hostname used in the image name. The `azure_container_app` module uses the identity identified by `user_assigned_identity_id` when set and the app's system-assigned identity when it is `null`.
-- **App Service and Function Apps:** Grant access to the identity configured for image pulls. If a deployment slot pulls from ACR using its own system-assigned identity, grant access to that identity too; the app's grant does not cover the slot.
-
 ## Usage Example
 
 For detailed usage examples, refer to the [examples folder](https://github.com/pagopa-dx/terraform-azurerm-azure-core-infra/tree/main/example), which includes:

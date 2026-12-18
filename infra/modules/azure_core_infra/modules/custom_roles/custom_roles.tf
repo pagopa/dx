@@ -11,7 +11,6 @@ module "dx_app_cd_resource_group_deploy" {
     "Container Apps Contributor",
     "Storage Blob Data Contributor",
     "PagoPA Static Web Apps List Secrets",
-    "AcrPush",
   ]
 }
 

@@ -319,3 +319,91 @@ EOT
 
   default = []
 }
+
+variable "container_registry" {
+  description = <<EOT
+List of repository-scoped role assignments for Azure Container Registries
+configured with role_assignment_mode = "AbacRepositoryPermissions".
+
+REQUIRED FIELDS:
+- id: Full Azure resource ID of the container registry
+  (e.g., /subscriptions/{subId}/resourceGroups/{rgName}/providers/Microsoft.ContainerRegistry/registries/{name})
+- role: Permission level - MUST be one of: "reader", "writer"
+- description: Human-readable description of the role assignment purpose
+
+REPOSITORY SCOPE (at least one entry is required):
+- repository_prefixes: Repository prefixes ending with "/" (e.g., "my-app/")
+- repositories: Exact repository names (e.g., "my-app/api")
+
+OPTIONAL FIELDS:
+- az_acr_login_enabled: Also assign "Container Registry Configuration Reader and
+  Data Access Configuration Reader" on the registry so `az acr login` can read
+  registry configuration through ARM (default: false). This role is not
+  repository scoped.
+
+Role mapping:
+- reader → Container Registry Repository Reader (pull)
+- writer → Container Registry Repository Writer (push and pull)
+
+Each assignment has an ABAC condition that gates all role data actions by
+repository name. Legacy AcrPull and AcrPush roles are not honored by
+ABAC-enabled registries and are not used.
+EOT
+  type = list(object({
+    id                   = string
+    role                 = string
+    description          = string
+    repositories         = optional(list(string), [])
+    repository_prefixes  = optional(list(string), [])
+    az_acr_login_enabled = optional(bool, false)
+  }))
+
+  validation {
+    condition = alltrue([
+      for entry in var.container_registry :
+      can(provider::azurerm::parse_resource_id(entry.id))
+      && lower(try(provider::azurerm::parse_resource_id(entry.id)["resource_provider"], "")) == "microsoft.containerregistry"
+      && lower(try(provider::azurerm::parse_resource_id(entry.id)["resource_type"], "")) == "registries"
+    ])
+    error_message = "Each id must be a valid Microsoft.ContainerRegistry/registries resource ID."
+  }
+
+  validation {
+    condition = alltrue([
+      for entry in var.container_registry : contains(["reader", "writer"], lower(entry.role))
+    ])
+    error_message = "Each role must be one of: reader, writer."
+  }
+
+  validation {
+    condition = alltrue([
+      for entry in var.container_registry : length(entry.repositories) + length(entry.repository_prefixes) > 0
+    ])
+    error_message = "Each entry must set repositories or repository_prefixes; registry-wide access is not supported."
+  }
+
+  validation {
+    condition = alltrue(flatten([
+      for entry in var.container_registry : [
+        for prefix in entry.repository_prefixes : can(regex("^[a-z0-9]+([._-][a-z0-9]+)*(/[a-z0-9]+([._-][a-z0-9]+)*)*/$", prefix))
+      ]
+    ]))
+    error_message = "Each repository prefix must be a lowercase repository path ending with \"/\" (e.g., \"my-app/\"). Without the trailing slash, \"my-app\" would also match \"my-app-other\"."
+  }
+
+  validation {
+    condition = alltrue(flatten([
+      for entry in var.container_registry : [
+        for repository in entry.repositories : can(regex("^[a-z0-9]+([._-][a-z0-9]+)*(/[a-z0-9]+([._-][a-z0-9]+)*)*$", repository))
+      ]
+    ]))
+    error_message = "Each repository must be a lowercase repository name such as \"my-app/api\"."
+  }
+
+  validation {
+    condition     = length(var.container_registry) == length(distinct([for entry in var.container_registry : "${lower(entry.id)}|${lower(entry.role)}"]))
+    error_message = "Each (id, role) combination must appear at most once; list all its repositories in one entry."
+  }
+
+  default = []
+}

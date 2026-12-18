@@ -124,3 +124,69 @@ run "role_assignments_maps_cosmos_roles" {
     error_message = "Cosmos owner must include the control-plane contributor role."
   }
 }
+
+run "role_assignments_maps_container_registry_reader" {
+  command = plan
+  variables {
+    container_registry = [{
+      id                  = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ContainerRegistry/registries/acrtest"
+      role                = "reader"
+      description         = "Pull app images"
+      repository_prefixes = ["my-app/"]
+      repositories        = ["shared/base"]
+    }]
+  }
+
+  assert {
+    condition     = module.container_registry.azurerm_role_assignment["/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/rg-test/providers/microsoft.containerregistry/registries/acrtest|reader"].role_definition_name == "Container Registry Repository Reader"
+    error_message = "Container registry reader must map to Container Registry Repository Reader."
+  }
+
+  assert {
+    condition     = module.container_registry.azurerm_role_assignment["/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/rg-test/providers/microsoft.containerregistry/registries/acrtest|reader"].condition == "((!(ActionMatches{'Microsoft.ContainerRegistry/registries/repositories/content/read'}) AND !(ActionMatches{'Microsoft.ContainerRegistry/registries/repositories/metadata/read'})) OR (@Request[Microsoft.ContainerRegistry/registries/repositories:name] StringStartsWithIgnoreCase 'my-app/' OR @Request[Microsoft.ContainerRegistry/registries/repositories:name] StringEqualsIgnoreCase 'shared/base'))"
+    error_message = "Container registry reader condition must gate both read actions by repository."
+  }
+
+  assert {
+    condition     = module.container_registry.azurerm_role_assignment["/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/rg-test/providers/microsoft.containerregistry/registries/acrtest|reader"].condition_version == "2.0"
+    error_message = "Container registry conditions must use version 2.0."
+  }
+
+  assert {
+    condition     = length(module.container_registry.azurerm_role_assignment) == 1
+    error_message = "Container registry reader must not assign the login role by default."
+  }
+}
+
+run "role_assignments_maps_container_registry_writer" {
+  command = plan
+  variables {
+    container_registry = [{
+      id                   = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ContainerRegistry/registries/acrtest"
+      role                 = "writer"
+      description          = "Push app images"
+      repository_prefixes  = ["my-app/"]
+      az_acr_login_enabled = true
+    }]
+  }
+
+  assert {
+    condition     = module.container_registry.azurerm_role_assignment["/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/rg-test/providers/microsoft.containerregistry/registries/acrtest|writer"].role_definition_name == "Container Registry Repository Writer"
+    error_message = "Container registry writer must map to Container Registry Repository Writer."
+  }
+
+  assert {
+    condition     = module.container_registry.azurerm_role_assignment["/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/rg-test/providers/microsoft.containerregistry/registries/acrtest|writer"].condition == "((!(ActionMatches{'Microsoft.ContainerRegistry/registries/repositories/content/read'}) AND !(ActionMatches{'Microsoft.ContainerRegistry/registries/repositories/metadata/read'}) AND !(ActionMatches{'Microsoft.ContainerRegistry/registries/repositories/content/write'}) AND !(ActionMatches{'Microsoft.ContainerRegistry/registries/repositories/metadata/write'})) OR (@Request[Microsoft.ContainerRegistry/registries/repositories:name] StringStartsWithIgnoreCase 'my-app/'))"
+    error_message = "Container registry writer condition must gate all four Writer data actions by repository."
+  }
+
+  assert {
+    condition     = module.container_registry.azurerm_role_assignment["/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/rg-test/providers/microsoft.containerregistry/registries/acrtest|login"].role_definition_name == "Container Registry Configuration Reader and Data Access Configuration Reader"
+    error_message = "az_acr_login_enabled must assign the registry configuration reader role."
+  }
+
+  assert {
+    condition     = module.container_registry.azurerm_role_assignment["/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/rg-test/providers/microsoft.containerregistry/registries/acrtest|login"].condition == null
+    error_message = "The login role must not carry a repository condition."
+  }
+}
