@@ -1,5 +1,8 @@
 {
   "name": "pre_commit_scripts",
   "version": "0.1.1",
-  "private": true
+  "private": true,
+  "scripts": {
+    "test": "bash check-dns-delegations.test.sh"
+  }
 }
