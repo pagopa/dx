@@ -91,7 +91,7 @@ in the subscription where App CD signs in, as explained in
 
 The registry has admin user and anonymous pull disabled, and uses **ABAC
 repository permissions**: access is granted per repository instead of on the
-whole registry. Legacy `AcrPull` and `AcrPush` roles have no effect on it.
+whole registry, with the roles shown in step 2.
 
 Without core, pass the `id` and `login_server` outputs to the states that need
 them through remote state, data sources, or variables. Always use `login_server` as the
@@ -138,6 +138,9 @@ locals {
 Without core, set `local.container_registry` to an object with the registry's
 `id` and `login_server` instead. The registry ID must be known at plan time,
 so don't take it from a resource created in the same apply.
+
+With core, `module.azure_core_values.container_registry` is `null` until the
+core state has been upgraded and applied, so apply core first.
 
 ```hcl
 module "app_cd_registry_roles" {
@@ -257,32 +260,13 @@ module "payments_api_registry_roles" {
 
 ## 5. Publish and deploy a versioned image
 
-Call [`release-v2.yaml`](../../pipelines/nx-release.md) from the App CD
-environment and pass its `ARM_*` secrets by name, together with the GitHub App
-secrets the workflow already needs:
-
-```yaml
-jobs:
-  release:
-    uses: pagopa/dx/.github/workflows/release-v2.yaml@main
-    permissions:
-      contents: write
-      id-token: write
-      packages: write
-      pull-requests: write
-    with:
-      environment: app-prod-cd
-    secrets:
-      app-client-id: ${{ secrets.GH_APP_CLIENT_ID }}
-      app-private-key: ${{ secrets.GH_APP_KEY }}
-      ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
-      ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
-      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
-```
-
-There is no input to enable ACR: the workflow logs in automatically when a
-project being released publishes to an `*.azurecr.io` registry. Releases that
-publish only to GHCR don't use the `ARM_*` secrets.
+Publish with [`release-v2.yaml`](../../pipelines/nx-release.md), setting
+`environment` to the App CD environment (for example `app-prod-cd`). The caller
+needs no extra inputs or secrets for ACR: the release job runs in that GitHub
+environment and reads its `ARM_CLIENT_ID`, `ARM_TENANT_ID`, and
+`ARM_SUBSCRIPTION_ID` secrets, which the DX bootstrap already configures. The
+workflow logs in to ACR only when a project being released publishes to an
+`*.azurecr.io` registry, so GHCR-only releases are unaffected.
 
 When it publishes, the workflow signs in with App CD and runs `az acr login`
 once for each distinct ACR used by the projects being released, then signs out
