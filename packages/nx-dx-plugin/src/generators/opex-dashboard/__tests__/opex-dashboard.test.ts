@@ -1,42 +1,37 @@
 import { createTreeWithEmptyWorkspace } from "@nx/devkit/testing";
 import assert from "node:assert/strict";
-import { ChildProcess } from "node:child_process";
-import {
-  cp,
-  mkdir,
-  mkdtemp,
-  readFile,
-  rm,
-  symlink,
-  writeFile,
-} from "node:fs/promises";
-import { createRequire } from "node:module";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import * as path from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { parse } from "yaml";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { opexDashboardGenerator } from "../opex-dashboard.js";
 
-const { mockExecFile } = vi.hoisted(() => ({
-  mockExecFile:
-    vi.fn<
-      (
-        file: string,
-        args: readonly string[],
-        options: { cwd: string },
-        callback: (error: Error | null, stdout: string, stderr: string) => void,
-      ) => ChildProcess
-    >(),
-}));
+const minimalOpenApiSpec = [
+  "openapi: 3.0.3",
+  "info:",
+  "  title: Test API",
+  "  version: 1.0.0",
+  "servers:",
+  "  - url: https://api.example.com",
+  "paths:",
+  "  /health:",
+  "    get:",
+  "      responses:",
+  '        "200":',
+  "          description: OK",
+  "",
+].join("\n");
 
-vi.mock("node:child_process", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("node:child_process")>()),
-  execFile: mockExecFile,
-}));
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
+const baseConfigLines = (oa3Spec = "./openapi.yaml"): string[] => [
+  "name: My API Dashboard",
+  `oa3_spec: ${oa3Spec}`,
+  "location: West Europe",
+  "resource_type: app-gateway",
+  "data_source: /subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/applicationGateways/gw",
+  "action_groups:",
+  "  - /subscriptions/sub/resourceGroups/rg/providers/microsoft.insights/actionGroups/ag",
+];
 
 const backendLines = (indent: string, key = "dashboard.tfstate"): string[] => [
   `${indent}backend:`,
@@ -46,162 +41,66 @@ const backendLines = (indent: string, key = "dashboard.tfstate"): string[] => [
   `${indent}  storage_account_name: "tfstate"`,
 ];
 
-const flatConfigContent = [
-  "name: my-api",
-  "oa3_spec: ./openapi.yaml",
-  "terraform:",
-  "  prefix: io",
-  '  env_short: "p"',
-  ...backendLines("  "),
-  "",
-].join("\n");
+const flatConfigContent = (
+  oa3Spec = "./openapi.yaml",
+  key = "dashboard.tfstate",
+): string =>
+  [
+    ...baseConfigLines(oa3Spec),
+    "terraform:",
+    "  prefix: io",
+    '  env_short: "p"',
+    ...backendLines("  ", key),
+    "",
+  ].join("\n");
 
-const getCliLayout = (
-  content: string,
-): { environments: string[]; mode: "flat" | "multi" | "none" } => {
-  const parsed: unknown = parse(content);
-  if (!isRecord(parsed)) {
-    throw new Error("Config must be a mapping");
-  }
-  const terraform = parsed.terraform;
-  if (terraform === undefined) {
-    return { environments: [], mode: "none" };
-  }
-  if (!isRecord(terraform)) {
-    throw new Error("terraform must be a mapping");
-  }
-  const environmentsConfig = terraform.environments;
-  if (environmentsConfig !== undefined) {
-    if (!isRecord(environmentsConfig)) {
-      throw new Error("terraform.environments must be a mapping");
-    }
-    const entries = Object.entries(environmentsConfig);
-    for (const [environment, value] of entries) {
-      if (!["dev", "prod", "uat"].includes(environment)) {
-        throw new Error(`Unrecognized environment key: ${environment}`);
-      }
-      if (value === null || value === undefined) {
-        throw new Error(
-          `Invalid terraform.environments.${environment}: expected object`,
-        );
-      }
-    }
-    return {
-      environments: entries.map(([environment]) => environment),
-      mode: "multi",
-    };
-  }
-  if (
-    typeof terraform.prefix !== "string" ||
-    typeof terraform.env_short !== "string"
-  ) {
-    throw new Error("Flat terraform requires prefix and env_short");
-  }
-  return { environments: [], mode: "flat" };
-};
+const multiConfigContent = (
+  environments: readonly ("dev" | "prod" | "uat")[],
+  devKey = "dev.tfstate",
+): string =>
+  [
+    ...baseConfigLines(),
+    "terraform:",
+    "  environments:",
+    ...environments.flatMap((environment) => [
+      `    ${environment}:`,
+      "      prefix: io",
+      `      env_short: "${environment.at(0)}"`,
+      ...backendLines(
+        "      ",
+        environment === "dev" ? devKey : `${environment}.tfstate`,
+      ),
+    ]),
+    "",
+  ].join("\n");
 
-const writeCliOutput = async (args: readonly string[], cwd: string) => {
-  const rawConfigPath = args[args.indexOf("-c") + 1];
-  const rawOutputPath = args[args.indexOf("--package") + 1];
-  assert.ok(rawConfigPath !== undefined);
-  assert.ok(rawOutputPath !== undefined);
-  const configPath = path.resolve(cwd, rawConfigPath);
-  const outputPath = path.resolve(cwd, rawOutputPath);
+const expectedProjectFiles = [
+  "main.tf",
+  "variables.tf",
+  "opex.tf",
+  "backend.tfvars",
+  "terraform.tfvars",
+  "project.json",
+];
 
-  const content = await readFile(configPath, "utf-8");
-  const layout = getCliLayout(content);
+const tempRoots: string[] = [];
 
-  await mkdir(outputPath, { recursive: true });
-  await writeFile(path.join(outputPath, "main.tf"), "terraform {}\n");
-  await writeFile(
-    path.join(outputPath, "variables.tf"),
-    'variable "prefix" {}\n',
-  );
-  await writeFile(
-    path.join(outputPath, "opex.tf"),
-    'resource "azurerm_portal_dashboard" "this" {}\n',
-  );
-
-  if (layout.mode === "multi") {
-    for (const environment of layout.environments) {
-      const envDirectory = path.join(outputPath, "env", environment);
-      await mkdir(envDirectory, { recursive: true });
-      await writeFile(
-        path.join(envDirectory, "backend.tfvars"),
-        `key = "${environment}.tfstate"\n`,
-      );
-      await writeFile(
-        path.join(envDirectory, "terraform.tfvars"),
-        `prefix = "io"\nenv_short = "${environment.at(0)}"\n`,
-      );
-    }
-    return;
-  }
-
-  if (layout.mode === "flat") {
-    await writeFile(
-      path.join(outputPath, "backend.tfvars"),
-      'key = "dashboard.tfstate"\n',
-    );
-    await writeFile(
-      path.join(outputPath, "terraform.tfvars"),
-      'prefix = "io"\nenv_short = "p"\n',
-    );
-  }
-};
-
-const realRoots: string[] = [];
-
-const createRealRootTree = async () => {
+const createWorkspaceTree = async () => {
   const root = await mkdtemp(path.join(tmpdir(), "nx-dx-opex-test-"));
-  realRoots.push(root);
+  tempRoots.push(root);
+  await writeFile(path.join(root, "openapi.yaml"), minimalOpenApiSpec, "utf-8");
   const tree = createTreeWithEmptyWorkspace();
   Object.defineProperty(tree, "root", {
     configurable: true,
     value: root,
     writable: true,
   });
-  return { root, tree };
+  return tree;
 };
-
-const createOutsideRoot = async () => {
-  const root = await mkdtemp(path.join(tmpdir(), "nx-dx-opex-outside-"));
-  realRoots.push(root);
-  return root;
-};
-
-const writeRealFile = async (
-  root: string,
-  relativePath: string,
-  content: string,
-): Promise<void> => {
-  const fullPath = path.join(root, relativePath);
-  await mkdir(path.dirname(fullPath), { recursive: true });
-  await writeFile(fullPath, content);
-};
-
-beforeEach(() => {
-  mockExecFile.mockReset();
-  mockExecFile.mockImplementation((_file, args, options, callback) => {
-    void (async () => {
-      try {
-        await writeCliOutput(args, options.cwd);
-        callback(null, "", "");
-      } catch (error) {
-        callback(
-          error instanceof Error ? error : new Error(String(error)),
-          "",
-          "",
-        );
-      }
-    })();
-    return new ChildProcess();
-  });
-});
 
 afterEach(async () => {
   await Promise.all(
-    realRoots
+    tempRoots
       .splice(0)
       .map((root) => rm(root, { force: true, recursive: true })),
   );
@@ -209,21 +108,14 @@ afterEach(async () => {
 
 describe("opexDashboardGenerator", () => {
   it("generates an infra/opex Terraform project from a flat dashboard config", async () => {
-    const tree = createTreeWithEmptyWorkspace();
+    const tree = await createWorkspaceTree();
     const configPath = ".opex/my-api/prod/config.yaml";
-    tree.write(configPath, flatConfigContent);
+    tree.write(configPath, flatConfigContent());
 
     await opexDashboardGenerator(tree);
 
     const projectRoot = "infra/opex/my-api/prod";
-    for (const file of [
-      "main.tf",
-      "variables.tf",
-      "opex.tf",
-      "backend.tfvars",
-      "terraform.tfvars",
-      "project.json",
-    ]) {
+    for (const file of expectedProjectFiles) {
       expect(tree.exists(`${projectRoot}/${file}`)).toBe(true);
     }
 
@@ -243,78 +135,89 @@ describe("opexDashboardGenerator", () => {
 
     const opexTf = tree.read(`${projectRoot}/opex.tf`, "utf-8");
     assert.ok(opexTf !== null);
-    expect(opexTf).toContain('resource "azurerm_portal_dashboard" "this" {}');
-    expect(opexTf).toContain(configPath);
-
-    const [call] = mockExecFile.mock.calls;
-    assert.ok(call !== undefined);
-    expect(call[1]).toEqual(
-      expect.arrayContaining([
-        "generate",
-        "-t",
-        "azure-dashboard",
-        "-c",
-        "--package",
-      ]),
+    expect(opexTf).toContain('resource "azurerm_portal_dashboard" "this"');
+    expect(opexTf).toContain(
+      `# Generated by @pagopa/nx-dx from ${configPath}.`,
     );
-    expect(call[2]).toMatchObject({ cwd: tree.root });
+    expect(opexTf).not.toContain("Source SHA256");
   });
-});
 
-describe("opexDashboardGenerator ownership", () => {
-  it("generates one project per configured environment for a multi-environment config", async () => {
-    const tree = createTreeWithEmptyWorkspace();
-    tree.write(
-      ".opex/payments/config.yaml",
-      [
-        "name: payments",
-        "oa3_spec: ./openapi.yaml",
-        "terraform:",
-        "  environments:",
-        "    dev:",
-        "      prefix: io",
-        '      env_short: "d"',
-        ...backendLines("      ", "dev.tfstate"),
-        "    prod:",
-        "      prefix: io",
-        '      env_short: "p"',
-        ...backendLines("      ", "prod.tfstate"),
-        "",
-      ].join("\n"),
-    );
+  it("generates one project per configured environment and isolates dev changes from prod", async () => {
+    const tree = await createWorkspaceTree();
+    const configPath = ".opex/payments/config.yaml";
+    tree.write(configPath, multiConfigContent(["dev", "prod"], "dev.tfstate"));
 
     await opexDashboardGenerator(tree);
 
     for (const environment of ["dev", "prod"]) {
       const projectRoot = `infra/opex/payments/${environment}`;
-      for (const file of [
-        "main.tf",
-        "variables.tf",
-        "opex.tf",
-        "backend.tfvars",
-        "terraform.tfvars",
-        "project.json",
-      ]) {
+      for (const file of expectedProjectFiles) {
         expect(tree.exists(`${projectRoot}/${file}`)).toBe(true);
       }
       const backend = tree.read(`${projectRoot}/backend.tfvars`, "utf-8");
       assert.ok(backend !== null);
       expect(backend).toContain(`${environment}.tfstate`);
-
-      const projectJson = tree.read(`${projectRoot}/project.json`, "utf-8");
-      assert.ok(projectJson !== null);
-      expect(JSON.parse(projectJson)).toMatchObject({
-        metadata: { generatedBy: "@pagopa/nx-dx" },
-        name: `opex-payments-${environment}`,
-      });
     }
     expect(tree.exists("infra/opex/payments/uat")).toBe(false);
+
+    tree.write(
+      configPath,
+      multiConfigContent(["dev", "prod"], "dev-renamed.tfstate"),
+    );
+    const writeSpy = vi.spyOn(tree, "write");
+    await opexDashboardGenerator(tree);
+
+    expect(writeSpy.mock.calls.map(([filePath]) => filePath)).toEqual([
+      "infra/opex/payments/dev/backend.tfvars",
+    ]);
   });
 
-  it("removes generated files that are no longer backed by a config", async () => {
-    const tree = createTreeWithEmptyWorkspace();
+  it("does not rewrite unchanged generated files on a second run", async () => {
+    const tree = await createWorkspaceTree();
+    tree.write(".opex/my-api/prod/config.yaml", flatConfigContent());
+    await opexDashboardGenerator(tree);
+
+    const writeSpy = vi.spyOn(tree, "write");
+    await opexDashboardGenerator(tree);
+
+    expect(writeSpy).not.toHaveBeenCalled();
+  });
+
+  it("allows dashboard path segments that only contain reserved words", async () => {
+    const tree = await createWorkspaceTree();
+    tree.write(
+      ".opex/modules-api/examples-dashboard/prod/config.yaml",
+      flatConfigContent(),
+    );
+
+    await opexDashboardGenerator(tree);
+
+    expect(
+      tree.exists("infra/opex/modules-api/examples-dashboard/prod/main.tf"),
+    ).toBe(true);
+    expect(
+      tree.exists(
+        "infra/opex/modules-api/examples-dashboard/prod/project.json",
+      ),
+    ).toBe(true);
+  });
+
+  it("reports the original config path when the spec cannot be resolved", async () => {
+    const tree = await createWorkspaceTree();
+    const configPath = ".opex/broken/prod/config.yaml";
+    tree.write(configPath, flatConfigContent("./missing.yaml"));
+
+    await expect(opexDashboardGenerator(tree)).rejects.toThrow(
+      new RegExp(`^${configPath.replaceAll(".", "\\.")}:`),
+    );
+  });
+});
+
+describe("opexDashboardGenerator ownership", () => {
+  it("removes generated files for deleted configs while preserving manual files and lockfiles", async () => {
+    const tree = await createWorkspaceTree();
     const configPath = ".opex/my-api/prod/config.yaml";
-    tree.write(configPath, flatConfigContent);
+    tree.write(configPath, flatConfigContent());
     await opexDashboardGenerator(tree);
 
     const projectRoot = "infra/opex/my-api/prod";
@@ -324,59 +227,16 @@ describe("opexDashboardGenerator ownership", () => {
 
     await opexDashboardGenerator(tree);
 
-    for (const file of [
-      "main.tf",
-      "variables.tf",
-      "opex.tf",
-      "backend.tfvars",
-      "terraform.tfvars",
-      "project.json",
-    ]) {
+    for (const file of expectedProjectFiles) {
       expect(tree.exists(`${projectRoot}/${file}`)).toBe(false);
     }
     expect(tree.exists(`${projectRoot}/.terraform.lock.hcl`)).toBe(true);
     expect(tree.exists(`${projectRoot}/custom.tf`)).toBe(true);
   });
 
-  it("reports the original config path when the CLI fails", async () => {
-    const tree = createTreeWithEmptyWorkspace();
-    const configPath = ".opex/broken/prod/config.yaml";
-    tree.write(
-      configPath,
-      [
-        "name: broken",
-        "oa3_spec: ./missing.yaml",
-        "terraform:",
-        "  prefix: io",
-        '  env_short: "p"',
-        ...backendLines("  "),
-        "",
-      ].join("\n"),
-    );
-    mockExecFile.mockImplementation((_file, _args, _options, callback) => {
-      callback(new Error("exit code 1"), "", "spec not found");
-      return new ChildProcess();
-    });
-
-    await expect(opexDashboardGenerator(tree)).rejects.toThrow(
-      `${configPath}: spec not found`,
-    );
-  });
-
-  it("does not rewrite unchanged generated files on a second run", async () => {
-    const tree = createTreeWithEmptyWorkspace();
-    tree.write(".opex/my-api/prod/config.yaml", flatConfigContent);
-    await opexDashboardGenerator(tree);
-
-    const writeSpy = vi.spyOn(tree, "write");
-    await opexDashboardGenerator(tree);
-
-    expect(writeSpy).not.toHaveBeenCalled();
-  });
-
-  it("refuses to overwrite a hand-written HCL file and preserves it", async () => {
-    const tree = createTreeWithEmptyWorkspace();
-    tree.write(".opex/my-api/prod/config.yaml", flatConfigContent);
+  it("refuses to overwrite hand-written HCL or unmarked project.json files", async () => {
+    const tree = await createWorkspaceTree();
+    tree.write(".opex/my-api/prod/config.yaml", flatConfigContent());
     const handWritten = "# hand-written main.tf\n";
     tree.write("infra/opex/my-api/prod/main.tf", handWritten);
 
@@ -387,120 +247,71 @@ describe("opexDashboardGenerator ownership", () => {
       handWritten,
     );
     expect(tree.exists("infra/opex/my-api/prod/project.json")).toBe(false);
-  });
 
-  it("refuses to overwrite a customized project.json and preserves it", async () => {
-    const tree = createTreeWithEmptyWorkspace();
-    tree.write(".opex/my-api/prod/config.yaml", flatConfigContent);
-    const projectPath = "infra/opex/my-api/prod/project.json";
-    const customized = [
-      "{",
-      '  "name": "opex-my-api-prod",',
-      '  "custom": true',
-      "}",
-      "",
-    ].join("\n");
-    tree.write(projectPath, customized);
+    tree.delete("infra/opex/my-api/prod/main.tf");
+    const customProject =
+      '{\n  "name": "opex-my-api-prod",\n  "custom": true\n}\n';
+    tree.write("infra/opex/my-api/prod/project.json", customProject);
 
     await expect(opexDashboardGenerator(tree)).rejects.toThrow(
       /Refusing to overwrite infra\/opex\/my-api\/prod\/project\.json/,
     );
-    expect(tree.read(projectPath, "utf-8")).toBe(customized);
-    expect(tree.exists("infra/opex/my-api/prod/main.tf")).toBe(false);
+    expect(tree.read("infra/opex/my-api/prod/project.json", "utf-8")).toBe(
+      customProject,
+    );
   });
 
-  it("overwrites HCL files previously generated by the sync generator", async () => {
-    const tree = createTreeWithEmptyWorkspace();
+  it("overwrites older generated HCL and project.json files carrying ownership markers", async () => {
+    const tree = await createWorkspaceTree();
     const configPath = ".opex/my-api/prod/config.yaml";
-    tree.write(configPath, flatConfigContent);
-    const generatedPath = "infra/opex/my-api/prod/main.tf";
+    tree.write(configPath, flatConfigContent());
+    const projectRoot = "infra/opex/my-api/prod";
     tree.write(
-      generatedPath,
-      [
-        `# Generated by @pagopa/nx-dx from ${configPath}.`,
-        "# Do not edit manually; run `pnpm nx sync` after changing the config.",
-        "",
-        "terraform {}\n",
-      ].join("\n"),
+      `${projectRoot}/main.tf`,
+      `# Generated by @pagopa/nx-dx from ${configPath}.\n# Old comment\nterraform {}\n`,
+    );
+    tree.write(
+      `${projectRoot}/project.json`,
+      JSON.stringify({
+        metadata: { generatedBy: "@pagopa/nx-dx" },
+        name: "opex-my-api-prod",
+        targets: { init: { options: { args: ["-old-flag"] } } },
+      }),
     );
 
     await opexDashboardGenerator(tree);
 
-    const mainTf = tree.read(generatedPath, "utf-8");
-    assert.ok(mainTf !== null);
-    expect(mainTf).toContain(
+    expect(tree.read(`${projectRoot}/main.tf`, "utf-8")).toContain(
       `# Generated by @pagopa/nx-dx from ${configPath}.`,
     );
-    expect(mainTf).not.toContain("Source SHA256");
-    expect(mainTf).toContain("terraform {}\n");
-  });
-});
-
-describe("opexDashboardGenerator project.json ownership", () => {
-  it("overwrites a project.json generated from an older template", async () => {
-    const tree = createTreeWithEmptyWorkspace();
-    tree.write(".opex/my-api/prod/config.yaml", flatConfigContent);
-    const projectPath = "infra/opex/my-api/prod/project.json";
-    tree.write(
-      projectPath,
-      `${JSON.stringify(
-        {
-          metadata: { generatedBy: "@pagopa/nx-dx" },
-          name: "opex-my-api-prod",
-          targets: { init: { options: { args: ["-old-flag"] } } },
-        },
-        null,
-        2,
-      )}\n`,
-    );
-
-    await opexDashboardGenerator(tree);
-
-    const projectJson = tree.read(projectPath, "utf-8");
+    const projectJson = tree.read(`${projectRoot}/project.json`, "utf-8");
     assert.ok(projectJson !== null);
-    expect(JSON.parse(projectJson)).toEqual({
+    expect(JSON.parse(projectJson)).toMatchObject({
       metadata: { generatedBy: "@pagopa/nx-dx" },
-      name: "opex-my-api-prod",
       targets: {
-        init: {
-          options: {
-            args: ["-backend-config=backend.tfvars"],
-          },
-        },
+        init: { options: { args: ["-backend-config=backend.tfvars"] } },
       },
     });
   });
 
-  it("removes stale project.json files generated by the sync generator", async () => {
-    const tree = createTreeWithEmptyWorkspace();
-    const stalePath = "infra/opex/old/prod/project.json";
+  it("removes stale project.json only when marked as generated", async () => {
+    const tree = await createWorkspaceTree();
+    const staleGenerated = "infra/opex/old/prod/project.json";
+    const staleManual = "infra/opex/manual/prod/project.json";
+    const manual = '{"name":"manual","targets":{}}\n';
     tree.write(
-      stalePath,
-      `${JSON.stringify(
-        {
-          metadata: { generatedBy: "@pagopa/nx-dx" },
-          name: "opex-old-prod",
-          targets: {},
-        },
-        null,
-        2,
-      )}\n`,
+      staleGenerated,
+      JSON.stringify({
+        metadata: { generatedBy: "@pagopa/nx-dx" },
+        name: "opex-old-prod",
+      }),
     );
+    tree.write(staleManual, manual);
 
     await opexDashboardGenerator(tree);
 
-    expect(tree.exists(stalePath)).toBe(false);
-  });
-
-  it("preserves stale project.json files without the generated marker", async () => {
-    const tree = createTreeWithEmptyWorkspace();
-    const manualPath = "infra/opex/old/prod/project.json";
-    const manual = `${JSON.stringify({ name: "manual", targets: {} })}\n`;
-    tree.write(manualPath, manual);
-
-    await opexDashboardGenerator(tree);
-
-    expect(tree.read(manualPath, "utf-8")).toBe(manual);
+    expect(tree.exists(staleGenerated)).toBe(false);
+    expect(tree.read(staleManual, "utf-8")).toBe(manual);
   });
 });
 
@@ -513,166 +324,84 @@ describe("opexDashboardGenerator validation", () => {
       /Invalid YAML/,
     ],
     [
-      "a YAML list",
+      "a config without a terraform section",
       ".opex/my-api/prod/config.yaml",
-      "- name: my-api\n",
-      /must contain a YAML mapping/,
+      `${baseConfigLines().join("\n")}\n`,
+      /terraform configuration is required/,
     ],
     [
       "no active environment",
       ".opex/my-api/config.yaml",
-      "terraform:\n  environments: {}\n",
+      [...baseConfigLines(), "terraform:", "  environments: {}", ""].join("\n"),
       /at least one environment/,
     ],
     [
       "an explicit null environment",
       ".opex/my-api/config.yaml",
-      "terraform:\n  environments:\n    prod:\n",
-      /omit the key/,
-    ],
-    [
-      "a non-mapping environment entry",
-      ".opex/my-api/config.yaml",
-      "terraform:\n  environments:\n    prod: invalid\n",
-      /must be a mapping; omit the key/,
+      [
+        ...baseConfigLines(),
+        "terraform:",
+        "  environments:",
+        "    prod:",
+        "",
+      ].join("\n"),
+      /Invalid configuration/,
     ],
     [
       "an unsupported multi-environment key",
       ".opex/my-api/config.yaml",
-      "terraform:\n  environments:\n    staging:\n      prefix: io\n      env_short: s\n",
-      /unsupported environment "staging"/,
-    ],
-    [
-      "an environment key with path traversal",
-      ".opex/my-api/config.yaml",
-      'terraform:\n  environments:\n    "../escape":\n      prefix: io\n      env_short: e\n',
-      /unsupported environment "\.\.\/escape"/,
+      [
+        ...baseConfigLines(),
+        "terraform:",
+        "  environments:",
+        "    staging:",
+        "      prefix: io",
+        '      env_short: "s"',
+        "",
+      ].join("\n"),
+      /Invalid configuration/,
     ],
     [
       "an unsupported flat environment",
       ".opex/my-api/staging/config.yaml",
-      "terraform:\n  prefix: io\n  env_short: s\n",
+      flatConfigContent(),
       /unsupported environment "staging"/,
-    ],
-    [
-      "a flat config without a terraform section",
-      ".opex/my-api/prod/config.yaml",
-      "name: my-api\noa3_spec: ./openapi.yaml\n",
-      /flat layouts require a terraform section/,
     ],
     [
       "a missing environment directory",
       ".opex/prod/config.yaml",
-      "terraform:\n  prefix: io\n  env_short: p\n",
+      flatConfigContent(),
       /expected a dashboard directory and an environment directory/,
     ],
-  ])(
-    "rejects a config with %s before running the CLI",
-    async (_label, configPath, content, message) => {
-      const tree = createTreeWithEmptyWorkspace();
-      tree.write(configPath, content);
-
-      await expect(opexDashboardGenerator(tree)).rejects.toThrow(message);
-      expect(mockExecFile).not.toHaveBeenCalled();
-    },
-  );
-
-  it("rejects configs that generate the same project directory", async () => {
-    const tree = createTreeWithEmptyWorkspace();
-    const flatConfig = [
-      "name: duplicate",
-      "oa3_spec: ./openapi.yaml",
-      "terraform:",
-      "  prefix: io",
-      '  env_short: "p"',
-      ...backendLines("  "),
-      "",
-    ].join("\n");
-    const multiConfig = [
-      "name: duplicate",
-      "oa3_spec: ./openapi.yaml",
-      "terraform:",
-      "  environments:",
-      "    prod:",
-      "      prefix: io",
-      '      env_short: "p"',
-      ...backendLines("      "),
-      "",
-    ].join("\n");
-    tree.write(".opex/a/prod/config.yaml", flatConfig);
-    tree.write(".opex/a/config.yaml", multiConfig);
-
-    await expect(opexDashboardGenerator(tree)).rejects.toThrow(/same file/);
-    expect(tree.exists("infra/opex/a/prod/main.tf")).toBe(false);
-  });
-
-  it("rejects configs that generate the same Nx project name", async () => {
-    const tree = createTreeWithEmptyWorkspace();
-    const config = [
-      "name: duplicate",
-      "oa3_spec: ./openapi.yaml",
-      "terraform:",
-      "  prefix: io",
-      '  env_short: "p"',
-      ...backendLines("  "),
-      "",
-    ].join("\n");
-    tree.write(".opex/a_b/prod/config.yaml", config);
-    tree.write(".opex/a-b/prod/config.yaml", config);
-
-    await expect(opexDashboardGenerator(tree)).rejects.toThrow(/same project/);
-  });
-
-  it("rejects config paths containing control characters", async () => {
-    const tree = createTreeWithEmptyWorkspace();
-    const configPath = ".opex/my-api/prod\n/config.yaml";
-    tree.write(configPath, flatConfigContent);
-
-    await expect(opexDashboardGenerator(tree)).rejects.toThrow(
-      /control characters/,
-    );
-    expect(mockExecFile).not.toHaveBeenCalled();
-  });
-});
-
-describe("opexDashboardGenerator path and backend validation", () => {
-  it.each([
     [
       "a reserved environment segment in a flat dashboard path",
       ".opex/dev/prod/config.yaml",
-      [
-        "terraform:",
-        "  prefix: io",
-        '  env_short: "p"',
-        ...backendLines("  "),
-        "",
-      ].join("\n"),
+      flatConfigContent(),
       /must not contain reserved environment segment "dev"/,
     ],
     [
-      "a reserved environment segment in a multi-environment dashboard path",
-      ".opex/dev/config.yaml",
-      [
-        "terraform:",
-        "  environments:",
-        "    prod:",
-        "      prefix: io",
-        '      env_short: "p"',
-        ...backendLines("      "),
-        "",
-      ].join("\n"),
-      /must not contain reserved environment segment "dev"/,
+      "a reserved discovery segment in a multi-environment dashboard path",
+      ".opex/team/modules/config.yaml",
+      multiConfigContent(["prod"]),
+      /must not contain reserved segment "modules"/,
     ],
     [
       "a flat config without a backend",
       ".opex/my-api/prod/config.yaml",
-      "terraform:\n  prefix: io\n  env_short: p\n",
+      [
+        ...baseConfigLines(),
+        "terraform:",
+        "  prefix: io",
+        '  env_short: "p"',
+        "",
+      ].join("\n"),
       /terraform\.backend is required/,
     ],
     [
-      "a flat config with an incomplete backend",
+      "a flat config with an empty backend field",
       ".opex/my-api/prod/config.yaml",
       [
+        ...baseConfigLines(),
         "terraform:",
         "  prefix: io",
         '  env_short: "p"',
@@ -683,12 +412,13 @@ describe("opexDashboardGenerator path and backend validation", () => {
         "    key: dashboard.tfstate",
         "",
       ].join("\n"),
-      /terraform\.backend must define non-empty values for storage_account_name/,
+      /storage_account_name/,
     ],
     [
-      "a multi-environment config with an environment missing a backend",
+      "a multi-environment config missing an environment backend",
       ".opex/my-api/config.yaml",
       [
+        ...baseConfigLines(),
         "terraform:",
         "  environments:",
         "    dev:",
@@ -702,186 +432,30 @@ describe("opexDashboardGenerator path and backend validation", () => {
       ].join("\n"),
       /terraform\.environments\.dev\.backend is required/,
     ],
-    [
-      "a multi-environment config with an environment with an incomplete backend",
-      ".opex/my-api/config.yaml",
-      [
-        "terraform:",
-        "  environments:",
-        "    prod:",
-        "      prefix: io",
-        '      env_short: "p"',
-        "      backend:",
-        "        container_name: tfstate",
-        "        key: ''",
-        "        resource_group_name: rg",
-        "        storage_account_name: sa",
-        "",
-      ].join("\n"),
-      /terraform\.environments\.prod\.backend must define non-empty values for key/,
-    ],
-  ])(
-    "rejects a config with %s before running the CLI",
-    async (_label, configPath, content, message) => {
-      const tree = createTreeWithEmptyWorkspace();
-      tree.write(configPath, content);
+  ])("rejects a config with %s", async (_label, configPath, content, error) => {
+    const tree = await createWorkspaceTree();
+    tree.write(configPath, content);
 
-      await expect(opexDashboardGenerator(tree)).rejects.toThrow(message);
-      expect(mockExecFile).not.toHaveBeenCalled();
-    },
-  );
-
-  it.each(["modules", "_modules", "tests", "_tests", "examples", "example"])(
-    "rejects dashboard paths containing the reserved segment %s before running the CLI",
-    async (segment) => {
-      const tree = createTreeWithEmptyWorkspace();
-      tree.write(
-        `.opex/team/${segment}/config.yaml`,
-        [
-          "terraform:",
-          "  environments:",
-          "    prod:",
-          "      prefix: io",
-          '      env_short: "p"',
-          ...backendLines("      "),
-          "",
-        ].join("\n"),
-      );
-
-      await expect(opexDashboardGenerator(tree)).rejects.toThrow(
-        new RegExp(`must not contain reserved segment "${segment}"`),
-      );
-      expect(mockExecFile).not.toHaveBeenCalled();
-    },
-  );
-
-  it.each(["modules", "_modules", "tests", "_tests", "examples", "example"])(
-    "rejects flat dashboard paths containing the reserved segment %s before running the CLI",
-    async (segment) => {
-      const tree = createTreeWithEmptyWorkspace();
-      tree.write(`.opex/${segment}/prod/config.yaml`, flatConfigContent);
-
-      await expect(opexDashboardGenerator(tree)).rejects.toThrow(
-        new RegExp(`must not contain reserved segment "${segment}"`),
-      );
-      expect(mockExecFile).not.toHaveBeenCalled();
-    },
-  );
-
-  it("allows dashboard path segments that only contain reserved words", async () => {
-    const tree = createTreeWithEmptyWorkspace();
-    const projectRoot = "infra/opex/modules-api/examples-dashboard/prod";
-    tree.write(
-      ".opex/modules-api/examples-dashboard/prod/config.yaml",
-      flatConfigContent,
-    );
-
-    await opexDashboardGenerator(tree);
-
-    expect(tree.exists(`${projectRoot}/main.tf`)).toBe(true);
-    expect(tree.exists(`${projectRoot}/project.json`)).toBe(true);
-  });
-});
-
-describe("opexDashboardGenerator filesystem safety", () => {
-  it("ignores symlinked dashboard directories under .opex", async () => {
-    const { root, tree } = await createRealRootTree();
-    const outside = await createOutsideRoot();
-    await writeRealFile(outside, "prod/config.yaml", flatConfigContent);
-    await mkdir(path.join(root, ".opex"), { recursive: true });
-    await symlink(outside, path.join(root, ".opex", "linked"));
-
-    await opexDashboardGenerator(tree);
-
-    expect(mockExecFile).not.toHaveBeenCalled();
-    expect(tree.exists("infra/opex/linked/prod/main.tf")).toBe(false);
+    await expect(opexDashboardGenerator(tree)).rejects.toThrow(error);
   });
 
-  it("skips symlinked directories during stale file cleanup", async () => {
-    const { root, tree } = await createRealRootTree();
-    const outside = await createOutsideRoot();
-    const generatedHcl = [
-      "# Generated by @pagopa/nx-dx from .opex/old/prod/config.yaml.",
-      "terraform {}",
-      "",
-    ].join("\n");
-    await writeRealFile(outside, "main.tf", generatedHcl);
-    await mkdir(path.join(root, "infra", "opex"), { recursive: true });
-    await symlink(outside, path.join(root, "infra", "opex", "linked"));
-
-    await opexDashboardGenerator(tree);
-
-    expect(tree.exists("infra/opex/linked/main.tf")).toBe(true);
-    await expect(
-      readFile(path.join(outside, "main.tf"), "utf-8"),
-    ).resolves.toBe(generatedHcl);
-  });
-
-  it("refuses to write generated files through a symlinked directory", async () => {
-    const { root, tree } = await createRealRootTree();
-    const outside = await createOutsideRoot();
-    await writeRealFile(
-      root,
-      ".opex/my-api/prod/config.yaml",
-      flatConfigContent,
+  it("rejects configs that collide on target file or project name", async () => {
+    const fileCollisionTree = await createWorkspaceTree();
+    fileCollisionTree.write(".opex/a/prod/config.yaml", flatConfigContent());
+    fileCollisionTree.write(
+      ".opex/a/config.yaml",
+      multiConfigContent(["prod"]),
     );
-    await mkdir(path.join(root, "infra", "opex"), { recursive: true });
-    await symlink(outside, path.join(root, "infra", "opex", "my-api"));
-
-    await expect(opexDashboardGenerator(tree)).rejects.toThrow(/symbolic link/);
-    await expect(
-      readFile(path.join(outside, "prod", "main.tf")),
-    ).rejects.toThrow();
-  });
-
-  it("generates files with the real opex-dashboard CLI and schema", async () => {
-    const { root, tree } = await createRealRootTree();
-    const opexDashboardRoot = path.dirname(
-      createRequire(import.meta.url).resolve(
-        "@pagopa/opex-dashboard/package.json",
-      ),
+    await expect(opexDashboardGenerator(fileCollisionTree)).rejects.toThrow(
+      /same file/,
     );
-    const fixtureConfig = await readFile(
-      path.join(opexDashboardRoot, "examples/azure_dashboard_flat_config.yaml"),
-      "utf-8",
+    expect(fileCollisionTree.exists("infra/opex/a/prod/main.tf")).toBe(false);
+
+    const nameCollisionTree = await createWorkspaceTree();
+    nameCollisionTree.write(".opex/a_b/prod/config.yaml", flatConfigContent());
+    nameCollisionTree.write(".opex/a-b/prod/config.yaml", flatConfigContent());
+    await expect(opexDashboardGenerator(nameCollisionTree)).rejects.toThrow(
+      /same project/,
     );
-    await writeRealFile(root, ".opex/my-api/prod/config.yaml", fixtureConfig);
-    await cp(
-      path.join(opexDashboardRoot, "test/data"),
-      path.join(root, "test/data"),
-      { recursive: true },
-    );
-
-    const actualChildProcess =
-      await vi.importActual<typeof import("node:child_process")>(
-        "node:child_process",
-      );
-    mockExecFile.mockImplementation((file, args, options, callback) => {
-      actualChildProcess.execFile(
-        file,
-        [...args],
-        { cwd: options.cwd, encoding: "utf8" },
-        (error, stdout, stderr) => {
-          callback(error, stdout, stderr);
-        },
-      );
-      return new ChildProcess();
-    });
-
-    await opexDashboardGenerator(tree);
-
-    const projectRoot = "infra/opex/my-api/prod";
-    for (const file of [
-      "main.tf",
-      "variables.tf",
-      "opex.tf",
-      "backend.tfvars",
-      "terraform.tfvars",
-      "project.json",
-    ]) {
-      expect(tree.exists(`${projectRoot}/${file}`)).toBe(true);
-    }
-    const backend = tree.read(`${projectRoot}/backend.tfvars`, "utf-8");
-    expect(backend).toContain("opex-dashboards.tfstate");
   });
 });

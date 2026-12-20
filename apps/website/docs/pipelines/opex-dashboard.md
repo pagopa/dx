@@ -48,7 +48,7 @@ Two layouts are supported:
 | `.opex/<dashboard>/config.yaml`       | `terraform.environments`  | `infra/opex/<dashboard>/<env>/` per active env |
 | `.opex/<dashboard>/<env>/config.yaml` | `prefix`, `env_short`     | `infra/opex/<dashboard>/<env>/`                |
 
-Paths in `oa3_spec` are resolved from the repository root when the generator runs the CLI. When `oa3_spec` is an HTTP(S) URL, `pnpm nx sync` downloads the spec at generation time, so `sync` and `sync:check` depend on network availability and the remote content staying stable. Use a repository-relative path to keep sync deterministic and offline.
+Paths in `oa3_spec` are resolved from the repository root when the generator runs. When `oa3_spec` is an HTTP(S) URL, `pnpm nx sync` downloads the spec at generation time, so `sync` and `sync:check` depend on network availability and the remote content staying stable. Use a repository-relative path to keep sync deterministic and offline.
 
 ### Multi-environment configuration
 

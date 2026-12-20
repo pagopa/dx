@@ -23,83 +23,14 @@ export async function generateTerraformAssets(
   terraformConfig?: TerraformConfig,
 ): Promise<void> {
   try {
-    // Generate main.tf and variables.tf in parallel
-    const mainTfContent = generateMainTf();
-    const variablesTfContent = generateVariablesTf();
-
-    await Promise.all([
-      writeFile(path.join(outputPath, "main.tf"), mainTfContent, "utf-8"),
-      writeFile(
-        path.join(outputPath, "variables.tf"),
-        variablesTfContent,
-        "utf-8",
-      ),
-    ]);
-
-    // Check if using flat configuration (schema guarantees prefix and env_short are both defined)
-    if (terraformConfig && "prefix" in terraformConfig) {
-      // Flat mode: generate tfvars directly in the output directory
-      const backendTfvarsContent = generateBackendTfvars(
-        terraformConfig.backend,
-      );
-      const terraformTfvarsContent = generateTerraformTfvars({
-        backend: terraformConfig.backend,
-        env_short: terraformConfig.env_short,
-        prefix: terraformConfig.prefix,
-      });
-
-      await Promise.all([
-        writeFile(
-          path.join(outputPath, "backend.tfvars"),
-          backendTfvarsContent,
-          "utf-8",
-        ),
-        writeFile(
-          path.join(outputPath, "terraform.tfvars"),
-          terraformTfvarsContent,
-          "utf-8",
-        ),
-      ]);
-    } else if (terraformConfig && "environments" in terraformConfig) {
-      // Environment mode: generate env/ directories for dev, uat, prod
-      const envPromises = [];
-
-      for (const [env, envConfig] of Object.entries(
-        terraformConfig.environments,
-      )) {
-        if (envConfig) {
-          const envPath = path.join(outputPath, "env", env);
-
-          // Create directory and write files for each environment
-          const envPromise = (async () => {
-            await mkdir(envPath, { recursive: true });
-
-            // Generate backend.tfvars and terraform.tfvars in parallel
-            const backendTfvarsContent = generateBackendTfvars(
-              envConfig.backend,
-            );
-            const terraformTfvarsContent = generateTerraformTfvars(envConfig);
-
-            await Promise.all([
-              writeFile(
-                path.join(envPath, "backend.tfvars"),
-                backendTfvarsContent,
-                "utf-8",
-              ),
-              writeFile(
-                path.join(envPath, "terraform.tfvars"),
-                terraformTfvarsContent,
-                "utf-8",
-              ),
-            ]);
-          })();
-
-          envPromises.push(envPromise);
-        }
-      }
-
-      await Promise.all(envPromises);
-    }
+    const files = renderTerraformAssets(terraformConfig);
+    await Promise.all(
+      [...files.entries()].map(async ([relativePath, content]) => {
+        const targetPath = path.join(outputPath, relativePath);
+        await mkdir(path.dirname(targetPath), { recursive: true });
+        await writeFile(targetPath, content, "utf-8");
+      }),
+    );
   } catch (error) {
     throw new FileError(
       `Failed to generate Terraform assets in ${outputPath}: ${
@@ -107,4 +38,46 @@ export async function generateTerraformAssets(
       }`,
     );
   }
+}
+
+/**
+ * Render Terraform assets (main.tf, variables.tf, and tfvars) in memory.
+ */
+export function renderTerraformAssets(
+  terraformConfig?: TerraformConfig,
+): Map<string, string> {
+  const files = new Map<string, string>([
+    ["main.tf", generateMainTf()],
+    ["variables.tf", generateVariablesTf()],
+  ]);
+
+  if (terraformConfig && "prefix" in terraformConfig) {
+    files.set("backend.tfvars", generateBackendTfvars(terraformConfig.backend));
+    files.set(
+      "terraform.tfvars",
+      generateTerraformTfvars({
+        backend: terraformConfig.backend,
+        env_short: terraformConfig.env_short,
+        prefix: terraformConfig.prefix,
+      }),
+    );
+  } else if (terraformConfig && "environments" in terraformConfig) {
+    for (const [env, envConfig] of Object.entries(
+      terraformConfig.environments,
+    )) {
+      if (!envConfig) {
+        continue;
+      }
+      files.set(
+        `env/${env}/backend.tfvars`,
+        generateBackendTfvars(envConfig.backend),
+      );
+      files.set(
+        `env/${env}/terraform.tfvars`,
+        generateTerraformTfvars(envConfig),
+      );
+    }
+  }
+
+  return files;
 }
