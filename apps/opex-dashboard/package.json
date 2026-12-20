@@ -35,7 +35,7 @@
     }
   },
   "publishConfig": {
-    "access": "public"
+    "@pagopa:registry": "https://npm.pkg.github.com/"
   },
   "scripts": {
     "build": "tsup && tsx scripts/generate-json-schema.ts",
@@ -61,35 +61,5 @@
   },
   "engines": {
     "node": ">=22.0.0"
-  },
-  "nx": {
-    "targets": {
-      "nx-release-publish": {
-        "executor": "nx:run-commands",
-        "cache": false,
-        "options": {
-          "commands": [
-            "pnpm nx run @pagopa/opex-dashboard:publish-npmjs",
-            "pnpm nx run @pagopa/opex-dashboard:publish-github-packages"
-          ],
-          "forwardAllArgs": true,
-          "parallel": false
-        }
-      },
-      "publish-npmjs": {
-        "executor": "@nx/js:release-publish",
-        "cache": false,
-        "options": {
-          "registry": "https://registry.npmjs.org/"
-        }
-      },
-      "publish-github-packages": {
-        "executor": "@nx/js:release-publish",
-        "cache": false,
-        "options": {
-          "registry": "https://npm.pkg.github.com/"
-        }
-      }
-    }
   }
 }

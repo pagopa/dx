@@ -4,9 +4,8 @@ Nx plugin for PagoPA DX workspaces.
 
 ## Installation
 
-`@pagopa/nx-dx` is published to GitHub Packages. Its `@pagopa/opex-dashboard`
-dependency is published to both GitHub Packages and npmjs, so installs work
-whether `@pagopa` resolves from GitHub Packages or npmjs.
+`@pagopa/nx-dx` and its `@pagopa/opex-dashboard` dependency are published to
+GitHub Packages.
 
 Configure the GitHub Packages scope and token in `.npmrc`:
 
@@ -19,13 +18,6 @@ Then install the plugin:
 
 ```bash
 pnpm add -D @pagopa/nx-dx
-```
-
-With pnpm 12+, installing through the `gh:` prefix without mapping the `@pagopa`
-scope also works because `@pagopa/opex-dashboard` is available on npmjs:
-
-```bash
-pnpm add -D @pagopa/nx-dx@gh:latest
 ```
 
 ## Workflow synchronization
