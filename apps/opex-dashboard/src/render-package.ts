@@ -72,6 +72,7 @@ export async function renderAzureDashboardPackage(
     const resolver = new OA3Resolver(specPath);
     const builder = await createBuilder("azure-dashboard", {
       action_groups_ids: config.action_groups,
+      availability_threshold: config.availability_threshold,
       data_source_id: config.data_source,
       evaluation_frequency: config.evaluation_frequency,
       evaluation_time_window: config.evaluation_time_window,
