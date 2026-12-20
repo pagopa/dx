@@ -60,10 +60,10 @@
         "cache": false,
         "options": {
           "commands": [
-            "npx nx run @pagopa/opex-dashboard:publish-npmjs",
-            "npx nx run @pagopa/opex-dashboard:publish-github-packages"
+            "pnpm nx run @pagopa/opex-dashboard:publish-npmjs",
+            "pnpm nx run @pagopa/opex-dashboard:publish-github-packages"
           ],
-          "forwardAllArgs": false,
+          "forwardAllArgs": true,
           "parallel": false
         }
       },

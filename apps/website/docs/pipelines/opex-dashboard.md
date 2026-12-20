@@ -29,7 +29,7 @@ The `@pagopa/nx-dx:opex-dashboard` sync generator runs `@pagopa/opex-dashboard` 
 When you run `pnpm nx sync`:
 
 - New or changed configs update the generated files in place.
-- Generated `.tf` and `.tfvars` files carry a header with the source config path and a SHA-256 hash.
+- Generated `.tf` and `.tfvars` files carry a header naming the source config path; generated `project.json` files carry a `metadata.generatedBy` marker.
 - Files that were generated from a config that no longer exists are removed, while manually maintained files and Terraform local state are left alone.
 - Existing unchanged files are not rewritten.
 
@@ -48,7 +48,7 @@ Two layouts are supported:
 | `.opex/<dashboard>/config.yaml`       | `terraform.environments`  | `infra/opex/<dashboard>/<env>/` per active env |
 | `.opex/<dashboard>/<env>/config.yaml` | `prefix`, `env_short`     | `infra/opex/<dashboard>/<env>/`                |
 
-Paths in `oa3_spec` are resolved from the repository root when the generator runs the CLI.
+Paths in `oa3_spec` are resolved from the repository root when the generator runs the CLI. When `oa3_spec` is an HTTP(S) URL, `pnpm nx sync` downloads the spec at generation time, so `sync` and `sync:check` depend on network availability and the remote content staying stable. Use a repository-relative path to keep sync deterministic and offline.
 
 ### Multi-environment configuration
 
