@@ -56,9 +56,6 @@ ask an organization admin to revoke access for this repository only, without
 deleting the organization secrets. Confirm neither credential is available
 outside the intended CD environments.
 
-For `pagopa/dx` itself, create the secrets in `infra-prod-cd` and let Terraform
-import them and remove the repository copies.
-
 ## Inputs
 
 | Name                      | Required | Default      | Description                                                                     |
