@@ -2,6 +2,12 @@ name: Release Terraform
 
 on:
   workflow_call:
+    inputs:
+      projects:
+        description: Comma-separated Nx project names to plan and apply. Leave empty to use the event's normal project selection.
+        required: false
+        type: string
+        default: ""
 
 concurrency:
   group: terraform-release
@@ -51,6 +57,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PROJECTS_FILTER: ${{ inputs.projects }}
         run: |
           set -euo pipefail
 
@@ -103,6 +110,16 @@ jobs:
               )"
             fi
 
+            if [ -n "$PROJECTS_FILTER" ]; then
+              projects="$(
+                jq --compact-output \
+                  --arg projects "$PROJECTS_FILTER" \
+                  '($projects | split(",") | map(gsub("^[[:space:]]+|[[:space:]]+$"; "")) | map(select(length > 0))) as $selected
+                   | map(select(. as $project | $selected | index($project)))' \
+                  <<< "$projects"
+              )"
+            fi
+
             while IFS= read -r project; do
               [ -z "$project" ] && continue
               root="$(pnpm nx show project "$project" --json | jq --raw-output '.root')"
@@ -137,6 +154,16 @@ jobs:
               )"
             done < <(jq --raw-output '.[]' <<< "$projects")
           done < <(jq --compact-output '.[]' <<< "$candidate_environments")
+
+          if [ -n "$PROJECTS_FILTER" ]; then
+            while IFS= read -r project; do
+              [ -z "$project" ] && continue
+              if ! jq --exit-status --arg project "$project" 'any(.[]; .project == $project)' <<< "$project_targets" > /dev/null; then
+                printf '::error::Project %s is not a Terraform project for any configured environment.\n' "$project"
+                exit 1
+              fi
+            done < <(jq --null-input --raw-output --arg projects "$PROJECTS_FILTER" '$projects | split(",") | map(gsub("^[[:space:]]+|[[:space:]]+$"; "")) | map(select(length > 0)) | unique | .[]')
+          fi
 
           printf 'project-targets=%s\n' "$project_targets" >> "$GITHUB_OUTPUT"
 

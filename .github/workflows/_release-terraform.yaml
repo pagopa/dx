@@ -2,6 +2,12 @@ name: Release Terraform Infrastructure
 
 on:
   workflow_dispatch:
+    inputs:
+      projects:
+        description: Optional comma-separated Nx project names to plan and apply (for example core-prod,resources-prod). Leave empty for all projects.
+        required: false
+        type: string
+        default: ""
   push:
     branches:
       - main
@@ -20,4 +26,6 @@ jobs:
       # the affected Nx projects, and they may come from GitHub Packages.
       packages: read
     uses: $/.github/workflows/release-terraform-v1.yaml
+    with:
+      projects: ${{ inputs.projects }}
     secrets: inherit

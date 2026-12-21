@@ -203,6 +203,12 @@ Apply** flow, so the plan a reviewer approves is what gets applied:
 
 If no matching Nx project is found, both jobs are skipped.
 
+Pass the optional `projects` workflow input, as a comma-separated list
+of Nx project names, to limit a run to specific Terraform stacks (for
+example `core-prod,resources-prod`). Leave it empty for the default
+selection: manual dispatches plan every project for each environment,
+while other events plan only affected projects.
+
 The complete release is serialized through planning, approval and apply. Active
 runs are never cancelled. Only one run remains pending; a newer run replaces the
 pending one and generates its plan after the active release ends. The queue does
