@@ -89,7 +89,7 @@ This action automates the Nx release flow in three phases:
 ## Prerequisites
 
 - Repository configured with `nx.json` (Nx monorepo)
-- App-backed Terraform releases via `release-v2` or both App inputs require an updated `@pagopa/nx-terraform` that supports `NX_TERRAFORM_GITHUB_TOKEN`. Older App-mode executors fail because they still require the private key in their environment.
+- App-backed Terraform releases via `release-v2` or both App inputs require the `@pagopa/nx-terraform` version released with this action. Older executors fail because they still expect the private key in their environment.
 - On the scoped path, selected Terraform modules must share one GitHub owner. Create their repositories and grant the App access before the first release; the action requests `contents:write` only for those repositories.
 - `gh` CLI available in the runner
 - A pre-generated GitHub App token plus app slug, with `contents:write` and `pull-requests:write` permissions on the repository

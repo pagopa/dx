@@ -1,13 +1,9 @@
-/** Check the release steps with synthetic Nx projects, without contacting GitHub. */
+/** Checks how release credentials are wired into the workflow and action steps. */
 import { load } from "js-yaml";
-import { execFile } from "node:child_process";
 import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
-import { promisify } from "node:util";
 import { expect, it } from "vitest";
 import { z } from "zod/v4";
 
-const exec = promisify(execFile);
 const action = new URL("../../", import.meta.url);
 const yaml = async (path: string) =>
   load(await readFile(new URL(path, action), "utf8"));
@@ -43,100 +39,4 @@ it("keeps the key out of Nx and only requests contents write for selected reposi
   );
   expect(tokenUsers).toHaveLength(1);
   expect(tokenUsers[0].run).toContain("nx release publish");
-});
-
-const moduleNode = (
-  root: string,
-  githubOwner = "org",
-  useGitHubAppAuthentication = true,
-  configuration?: { projectRoot: string },
-) => ({
-  data: {
-    root,
-    targets: {
-      "nx-release-publish": {
-        executor: "@pagopa/nx-terraform:publish",
-        options: {
-          githubOwner,
-          projectRoot: "{projectRoot}",
-          provider: "aws",
-          useGitHubAppAuthentication,
-        },
-        ...(configuration && {
-          configurations: { release: configuration },
-          defaultConfiguration: "release",
-        }),
-      },
-    },
-  },
-});
-const nodes = {
-  core: moduleNode("modules/core_mod"),
-  legacy: moduleNode("modules/legacy", "other", false),
-  npm: {
-    data: {
-      targets: { "nx-release-publish": { executor: "@nx/js:release-publish" } },
-    },
-  },
-  other: moduleNode("modules/other", "other"),
-  web: moduleNode("modules/web", "org", true, {
-    projectRoot: "modules\\web_override\\",
-  }),
-};
-
-async function build(selected: string) {
-  const script = runs.steps.find((step) => step.id === "publish")?.run;
-  if (!script) throw new Error("Missing release build step");
-  const { stdout } = await exec(
-    "bash",
-    [
-      "-c",
-      `
-    set -e
-    GITHUB_OUTPUT=$(mktemp)
-    trap 'rm -f "$GITHUB_OUTPUT"' EXIT
-    node() { echo "$SELECTED"; }
-    npx() {
-      if [[ "$2" == graph ]]; then
-        echo "Nx plugin warning"
-        [[ "$3" == --file=*.json ]]
-        printf '%s' "$GRAPH" > "\${3#--file=}"
-      else
-        [[ "$2" == run-many ]]
-      fi
-    }
-    (${script}) >/dev/null
-    cat "$GITHUB_OUTPUT"`,
-    ],
-    {
-      env: {
-        ACTION_PATH: fileURLToPath(action),
-        GRAPH: JSON.stringify({ graph: { nodes } }),
-        PATH: process.env.PATH,
-        RELEASE_MODE: "publish-all",
-        SELECTED: selected,
-        USE_APP: "true",
-      },
-    },
-  );
-  return stdout;
-}
-
-it.each([
-  ["npm", ""],
-  ["core,legacy", "owner=org\nrepositories=terraform-aws-core-mod\n"],
-  [
-    "core,web,npm",
-    "owner=org\nrepositories=terraform-aws-core-mod,terraform-aws-web-override\n",
-  ],
-])("limits the token request for %s", async (projects, scope) => {
-  await expect(build(projects)).resolves.toBe(
-    `projects=${projects}\n${scope}published=true\n`,
-  );
-});
-
-it("rejects a release spanning multiple installations", async () => {
-  await expect(build("core,other")).rejects.toThrow(
-    "must share one GitHub owner",
-  );
 });

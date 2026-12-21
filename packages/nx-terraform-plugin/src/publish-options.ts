@@ -1,7 +1,18 @@
+import { basename } from "node:path";
 import * as semver from "semver";
 import { stringFormat, z } from "zod/v4";
 
 import type { TerraformProjectMetadata } from "./project-metadata.ts";
+
+export const getRepoNameFromProjectRoot = (
+  projectRoot: string,
+  provider: string,
+) => {
+  // Replace backslashes with forward slashes for cross-platform compatibility
+  const normalizedPath = projectRoot.replace(/\\/g, "/");
+  const moduleName = basename(normalizedPath).replaceAll("_", "-");
+  return `terraform-${provider}-${moduleName}`;
+};
 
 // Validates semver version strings using the semver package.
 // Accepts standard semver format (e.g., 1.2.3, 1.0.0-alpha, 1.2.3+build).

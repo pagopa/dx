@@ -3,9 +3,10 @@
 import { $ as $_ } from "execa";
 import { cp, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
 import { Octokit } from "octokit";
 
+import { getRepoNameFromProjectRoot } from "../../publish-options.ts";
 import {
   createGitHubAppOctokit,
   createGitHubAppToken,
@@ -43,15 +44,7 @@ interface PublishToGithubOptions {
   workspaceRoot: string;
 }
 
-export const getRepoNameFromProjectRoot = (
-  projectRoot: string,
-  provider: string,
-) => {
-  // Replace backslashes with forward slashes for cross-platform compatibility
-  const normalizedPath = projectRoot.replace(/\\/g, "/");
-  const moduleName = basename(normalizedPath).replaceAll("_", "-");
-  return `terraform-${provider}-${moduleName}`;
-};
+export { getRepoNameFromProjectRoot };
 
 const copyModuleDirectoryContents = async (
   sourceDirectory: string,

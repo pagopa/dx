@@ -143,6 +143,33 @@ describe("Publish Executor authentication", () => {
     },
   );
 
+  it("ignores an empty Terraform token and keeps App authentication", async () => {
+    vi.stubEnv("NX_TERRAFORM_GITHUB_TOKEN", "");
+
+    const output = await executor(
+      {
+        description: "Terraform module description",
+        githubOwner: "pagopa-dx",
+        projectRoot: "infra/modules/azure_core_infra",
+        provider: "azurerm",
+        useGitHubAppAuthentication: true,
+        version: "1.2.3",
+        workspaceRoot: "/repo",
+      },
+      baseContext,
+    );
+
+    expect(output.success).toBe(true);
+    expect(publisherMocks.publishToGithub).toHaveBeenCalledWith(
+      expect.objectContaining({
+        githubAppCredentials: expect.objectContaining({
+          clientId: "Iv23.client-id",
+        }),
+        useGitHubAppAuthentication: true,
+      }),
+    );
+  });
+
   it("fails when GitHub App credentials are missing", async () => {
     vi.stubEnv("GH_APP_CLIENT_ID", "");
     vi.stubEnv("GH_APP_KEY", "");

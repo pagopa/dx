@@ -20,7 +20,7 @@ const runExecutor: PromiseExecutor<NxReleasePublishExecutorInput> = async (
   // In App mode, a pre-generated token keeps the private key out of Nx.
   const token = process.env.NX_TERRAFORM_GITHUB_TOKEN;
   const parseResult = nxReleasePublishExecutorSchema.safeParse(
-    token === undefined || options.useGitHubAppAuthentication !== true
+    !token || options.useGitHubAppAuthentication !== true
       ? { ...options, environment: process.env }
       : {
           ...options,

@@ -13,7 +13,11 @@ import type { TerraformProjectMetadata } from "./project-metadata.ts";
 
 import { getPackageLogger } from "./logger.ts";
 import { TerraformPluginOptions } from "./options.ts";
-import { mergePublishOptions, PublishOptionsError } from "./publish-options.ts";
+import {
+  getRepoNameFromProjectRoot,
+  mergePublishOptions,
+  PublishOptionsError,
+} from "./publish-options.ts";
 
 const logger = getPackageLogger(["project"]);
 
@@ -91,6 +95,10 @@ const getPublishTarget = (
       {
         cache: false,
         executor: "@pagopa/nx-terraform:publish",
+        // Lets the release action scope the App token to this repository.
+        metadata: {
+          repository: getRepoNameFromProjectRoot(root, publishOptions.provider),
+        },
         options: {
           ...publishOptions,
           githubOwner: publishOptions.github.owner,
