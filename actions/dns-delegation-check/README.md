@@ -38,8 +38,8 @@ then compares the two sides.
   DNS zones and NS record sets in the current subscription.
 
 The collection operations only read Azure DNS data. Jobs that use the local
-action path, as DX's scheduled Drift Detection workflow does, still need to
-check out the repository so the runner can load `dist/main.cjs`.
+action path, as DX's scheduled `DNS Delegation Check` workflow does, still need
+to check out the repository so the runner can load `dist/main.cjs`.
 
 ## Usage
 
@@ -96,9 +96,9 @@ JSON array of `collect-children` outputs. It fails when:
 Matching normalizes case, ordering, and trailing dots for zones, labels, and
 name servers.
 
-DX runs this check from the scheduled `Drift Detection` workflow. It collects
-delegations from parent zone `dx.pagopa.it` and child zones `dev`, `uat`, and
-`e2e`, then compares them.
+DX runs this check from the scheduled `DNS Delegation Check` workflow. It
+collects delegations from parent zone `dx.pagopa.it` and child zones `dev`,
+`uat`, and `e2e`, then compares them.
 
 ## Tests
 

@@ -1,0 +1,153 @@
+name: DNS Delegation Check
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "00 08 * * 1-5" # Run at 08:00 Monday through Friday
+
+jobs:
+  dns_delegation_parent:
+    name: Collect parent DNS delegations
+    runs-on: ubuntu-26.04
+    environment:
+      name: infra-prod-ci
+      deployment: false
+    permissions:
+      id-token: write
+      contents: read
+    outputs:
+      data: ${{ steps.collect.outputs.data }}
+    env:
+      ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+      ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cloud Provider Login
+        uses: $/actions/csp-login
+
+      - name: Collect parent DNS delegations
+        id: collect
+        uses: $/actions/dns-delegation-check
+        with:
+          operation: collect-parent
+          zone: dx.pagopa.it
+
+  dns_delegation_dev:
+    name: Collect DEV child DNS zone
+    runs-on: ubuntu-26.04
+    environment:
+      name: infra-dev-ci
+      deployment: false
+    permissions:
+      id-token: write
+      contents: read
+    outputs:
+      data: ${{ steps.collect.outputs.data }}
+    env:
+      ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+      ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cloud Provider Login
+        uses: $/actions/csp-login
+
+      - name: Collect DEV child DNS zone
+        id: collect
+        uses: $/actions/dns-delegation-check
+        with:
+          operation: collect-children
+          zone: dx.pagopa.it
+          labels: dev
+
+  dns_delegation_uat:
+    name: Collect UAT child DNS zones
+    runs-on: ubuntu-26.04
+    environment:
+      name: infra-uat-ci
+      deployment: false
+    permissions:
+      id-token: write
+      contents: read
+    outputs:
+      data: ${{ steps.collect.outputs.data }}
+    env:
+      ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+      ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cloud Provider Login
+        uses: $/actions/csp-login
+
+      - name: Collect UAT child DNS zones
+        id: collect
+        uses: $/actions/dns-delegation-check
+        with:
+          operation: collect-children
+          zone: dx.pagopa.it
+          labels: uat,e2e
+
+  dns_delegation_compare:
+    name: Compare parent delegations with child zones
+    needs:
+      - dns_delegation_parent
+      - dns_delegation_dev
+      - dns_delegation_uat
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Compare DNS delegations
+        uses: $/actions/dns-delegation-check
+        with:
+          operation: compare
+          parent-data: ${{ needs.dns_delegation_parent.outputs.data }}
+          children-data: |
+            [
+              ${{ needs.dns_delegation_dev.outputs.data }},
+              ${{ needs.dns_delegation_uat.outputs.data }}
+            ]
+
+  dns_delegation_notify_failure:
+    name: Notify Slack on DNS delegation failure
+    needs:
+      - dns_delegation_parent
+      - dns_delegation_dev
+      - dns_delegation_uat
+      - dns_delegation_compare
+    if: ${{ always() && github.event_name == 'schedule' && (needs.dns_delegation_parent.result == 'failure' || needs.dns_delegation_dev.result == 'failure' || needs.dns_delegation_uat.result == 'failure' || needs.dns_delegation_compare.result == 'failure') }}
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Notify Slack on failure
+        uses: $/.github/actions/slack-notification
+        with:
+          id: "DNS Delegation Check"
+          title: "*DNS Delegation Check failed*"
+          text: "Parent DNS delegations do not match child zone name servers, or the check could not complete. Please check the <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|workflow run> for details."
+          slack_webhook_url: ${{ secrets.SLACK_WEBHOOK_URL }}
