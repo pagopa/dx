@@ -98,11 +98,13 @@ repository name. For the `io-denunce` repository, all its images live under
 | App CD identity of the `app-<environment>-cd` env | Writer   | push and pull `io-denunce/` | the DX bootstrap |
 | The Container App's system-assigned identity      | `reader` | pull `io-denunce/`          | you, in step 4   |
 
-To let App CD publish, pass the registry ID from DX core infrastructure to the
-bootstrap's `container_registry_id` input. The bootstrap then grants App CD
+To let App CD publish, set the bootstrap's `container_registry_id` input to the
+registry ID from DX core infrastructure, for example
+`module.core_values.container_registry.id`. The bootstrap then grants App CD
 the Container Registry Repository Writer role, limited to repositories that
-start with `<repository name>/`. In ABAC mode, Contributor or Owner on the
-registry does not allow pushing images, so this role is required.
+start with the lowercase repository name followed by `/`. In ABAC mode,
+Contributor or Owner on the registry does not allow pushing images, so this
+role is required.
 
 The examples in this guide read the registry from DX core infrastructure:
 
