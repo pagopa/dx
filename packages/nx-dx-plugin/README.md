@@ -49,6 +49,31 @@ Run `pnpm nx sync` after changing an OpEx dashboard config. The committed
 Terraform output is regenerated, and `pnpm nx sync:check` fails when a config
 change has not been synchronized.
 
+## Migrating from legacy OpEx workflows
+
+Repositories deploying dashboards with
+`.github/workflows/opex-dashboard-deploy.yaml` or
+`actions/opex-dashboard-generate` can move to the Nx Terraform flow:
+
+1. Install `@pagopa/nx-dx`, register `@pagopa/nx-dx:opex-dashboard` in
+   `sync.globalGenerators`, and call `release-terraform-v1.yaml` from the
+   release workflow with `contents: read`, `actions: read`, `id-token: write`,
+   and `packages: read` permissions.
+2. Add `terraform` metadata to every `.opex/**/config.yaml`: use
+   `terraform.environments` for multi-environment configs, or `prefix` and
+   `env_short` for single-environment configs. Keep the existing `backend`
+   values so the generated project retains the same state backend and key.
+3. Run `pnpm nx sync`, initialize each generated project with
+   `pnpm nx run <project>:init`, and commit the generated files together with
+   `.terraform.lock.hcl` and `tfmodules.lock.json`.
+4. Create `opex-<env>-ci` and `opex-<env>-cd` GitHub environments (with
+   reviewers on `-cd`), switch the release workflow to
+   `release-terraform-v1.yaml`, and remove the legacy workflow job together
+   with the files it generated under `.opex`.
+
+The legacy workflow and action keep working until 2027-03-14. Full steps:
+[Deploy OpEx Dashboards](https://dx.pagopa.it/docs/pipelines/opex-dashboard#migrating-from-the-legacy-workflow).
+
 ## Nx Release for `project.json` projects
 
 Projects without a package manifest can store their release version in
