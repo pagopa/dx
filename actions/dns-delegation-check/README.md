@@ -96,9 +96,10 @@ JSON array of `collect-children` outputs. It fails when:
 Matching normalizes case, ordering, and trailing dots for zones, labels, and
 name servers.
 
-DX runs this check from the scheduled `DNS Delegation Check` workflow. It
-collects delegations from parent zone `dx.pagopa.it` and child zones `dev`,
-`uat`, and `e2e`, then compares them.
+DX runs this check from the `DNS Delegation Check` workflow on a schedule and
+on demand. It collects delegations from parent zone `dx.pagopa.it` and child
+zones `dev`, `uat`, and `e2e`, then compares them. Failed runs notify Slack for
+both scheduled and manual runs.
 
 ## Tests
 
