@@ -94,8 +94,12 @@ When coding for NodeJS environments:
 - Always prefer NodeJS built-in modules over implementing custom logic (e.g., use `assert` module instead of writing custom assertion functions)
 - Code for NodeJS must be compatible with the version specified in the root `.node-version` file
 
-## Dependencies
+## Dependencies and Publishing
 
-- Use catalog versions from [pnpm-workspace.yaml](../../pnpm-workspace.yaml) for common packages
-- Add dependencies: `pnpm --filter <workspace-name> add <package-name>`
-- Add root-level dependencies: `pnpm add -w <package-name>`
+- Use catalog versions from [pnpm-workspace.yaml](../../pnpm-workspace.yaml) for common packages.
+- Add dependencies: `pnpm --filter <workspace-name> add <package-name>`.
+- Add root-level dependencies: `pnpm add -w <package-name>`.
+- **Align registries for published `@pagopa/*` packages**: Published packages in this repository target either GitHub Packages (`publishConfig["@pagopa:registry"] = "https://npm.pkg.github.com/"`, e.g. `@pagopa/nx-*`, `@pagopa/oxlint-config`, `@pagopa/dx-tasks`) or npmjs (no `publishConfig`, e.g. `@pagopa/azure-tracing`, `@pagopa/dx-cli`). Before adding a runtime `workspace:^` dependency to a GitHub-Packages package, verify that the dependency also publishes to GitHub Packages: `workspace:^` succeeds locally, but external consumers mapping `@pagopa:registry` to GitHub Packages fail to install npmjs-only dependencies.
+- **Weigh consumer footprint and reuse sibling libraries**: Before adding heavy runtime dependencies to a multi-purpose published package (such as `@pagopa/nx-dx`), verify that every consumer should pay that install cost (otherwise isolate the entry point or make the dependency optional), and reuse libraries already used by sibling packages rather than adding duplicate parsers or helpers.
+- **Treat registry changes as breaking**: Moving a published package between npmjs and GitHub Packages breaks existing consumer installations and requires a `major` version plan with migration steps unless explicitly scoped otherwise.
+- **Preserve CLI flags in custom `nx-release-publish` targets**: Invoke nested Nx targets with `pnpm nx` (never `npx nx`) and keep `forwardAllArgs: true` (or explicit flag forwarding) on `nx:run-commands` publish targets so `--dry-run`, `--tag`, `--otp`, and `--first-release` reach every publish command.

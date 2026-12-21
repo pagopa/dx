@@ -1,0 +1,21 @@
+---
+description: Guidelines for authoring Nx plugins, sync generators, and executors in this repository.
+applyTo: "packages/nx-*/**, **/generators/**, **/executors/**"
+---
+
+# Copilot Guidelines for Nx Plugins and Generators
+
+## Sync Generators
+
+- **Use version-independent ownership markers**: Mark every generated file with a signal that survives template updates (a header comment for HCL/YAML, `metadata.generatedBy` for `project.json`). Verify ownership before overwriting or deleting stale files, and fail before writing anything when an unmarked file collides. Compare against the ownership marker rather than exact equality with the current template so future template upgrades and cleanups continue to work.
+- **Keep diffs minimal to bound `nx affected`**: Make each generated file a pure function of its own rendered output. Omit whole-config hashes, timestamps, or cross-environment metadata (`nx sync:check` already compares output bytes), so changes in one environment leave untouched environments (such as `prod`) unaffected.
+- **Match downstream CI formatting**: Emit files already formatted for downstream CI checks (`terraform fmt -check`, `oxfmt`, `lint`), so format checks and `pnpm nx sync:check` agree without manual post-formatting.
+- **Operate through Nx `Tree` and workspace APIs**: Read and write files through the Nx `Tree` rather than walking the real filesystem with `node:fs`. Import programmatic APIs from sibling workspace packages instead of spawning CLI subprocesses with temporary directories, keep `nx sync:check` deterministic offline, and validate real domain invariants rather than adding speculative checks on constant-built paths.
+
+## Cross-Plugin Contracts
+
+- **Check `@pagopa/nx-terraform` before generating or routing Terraform projects**: Read [packages/nx-terraform-plugin/README.md](../../packages/nx-terraform-plugin/README.md) (_Project discovery_ and _Terraform module locking_) whenever a generator creates Terraform roots or `project.json` files. Enforce the full discovery contract: reserved directory segments (`modules`, `_modules`, `tests`, `_tests`, `examples`, `example`), first-segment environment inference (`dev`, `uat`, `prod` plus `additionalEnvironments` from `nx.json`), and frozen lockfile requirements for `init:ci`.
+
+## Verification
+
+- Verify generated outputs end-to-end against downstream contracts (`fmt:ci`, `nx sync:check`), template-upgrade overwrites, unmarked-file collision refusals, stale-output cleanup, and non-default configuration options.
