@@ -56,13 +56,19 @@ export function selectAcrLoginServers(
   const servers = new Set<string>();
   for (const imageName of imageNames) {
     if (!imageName) continue;
+    // The resolved imageName is "<registry>/<repository>", so its first
+    // segment is the exact registry host Docker must log in to.
     const host = imageName.split("/", 1)[0];
+    // Only ACR needs a login here; GHCR is handled by the existing GHCR step.
     if (!host.toLowerCase().endsWith(ACR_SUFFIX)) continue;
+    // ACR login servers are lowercase and may carry a DNS hash
+    // ("<name>-<hash>.azurecr.io"); reject anything else before calling az.
     if (!ACR_LOGIN_SERVER.test(host)) {
       throw new Error(`Invalid ACR login server '${host}' in '${imageName}'`);
     }
     servers.add(host);
   }
+  // Apps sharing one registry need a single login.
   return [...servers].sort();
 }
 

@@ -187,7 +187,9 @@ jobs:
       - name: Cloud Login
         uses: pagopa/dx/actions/csp-login@main
 
-      # az acr manifest is in preview; it reads the registry through ARM, then repository metadata.
+      # Pin the tag to its immutable digest so every stage deploys the same image.
+      # az acr manifest is in preview: it finds the registry through ARM, then
+      # reads the manifest with the identity's repository-scoped role.
       - name: Resolve ACR image digest
         id: acr
         if: ${{ needs.verify-image.outputs.is_acr == 'true' }}
