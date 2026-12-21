@@ -14,12 +14,18 @@ locals {
   }
 }
 
+data "azurerm_private_dns_zone" "tests_peps" {
+  for_each = toset(var.private_dns_zone_names)
+
+  name                = each.value
+  resource_group_name = var.vnet_common.resource_group_name
+}
+
 resource "azurerm_private_dns_zone_virtual_network_link" "tests_peps" {
   for_each = local.private_dns_zone_map
 
   name                  = azurerm_virtual_network.tests[each.value.test_mode].name
-  resource_group_name   = var.vnet_common.resource_group_name
-  private_dns_zone_name = var.private_dns_zone_names[index(var.private_dns_zone_names, each.value.private_dns_zone)]
+  private_dns_zone_id   = data.azurerm_private_dns_zone.tests_peps[each.value.private_dns_zone].id
   virtual_network_id    = azurerm_virtual_network.tests[each.value.test_mode].id
   registration_enabled  = false
 
