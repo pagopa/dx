@@ -89,17 +89,22 @@ also reach the registry.
 
 ## 2. Grant repository access
 
-Give each application its own repository prefix, such as `payments/`, and grant
-each identity only that prefix with the `container_registry` input of
-[`azure_role_assignments`](https://registry.terraform.io/modules/pagopa-dx/azure-role-assignments/azurerm/latest):
+Access is granted per repository prefix, and every prefix starts with the Git
+repository name. For the `io-denunce` repository, all its images live under
+`io-denunce/`, for example `io-denunce/sdi-ca`.
 
-| Identity                                      | Role     | Allows                    |
-| --------------------------------------------- | -------- | ------------------------- |
-| App CD identity of the `<environment>-cd` env | `writer` | push and pull `payments/` |
-| The Container App's system-assigned identity  | `reader` | pull `payments/`          |
+| Identity                                          | Role     | Allows                      | Granted by       |
+| ------------------------------------------------- | -------- | --------------------------- | ---------------- |
+| App CD identity of the `app-<environment>-cd` env | Writer   | push and pull `io-denunce/` | the DX bootstrap |
+| The Container App's system-assigned identity      | `reader` | pull `io-denunce/`          | you, in step 4   |
 
-Add the publisher assignment where the bootstrap is managed. The examples in
-this guide read the registry from DX core infrastructure:
+To let App CD publish, pass the registry ID from DX core infrastructure to the
+bootstrap's `container_registry_id` input. The bootstrap then grants App CD
+the Container Registry Repository Writer role, limited to repositories that
+start with `<repository name>/`. In ABAC mode, Contributor or Owner on the
+registry does not allow pushing images, so this role is required.
+
+The examples in this guide read the registry from DX core infrastructure:
 
 ```hcl
 module "azure_core_values" {
@@ -115,49 +120,28 @@ locals {
 }
 ```
 
-Without core, set `local.container_registry` to an object with the registry's
-`id` and `login_server` instead. The registry ID must be known at plan time,
-so don't take it from a resource created in the same apply.
+`module.azure_core_values.container_registry` is `null` until the core state
+has been upgraded and applied, so apply core first. Without core, set
+`local.container_registry` to an object with the registry's `id` and
+`login_server` instead, using values known at plan time.
 
-With core, `module.azure_core_values.container_registry` is `null` until the
-core state has been upgraded and applied, so apply core first.
-
-```hcl
-module "app_cd_registry_roles" {
-  source  = "pagopa-dx/azure-role-assignments/azurerm"
-  version = "~> 5.1"
-
-  principal_id    = module.bootstrap.identities.app.cd.principal_id
-  subscription_id = local.registry_subscription_id
-
-  container_registry = [{
-    id                  = local.container_registry.id
-    role                = "writer"
-    repository_prefixes = ["payments/"]
-    description         = "Publish and verify payments images"
-  }]
-}
-```
-
-Any job running
-in `<environment>-cd` can push to `payments/`, so keep that environment limited
-to trusted branches, such as `main`. The Container App's assignment is shown in
-[step 4](#4-create-the-container-app).
+Any job running in `app-<environment>-cd` can push to the repository's images,
+so keep that environment limited to trusted branches, such as `main`.
 
 ## 3. Configure the Nx project
 
 Set the registry for each project that publishes to ACR, with the exact
-`login_server`, and give each app its own repository under the prefix granted in
-step 2. In `package.json`:
+`login_server`, and give each app its own repository name starting with the Git
+repository name, as required by step 2. In `package.json`:
 
 ```json
 {
-  "name": "payments-api",
+  "name": "sdi-ca",
   "nx": {
     "release": {
       "docker": {
         "registryUrl": "iopitnimagescr01-abc123.azurecr.io",
-        "repositoryName": "payments/api"
+        "repositoryName": "io-denunce/sdi-ca"
       }
     }
   }
@@ -172,23 +156,23 @@ for the full configuration. Check that the resolved `docker:push` target points
 to the registry:
 
 ```bash
-pnpm nx show project payments-api --json | jq -r '.targets["docker:push"].options.imageName'
+pnpm nx show project sdi-ca --json | jq -r '.targets["docker:push"].options.imageName'
 ```
 
 ## 4. Create the Container App
 
 Create the Container App with a public bootstrap image, then grant its
-system-assigned identity `reader` on the app's repositories.
+system-assigned identity `reader` on the repository's prefix.
 `module.container_app_environment` stands for your existing Container App
 Environment.
 
 ```hcl
-module "payments_api" {
+module "sdi_ca" {
   source  = "pagopa-dx/azure-container-app/azurerm"
   version = "~> 9.0"
 
-  environment                  = merge(local.environment, { app_name = "payments-api" })
-  resource_group_name          = data.azurerm_resource_group.payments.name
+  environment                  = merge(local.environment, { app_name = "sdi-ca" })
+  resource_group_name          = data.azurerm_resource_group.app.name
   container_app_environment_id = module.container_app_environment.id
 
   acr_registry        = local.container_registry.login_server
@@ -197,7 +181,7 @@ module "payments_api" {
 
   containers = [
     {
-      name  = "payments-api"
+      name  = "sdi-ca"
       image = "mcr.microsoft.com/k8se/quickstart:latest"
 
       liveness_probe = {
@@ -209,18 +193,18 @@ module "payments_api" {
   tags = local.tags
 }
 
-module "payments_api_registry_roles" {
+module "sdi_ca_registry_roles" {
   source  = "pagopa-dx/azure-role-assignments/azurerm"
   version = "~> 5.1"
 
-  principal_id    = module.payments_api.principal_id
+  principal_id    = module.sdi_ca.principal_id
   subscription_id = local.registry_subscription_id
 
   container_registry = [{
     id                  = local.container_registry.id
     role                = "reader"
-    repository_prefixes = ["payments/"]
-    description         = "Pull payments-api images"
+    repository_prefixes = ["io-denunce/"]
+    description         = "Pull io-denunce images"
   }]
 }
 ```
@@ -263,7 +247,7 @@ jobs:
 
 The values come from the `app-prod-cd` environment, where the DX bootstrap
 already sets them; GitHub requires the caller to pass environment secrets to a
-reusable workflow even though the release job runs in that environment. 
+reusable workflow even though the release job runs in that environment.
 
 `az acr login` finds the registry through Azure Resource Manager in the App CD
 subscription, so the registry must be in the subscription of
