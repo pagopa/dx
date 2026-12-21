@@ -46,7 +46,12 @@ Avoid "YAML hell" by keeping workflow files focused on orchestration rather than
 
 - **Concurrency Groups**: Use concurrency groups to prevent parallel runs where sequential execution is needed (e.g., deployments).
 
-### 6. Documentation
+### 6. Environment Gating and Workflow Symmetry
+
+- **Gate on existing paired environments**: When dynamically discovering GitHub Environments for plan or apply jobs, preserve full environment names (including family prefixes such as `infra-` and `opex-`) and schedule a project, or reference either `environment:` name, only when BOTH exact paired environments (`*-ci` for plan and `*-cd` for apply) already exist. Referencing any missing `environment:` name, including a derived `*-ci` from an existing `*-cd`, causes GitHub Actions to auto-create it without protection rules or required reviewers.
+- **Keep validation and release symmetric**: `.github/workflows/validate-v2.yaml` and `.github/workflows/release-terraform-v1.yaml` (along with `_release-terraform.yaml`) form a coupled pair for Terraform discovery and routing. When adding a project family, environment prefix (`*-ci` / `*-cd`), or path routing rule in one, update the counterpart workflow and exclude the new family from generic `infra-*` jobs so plans and credentials stay isolated.
+
+### 7. Documentation
 
 - **Hidden Requirements**: Clearly document any hidden requirements or dependencies in pipelines.
 - **Input Descriptions**: Provide detailed descriptions for each input parameter to clarify their purpose and usage.

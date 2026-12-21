@@ -1,6 +1,6 @@
 ---
 description: This file describes the Terraform code style for the project.
-applyTo: "**/*.tf, **/*.tfvars"
+applyTo: "**/*.tf, **/*.tfvars, **/project.json, nx.json, .github/workflows/**/*.yaml, .github/workflows/**/*.yml, apps/website/docs/terraform/**/*.md, apps/website/docs/terraform/**/*.mdx, apps/website/docs/monorepository-setup.mdx, plugins/terraform/**/*.md, packages/nx-terraform-plugin/README.md"
 ---
 
 # Copilot Guidelines for Terraform Code
@@ -23,3 +23,8 @@ applyTo: "**/*.tf, **/*.tfvars"
 - Store Terraform module publishing metadata (`description`, `provider`, and
   `version`) in the module's `project.json` under `metadata`. Use
   `pnpm nx release plan` for user-facing changes.
+
+## Application Projects and Migrations
+
+- **Honor `@pagopa/nx-terraform` discovery and locking**: Before generating, organizing, or routing Terraform application projects, read [packages/nx-terraform-plugin/README.md](../../packages/nx-terraform-plugin/README.md) (_Project discovery_ and _Terraform module locking_). Application `init:ci` targets enforce frozen lockfiles (`-lockfile=readonly` and `tfmodules.lock.json`), so setup checklists and migration guides must include running local `pnpm nx run <project>:init` and committing both `.terraform.lock.hcl` and `tfmodules.lock.json`.
+- **Preserve Terraform state across directory moves**: Moving a Terraform working directory does not change backend state identity. Migration guides must keep the existing backend and state key, disable any legacy pipeline before the first Nx release, and use `terraform init -migrate-state` only when changing backend or key—never instruct users to delete a live state key.
