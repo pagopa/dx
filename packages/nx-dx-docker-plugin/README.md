@@ -308,12 +308,12 @@ example a public image on GHCR and a private one on an Azure Container Registry
 
 ```json
 {
-  "name": "private-app",
+  "name": "sdi-ca",
   "nx": {
     "release": {
       "docker": {
         "registryUrl": "myregistry-abc123.azurecr.io",
-        "repositoryName": "private-app"
+        "repositoryName": "io-denunce/sdi-ca"
       }
     }
   }
@@ -326,7 +326,9 @@ or is `localhost`; a bare name such as `myregistry` fails, because Docker would
 treat it as a Docker Hub namespace.
 Several apps can share one registry, each with its own `repositoryName`. For
 ACR, use the registry's exact `loginServer`: hostnames can include a DNS hash
-that cannot be derived from the registry name.
+that cannot be derived from the registry name. Prefix `repositoryName` with the
+lowercase Git repository name (`<repository-name>/<app>`, for example
+`io-denunce/sdi-ca`).
 
 `docker:push` and `nx-release-publish` use `<registryUrl>/<repositoryName>` as
 the image name. Read it with `nx show project my-app --json` at
@@ -334,8 +336,9 @@ the image name. Read it with `nx show project my-app --json` at
 
 The plugin is registry-agnostic and does not log in. Authenticate Docker to
 each registry before pushing. For ACR, the release workflow logs Docker in with
-the App CD identity, which needs the repository-scoped Container Registry
-Repository Writer role.
+the App CD identity. The environment bootstrap grants that identity Container
+Registry Repository Writer only on the `<repository-name>/` prefix, so pushes
+to other repository names are denied.
 
 ## Package Development
 
