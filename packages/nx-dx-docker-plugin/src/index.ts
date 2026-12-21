@@ -34,17 +34,25 @@ import {
 
 const dockerfileGlob = "**/Dockerfile";
 
-// Docker treats the first image-name segment as a registry only when it
-// contains a dot or a port, or is `localhost`; otherwise a value such as
-// `myregistry` silently resolves to a Docker Hub namespace.
+// A registryUrl is a Docker registry host (hostname or IPv4, optional `:port`),
+// optionally followed by lowercase namespace path components such as
+// `ghcr.io/pagopa`. No scheme, trailing slash or whitespace: they would yield
+// an invalid image name such as `https://host/my-app`. Docker reads the first
+// segment as a registry only when it contains a dot or a port, or is
+// `localhost`; otherwise `myregistry` silently becomes a Docker Hub namespace.
+const hostLabel = "[a-zA-Z0-9](?:[a-zA-Z0-9-]*[a-zA-Z0-9])?";
+const registryHost = `(?:localhost|${hostLabel}(?:\\.${hostLabel})+)(?::[0-9]+)?|${hostLabel}:[0-9]+`;
+const pathComponent = "[a-z0-9]+(?:(?:[._]|__|-+)[a-z0-9]+)*";
+const registryUrlPattern = new RegExp(
+  `^(?:${registryHost})(?:/${pathComponent})*$`,
+);
+
 const registryUrlSchema = z
   .string()
-  .trim()
-  .min(1)
-  .refine((registryUrl) => {
-    const host = registryUrl.split("/")[0];
-    return host === "localhost" || host.includes(".") || host.includes(":");
-  }, "must start with a registry host containing a dot or a port, or localhost");
+  .regex(
+    registryUrlPattern,
+    "must be a registry host[:port] without scheme, optionally followed by a namespace path",
+  );
 
 interface DockerReleaseConfiguration {
   readonly registryUrl?: string;
@@ -164,12 +172,12 @@ const getRegistryUrlOverride = (
   if (registryUrl === undefined) {
     return undefined;
   }
-  // JSON may hold any type here; reject values that would otherwise be
-  // coerced into a wrong image name (e.g. `123/<repository>`).
+  // JSON may hold any type here; reject values that would otherwise produce a
+  // wrong image name (e.g. `123/<repository>` or `https://host/<repository>`).
   const parsed = registryUrlSchema.safeParse(registryUrl);
   if (!parsed.success) {
     throw new Error(
-      `Invalid release.docker.registryUrl for project '${projectRoot}': use a registry host such as myregistry.azurecr.io, not a bare name that Docker treats as a Docker Hub namespace.`,
+      `Invalid release.docker.registryUrl for project '${projectRoot}': use a registry host[:port] such as myregistry.azurecr.io, without a scheme, not a bare name that Docker treats as a Docker Hub namespace.`,
       { cause: parsed.error },
     );
   }

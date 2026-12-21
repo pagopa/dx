@@ -321,9 +321,10 @@ example a public image on GHCR and a private one on an Azure Container Registry
 ```
 
 Docker-only projects set `release.docker.registryUrl` in `project.json`. A
-project value must start with a registry host that contains a dot or a port,
-or is `localhost`; a bare name such as `myregistry` fails, because Docker would
-treat it as a Docker Hub namespace.
+project value must be a registry host (`host[:port]`, without a scheme such as
+`https://`), optionally followed by a namespace path such as `ghcr.io/pagopa`.
+The host must contain a dot or a port, or be `localhost`; a bare name such as
+`myregistry` fails, because Docker would treat it as a Docker Hub namespace.
 Several apps can share one registry, each with its own `repositoryName`. For
 ACR, use the registry's exact `loginServer`: hostnames can include a DNS hash
 that cannot be derived from the registry name. Prefix `repositoryName` with the
