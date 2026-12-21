@@ -34,7 +34,8 @@ verifies the tag on a GitHub-hosted runner using its GitHub token. For Azure
 Container Registry (ACR), a single job on the self-hosted `<env>` runner
 resolves the tag to its digest once, after App CD signs in to Azure, and every
 target is staged with that same `image@digest`, even if the tag moves during
-the run. It resolves the digest with `az acr manifest show-metadata`, which is a preview
+the run. Rollout receives the same value and promotes the revision staged with
+it. It resolves the digest with `az acr manifest show-metadata`, which is a preview
 Azure CLI command. It reads the registry resource through Azure Resource
 Manager, so the registry must be in the subscription App CD signs in to.
 Both the runner and the workload must be able to reach the registry.

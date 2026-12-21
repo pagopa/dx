@@ -245,7 +245,7 @@ jobs:
     name: Rollout ${{ matrix.targetResource.name }}
     runs-on: ["self-hosted", "${{ needs.get-project-info.outputs.env_name }}"]
     environment: ${{ inputs.environment }}
-    needs: [get-project-info, stage]
+    needs: [get-project-info, verify-image, resolve-acr-digest, stage]
     if: ${{ !cancelled() && needs.get-project-info.outputs.target_resources != '[]' && needs.stage.result == 'success' }}
     strategy:
       fail-fast: false
@@ -279,6 +279,8 @@ jobs:
         uses: pagopa/dx/actions/deploy@main
         with:
           phase: rollout
+          # Same image@digest as stage; rollout promotes the revision staged with it.
+          image: ${{ needs.verify-image.outputs.is_acr == 'true' && needs.resolve-acr-digest.outputs.image || needs.verify-image.outputs.image }}
           resource_type: ${{ matrix.targetResource.type }}
           resource_name: ${{ matrix.targetResource.name }}
           resource_group_name: ${{ matrix.targetResource.resourceGroupName }}
