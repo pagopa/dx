@@ -112,7 +112,9 @@ The `container_registry_id` input requires
 your `.terraform.lock.hcl` pins an older provider, run `terraform init -upgrade`.
 See the
 [module changelog](https://github.com/pagopa/dx/blob/main/infra/modules/azure_github_environment_bootstrap/CHANGELOG.md)
-for the migration guide.
+for the migration guide. Version 8 calls
+[`azure_role_assignments`](https://registry.terraform.io/modules/pagopa-dx/azure-role-assignments/azurerm/latest)
+`~> 5.1`, so it is available only after that module's release.
 
 The examples in this guide read the registry from DX core infrastructure:
 
