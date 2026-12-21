@@ -161,9 +161,9 @@ Set the registry for each project that publishes to ACR, with the exact
 That is enough: by default the image name is
 `<registry>/<owner>/<repository>/<project>`, here
 `iopitnimagescr01-abc123.azurecr.io/pagopa/io-denunce/sdi-ca`, which matches
-the prefix of step 2. If you set a custom `repositoryName`, keep the
-`<owner>/<repository>/` prefix, for example `pagopa/io-denunce/sdi-ca`, or the
-push is denied.
+the prefix of step 2. If you set a custom `repositoryName` or override the
+plugin's `imageNamePrefix`, keep the `<owner>/<repository>/` prefix, for
+example `pagopa/io-denunce/sdi-ca`, or the push is denied.
 
 In `project.json`, set the same keys under `release.docker`. Projects without
 their own `registryUrl` use `release.docker.registryUrl` from `nx.json`, then
