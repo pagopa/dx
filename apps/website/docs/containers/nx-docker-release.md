@@ -105,19 +105,24 @@ the job summary (`GITHUB_STEP_SUMMARY`).
 
 Use [`release-v2.yaml`](../pipelines/nx-release.md) to publish the versioned image
 with Nx Release and [`deploy-v1.yaml`](../azure/application-deployment/deploy-container-image.md)
-to deploy it. Neither workflow needs a registry input: it reads the registry
-and repository from the project's resolved `docker:push` target.
+to deploy it. Neither workflow needs a registry input: both read the registry
+and repository from the image name the plugin resolves for the project.
 
 Set `nx.release.docker.registryUrl` in `package.json` (or
 `release.docker.registryUrl` in `project.json`) to the exact Azure public-cloud
 login server, including any DNS hash, for example
-`myregistry-abc123.azurecr.io`. Set a distinct
-`nx.release.docker.repositoryName` for each application, prefixed with the
-GitHub repository name as `<repository-name>/...` (for example
-`io-denunce/sdi-ca`). For Docker-only `project.json` projects, set
-`release.docker.repositoryName` instead. Keep the same repository for
-`docker:push` and Nx Release. Projects without their own registry use
+`myregistry-abc123.azurecr.io`. That is enough: the default image name,
+`<registry>/<owner>/<repository>/<project>` (for example
+`myregistry-abc123.azurecr.io/pagopa/io-denunce/sdi-ca`), already sits under
+the prefix App CD can push to. Projects without their own registry use
 `release.docker.registryUrl` from `nx.json`, then `ghcr.io`.
+
+To choose another image repository, set `nx.release.docker.repositoryName` in
+`package.json`, or `release.docker.repositoryName` in `project.json` for
+Docker-only projects (`metadata.docker.repositoryName` is still supported). For
+ACR it must keep the `<owner>/<repository>/` prefix, for example
+`pagopa/io-denunce/sdi-ca`. Keep the same repository for `docker:push` and Nx
+Release.
 
 Apps in the same repository can mix public GHCR and private ACR images, and
 several apps can share one ACR with distinct repository names.
@@ -127,7 +132,8 @@ mode `Contributor`, `AcrPush`, and `AcrPull` grant no image push or pull. App CD
 needs **Container Registry Repository Writer** to push and resolve digests; do
 not assign it manually. Set `container_registry_id` in the DX GitHub
 environment bootstrap (`~> 8.0`, with azurerm >= 4.60), which grants it to App
-CD for repositories starting with `<repository-name>/`. The workload identity needs
+CD for repositories starting with `<owner>/<repository>/` (for example
+`pagopa/io-denunce/`). The workload identity needs
 **Container Registry Repository Reader** to pull. Separate image repositories
 isolate permissions only when those assignments are scoped to the repository
 with ABAC conditions.

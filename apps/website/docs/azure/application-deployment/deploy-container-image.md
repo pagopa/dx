@@ -31,9 +31,10 @@ to forward the `ARM_*` secrets of the deployment environment. This differs from
 `version` is the published image tag and defaults to `latest`. Prefer a release
 version so all staging targets select the same release. For GHCR, the workflow
 verifies the tag on a GitHub-hosted runner using its GitHub token. For Azure
-Container Registry (ACR), each stage verifies the tag on its self-hosted
-`<env>` runner after App CD signs in to Azure, then stages the image by digest.
-It resolves the digest with `az acr manifest show-metadata`, which is a preview
+Container Registry (ACR), a single job on the self-hosted `<env>` runner
+resolves the tag to its digest once, after App CD signs in to Azure, and every
+target is staged with that same `image@digest`, even if the tag moves during
+the run. It resolves the digest with `az acr manifest show-metadata`, which is a preview
 Azure CLI command. It reads the registry resource through Azure Resource
 Manager, so the registry must be in the subscription App CD signs in to.
 Both the runner and the workload must be able to reach the registry.
@@ -45,9 +46,10 @@ bootstrap (`~> 8.0`, with azurerm >= 4.60) grants through
 `container_registry_id`, or with
 **Container Registry Repository Reader** when it deploys from an environment
 that does not publish. `Contributor`, `AcrPush`, and `AcrPull` grant no image
-access in that mode. For `azure_container_app`, configure `acr_registry`, grant the Container
-App's system-assigned identity a repository-scoped
-**Container Registry Repository Reader** role, and provision an initial
+access in that mode. For `azure_container_app`, configure `acr_registry` and grant a
+repository-scoped **Container Registry Repository Reader** role to the identity
+the module pulls with: the identity in `user_assigned_identity_id` when it is
+set, otherwise the Container App's system-assigned identity. Provision an initial
 pullable image. The workflow stages from an existing revision and requires
 multiple revision mode. For Linux App Service or Function Apps, grant pull
 access (the repository Reader role in ABAC mode) for both production and the
