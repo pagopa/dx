@@ -152,3 +152,18 @@ variable "additional_resource_group_ids" {
     error_message = "Only resource group IDs are allowed."
   }
 }
+
+variable "container_registry_id" {
+  type        = string
+  default     = null
+  description = "ID of an Azure Container Registry with role_assignment_mode = \"AbacRepositoryPermissions\". When set, the App CD identity gets Container Registry Repository Writer limited to repositories starting with \"<repository name>/\"."
+
+  validation {
+    condition = var.container_registry_id == null ? true : (
+      can(provider::azurerm::parse_resource_id(var.container_registry_id))
+      && lower(try(provider::azurerm::parse_resource_id(var.container_registry_id)["resource_provider"], "")) == "microsoft.containerregistry"
+      && lower(try(provider::azurerm::parse_resource_id(var.container_registry_id)["resource_type"], "")) == "registries"
+    )
+    error_message = "container_registry_id must be a Microsoft.ContainerRegistry/registries resource ID."
+  }
+}

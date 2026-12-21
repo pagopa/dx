@@ -155,6 +155,7 @@ The following table shows which bootstrap module inputs can be populated from Co
 | `private_dns_zone_resource_group_id`                  | `module.core_values.network_resource_group_id`                                             |
 | `opex_resource_group_id`                              | `module.core_values.opex_resource_group_id`                                                |
 | `additional_resource_group_ids`                       | `module.core_values.common_resource_group_id`, `module.core_values.test_resource_group_id` |
+| `container_registry_id`                               | `module.core_values.container_registry.id`                                                 |
 
 For a complete production example using Core Values Exporter, see the [DX bootstrapper implementation](https://github.com/pagopa/dx/tree/main/infra/bootstrapper/_modules/azure).
 
@@ -174,6 +175,7 @@ For a complete production example using Core Values Exporter, see the [DX bootst
 | `opex_resource_group_id`             | string      |    ✅    | Resource group for Opex dashboards                     |
 | `tags`                               | map(string) |    ✅    | Tags for all resources                                 |
 | `additional_resource_group_ids`      | set(string) |    ❌    | Extra resource groups for role assignments             |
+| `container_registry_id`              | string      |    ❌    | ABAC registry where App CD can push images             |
 
 ### Required Variables
 
@@ -381,6 +383,20 @@ additional_resource_group_ids = [
 ]
 ```
 
+#### `container_registry_id`
+
+ID of the product Azure Container Registry, created with `role_assignment_mode = "AbacRepositoryPermissions"` (for example by `azure-core-infra`). When set, the App CD identity gets _Container Registry Repository Writer_ on the registry, with an ABAC condition that limits all four Writer data actions to repositories starting with `<repository name>/` in lowercase. When `null` (default), no registry role is assigned.
+
+```hcl
+container_registry_id = module.core_values.container_registry.id
+```
+
+- In ABAC mode, Owner, Contributor and Reader grant no image push or pull, and `AcrPush` and `AcrPull` are ignored. The App CD roles this module already assigns cannot push without this input.
+- Name images `<repository name>/<image>`, matching the Nx `repositoryName` of the release workflow. Pushes to other repositories are denied.
+- The subscription Reader role of App CD covers the Azure Resource Manager read of `az acr login --name <login_server>` when the registry is in the same subscription.
+- Federated credentials don't restrict which workflow uses the App CD identity: any job in the repository that targets the App CD GitHub environment can push. Restrict that environment to trusted release branches or tags with deployment protection rules. ABAC still limits the writable repositories.
+- The Writer condition has been validated only with mocked tests. Test a push in a real subscription before relying on it.
+
 ## Gotchas
 
 ### Ensure Necessary Azure Permissions
@@ -558,6 +574,7 @@ This module includes practical examples to help you get started quickly:
 | [azurerm_role_assignment.admins_group_rgs](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_role_assignment.admins_group_rgs_kv_admin](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_role_assignment.admins_group_rgs_kv_data](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
+| [azurerm_role_assignment.app_cd_container_registry_writer](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_role_assignment.app_cd_rgs_deploy](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_role_assignment.app_cd_subscription_reader](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_role_assignment.app_cd_tf_rg_blob_contributor](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
@@ -616,6 +633,7 @@ This module includes practical examples to help you get started quickly:
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_additional_resource_group_ids"></a> [additional\_resource\_group\_ids](#input\_additional\_resource\_group\_ids) | A set of IDs for existing resource groups owned by the domain team. | `set(string)` | `[]` | no |
+| <a name="input_container_registry_id"></a> [container\_registry\_id](#input\_container\_registry\_id) | ID of an Azure Container Registry with role\_assignment\_mode = "AbacRepositoryPermissions". When set, the App CD identity gets Container Registry Repository Writer limited to repositories starting with "<repository name>/". | `string` | `null` | no |
 | <a name="input_entraid_groups"></a> [entraid\_groups](#input\_entraid\_groups) | The Azure Entra ID groups to give role to. | <pre>object({<br/>    admins_object_id    = string<br/>    devs_object_id      = string<br/>    externals_object_id = optional(string, null)<br/>  })</pre> | n/a | yes |
 | <a name="input_environment"></a> [environment](#input\_environment) | Values used to generate resource names and location short names. | <pre>object({<br/>    prefix          = string<br/>    env_short       = string<br/>    location        = string<br/>    domain          = string<br/>    instance_number = string<br/>  })</pre> | n/a | yes |
 | <a name="input_github_environment_prefix_enabled"></a> [github\_environment\_prefix\_enabled](#input\_github\_environment\_prefix\_enabled) | Prefix GitHub environment names with environment.prefix. | `bool` | `false` | no |

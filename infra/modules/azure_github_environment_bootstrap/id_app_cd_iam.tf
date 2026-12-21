@@ -22,3 +22,34 @@ resource "azurerm_role_assignment" "app_cd_tf_rg_blob_contributor" {
   principal_id         = azurerm_user_assigned_identity.app_cd.principal_id
   description          = var.terraform_state_container_access == null ? "Allow ${var.repository.name} App CD identity to apply changes to the Terraform state file Storage Account scope" : "Allow ${var.repository.name} App CD identity to manage Terraform state at ${local.terraform_state_scope} scope"
 }
+
+# Container Registry
+# Keep this condition identical to the writer condition in the azure_role_assignments
+# container_registry submodule; both modules' tests assert the same string.
+locals {
+  app_cd_container_registry_repository_prefix = "${lower(var.repository.name)}/"
+  app_cd_container_registry_writer_actions = [
+    "Microsoft.ContainerRegistry/registries/repositories/content/read",
+    "Microsoft.ContainerRegistry/registries/repositories/metadata/read",
+    "Microsoft.ContainerRegistry/registries/repositories/content/write",
+    "Microsoft.ContainerRegistry/registries/repositories/metadata/write",
+  ]
+  app_cd_container_registry_condition = join("", [
+    "((",
+    join(" AND ", [for action in local.app_cd_container_registry_writer_actions : "!(ActionMatches{'${action}'})"]),
+    ") OR (",
+    "@Request[Microsoft.ContainerRegistry/registries/repositories:name] StringStartsWithIgnoreCase '${local.app_cd_container_registry_repository_prefix}'",
+    "))",
+  ])
+}
+
+resource "azurerm_role_assignment" "app_cd_container_registry_writer" {
+  count = var.container_registry_id == null ? 0 : 1
+
+  scope                = var.container_registry_id
+  role_definition_name = "Container Registry Repository Writer"
+  principal_id         = azurerm_user_assigned_identity.app_cd.principal_id
+  description          = "Allow ${var.repository.name} App CD identity to push images to ${local.app_cd_container_registry_repository_prefix} repositories"
+  condition            = local.app_cd_container_registry_condition
+  condition_version    = "2.0"
+}
