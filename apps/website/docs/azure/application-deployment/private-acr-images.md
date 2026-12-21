@@ -106,6 +106,14 @@ start with the lowercase repository name followed by `/`. In ABAC mode,
 Contributor or Owner on the registry does not allow pushing images, so this
 role is required.
 
+The `container_registry_id` input requires
+[`azure_github_environment_bootstrap`](https://registry.terraform.io/modules/pagopa-dx/azure-github-environment-bootstrap/azurerm/latest)
+`~> 8.0`. Version 8 needs `hashicorp/azurerm >= 4.60` in the root module; if
+your `.terraform.lock.hcl` pins an older provider, run `terraform init -upgrade`.
+See the
+[module changelog](https://github.com/pagopa/dx/blob/main/infra/modules/azure_github_environment_bootstrap/CHANGELOG.md)
+for the migration guide.
+
 The examples in this guide read the registry from DX core infrastructure:
 
 ```hcl
