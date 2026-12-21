@@ -1,3 +1,15 @@
+## 0.0.11 (2026-12-21)
+
+### 🩹 Fixes
+
+- Keep the private keys used during TLS renewal in a private temporary folder and protect the uploaded certificate bundle with a one-time password. ([#2660](https://github.com/pagopa/dx/pull/2660))
+
+  Move the Let's Encrypt credentials for every consuming job into its protected `{environment}-cd` environment before removing repository copies or revoking that repository's access to organization copies. See the [migration guide](https://dx.pagopa.it/docs/pipelines/release-azure-certificate/#prerequisites).
+
+### ❤️ Thank You
+
+- Mario Mupo @mamu0
+
 ## 0.0.10 (2026-10-28)
 
 ### 🩹 Fixes
