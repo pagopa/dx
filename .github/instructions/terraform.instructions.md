@@ -1,6 +1,6 @@
 ---
 description: This file describes the Terraform code style for the project.
-applyTo: "**/*.tf, **/*.tfvars"
+applyTo: "**/*.tf, **/*.tfvars, **/project.json, nx.json, .github/workflows/**/*.yaml, .github/workflows/**/*.yml, apps/website/docs/terraform/**/*.md, apps/website/docs/terraform/**/*.mdx, apps/website/docs/monorepository-setup.mdx, plugins/terraform/**/*.md, packages/nx-terraform-plugin/README.md"
 ---
 
 # Copilot Guidelines for Terraform Code
