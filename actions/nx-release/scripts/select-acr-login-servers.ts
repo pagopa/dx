@@ -2,8 +2,8 @@
  * Lists the distinct Azure Container Registry login servers used by the
  * selected Nx Release publishers, so the action logs in only where it pushes.
  *
- * The registry is the first segment of each project's resolved
- * `docker:push` imageName; projects without that target are ignored.
+ * The registry is the first segment of the imageName of each project's
+ * @pagopa/nx-docker `nx-release-publish` target; other projects are ignored.
  */
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -19,15 +19,20 @@ const ProjectCsvSchema = z
   .transform((value) => value.split(",").map((project) => project.trim()))
   .pipe(z.array(z.string().min(1)).min(1));
 
+const PUBLISH_TARGET = "nx-release-publish";
+const NX_DOCKER_PUBLISH_EXECUTOR = "@pagopa/nx-docker:release-publish";
+
 const ProjectSchema = z.looseObject({
   targets: z
-    .looseObject({
-      "docker:push": z
-        .looseObject({
-          options: z.looseObject({ imageName: z.string().min(1) }).optional(),
-        })
-        .optional(),
-    })
+    .record(
+      z.string(),
+      z.looseObject({
+        executor: z.string().optional(),
+        options: z
+          .looseObject({ imageName: z.unknown().optional() })
+          .optional(),
+      }),
+    )
     .optional(),
 });
 
@@ -40,13 +45,24 @@ export function parseProjects(value: unknown): string[] {
   return parsed.data;
 }
 
-/** Returns the resolved docker:push imageName from `nx show project --json`. */
+/**
+ * Returns the image that Nx Release publishes for this project, or undefined
+ * when the project does not publish through @pagopa/nx-docker.
+ */
 export function readImageName(projectJson: unknown): string | undefined {
   const parsed = ProjectSchema.safeParse(projectJson);
   if (!parsed.success) {
     throw new Error("Unexpected Nx project JSON");
   }
-  return parsed.data.targets?.["docker:push"]?.options?.imageName;
+  // Only the plugin's release publisher pushes during `nx release publish`.
+  // Auxiliary docker:push targets (e.g. on npm packages) and hand-written
+  // targets are ignored, so they never trigger an Azure login.
+  const target = parsed.data.targets?.[PUBLISH_TARGET];
+  if (target?.executor !== NX_DOCKER_PUBLISH_EXECUTOR) return undefined;
+  const imageName = target.options?.imageName;
+  return typeof imageName === "string" && imageName.length > 0
+    ? imageName
+    : undefined;
 }
 
 /** Returns the distinct ACR login servers referenced by the image names. */

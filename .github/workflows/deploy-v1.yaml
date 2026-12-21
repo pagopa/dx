@@ -153,12 +153,57 @@ jobs:
             exit 1
           fi
 
+  # Resolve the ACR tag once, so every stage target and rollout use the same
+  # immutable image even if the tag moves during the run (e.g. `latest`). It
+  # runs on the stage runner, which can reach a private-endpoint ACR.
+  resolve-acr-digest:
+    name: Resolve ACR image digest
+    runs-on: ["self-hosted", "${{ needs.get-project-info.outputs.env_name }}"]
+    environment: ${{ inputs.environment }}
+    needs: [get-project-info, verify-image]
+    if: ${{ needs.verify-image.outputs.is_acr == 'true' }}
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      image: ${{ steps.acr.outputs.image }}
+    env:
+      ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+    steps:
+      - name: Setup Azure CLI
+        uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+        with:
+          install_args: "python uv azure-cli"
+          minimum_release_age: 7d
+
+      - name: Cloud Login
+        uses: pagopa/dx/actions/csp-login@main
+
+      # az acr manifest is in preview: it finds the registry through ARM, then
+      # reads the manifest with the identity's repository-scoped role.
+      - name: Resolve ACR image digest
+        id: acr
+        env:
+          IMAGE: ${{ needs.verify-image.outputs.image }}
+        run: |
+          set -euo pipefail
+          digest="$(az acr manifest show-metadata "$IMAGE" --query digest --output tsv --only-show-errors)"
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]] || { echo "::error::No digest found for '$IMAGE'." >&2; exit 1; }
+          echo "image=${IMAGE%:*}@$digest" >> "$GITHUB_OUTPUT"
+
   stage:
     name: Stage ${{ matrix.targetResource.name }}
     runs-on: ["self-hosted", "${{ needs.get-project-info.outputs.env_name }}"]
     environment: ${{ inputs.environment }}
-    needs: [get-project-info, verify-image]
-    if: ${{ needs.get-project-info.outputs.target_resources != '[]' }}
+    needs: [get-project-info, verify-image, resolve-acr-digest]
+    # resolve-acr-digest is skipped for GHCR images, so accept that result too.
+    if: >-
+      ${{ !cancelled()
+      && needs.get-project-info.outputs.target_resources != '[]'
+      && needs.verify-image.result == 'success'
+      && (needs.resolve-acr-digest.result == 'success' || needs.resolve-acr-digest.result == 'skipped') }}
     strategy:
       fail-fast: false
       matrix:
@@ -187,27 +232,13 @@ jobs:
       - name: Cloud Login
         uses: pagopa/dx/actions/csp-login@main
 
-      # Pin the tag to its immutable digest so every stage deploys the same image.
-      # az acr manifest is in preview: it finds the registry through ARM, then
-      # reads the manifest with the identity's repository-scoped role.
-      - name: Resolve ACR image digest
-        id: acr
-        if: ${{ needs.verify-image.outputs.is_acr == 'true' }}
-        env:
-          IMAGE: ${{ needs.verify-image.outputs.image }}
-        run: |
-          set -euo pipefail
-          digest="$(az acr manifest show-metadata "$IMAGE" --query digest --output tsv --only-show-errors)"
-          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]] || { echo "::error::No digest found for '$IMAGE'." >&2; exit 1; }
-          echo "image=${IMAGE%:*}@$digest" >> "$GITHUB_OUTPUT"
-
       - name: Stage deployment
         uses: pagopa/dx/actions/deploy@main
         with:
           phase: stage
           resource_type: ${{ matrix.targetResource.type }}
           resource_name: ${{ matrix.targetResource.name }}
-          image: ${{ needs.verify-image.outputs.is_acr == 'false' && needs.verify-image.outputs.image || steps.acr.outputs.image }}
+          image: ${{ needs.verify-image.outputs.is_acr == 'true' && needs.resolve-acr-digest.outputs.image || needs.verify-image.outputs.image }}
           resource_group_name: ${{ matrix.targetResource.resourceGroupName }}
 
   rollout:
@@ -215,7 +246,7 @@ jobs:
     runs-on: ["self-hosted", "${{ needs.get-project-info.outputs.env_name }}"]
     environment: ${{ inputs.environment }}
     needs: [get-project-info, stage]
-    if: ${{ needs.get-project-info.outputs.target_resources != '[]' }}
+    if: ${{ !cancelled() && needs.get-project-info.outputs.target_resources != '[]' && needs.stage.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:

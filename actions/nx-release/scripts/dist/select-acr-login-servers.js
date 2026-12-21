@@ -19718,12 +19718,16 @@ var execFileAsync = promisify(execFile);
 var ACR_SUFFIX = ".azurecr.io";
 var ACR_LOGIN_SERVER = /^[a-z0-9]{5,50}(-[a-z0-9]+)?\.azurecr\.io$/;
 var ProjectCsvSchema = external_exports.string().transform((value) => value.split(",").map((project) => project.trim())).pipe(external_exports.array(external_exports.string().min(1)).min(1));
+var PUBLISH_TARGET = "nx-release-publish";
+var NX_DOCKER_PUBLISH_EXECUTOR = "@pagopa/nx-docker:release-publish";
 var ProjectSchema = external_exports.looseObject({
-  targets: external_exports.looseObject({
-    "docker:push": external_exports.looseObject({
-      options: external_exports.looseObject({ imageName: external_exports.string().min(1) }).optional()
-    }).optional()
-  }).optional()
+  targets: external_exports.record(
+    external_exports.string(),
+    external_exports.looseObject({
+      executor: external_exports.string().optional(),
+      options: external_exports.looseObject({ imageName: external_exports.unknown().optional() }).optional()
+    })
+  ).optional()
 });
 function parseProjects(value) {
   const parsed = ProjectCsvSchema.safeParse(value);
@@ -19737,7 +19741,10 @@ function readImageName(projectJson) {
   if (!parsed.success) {
     throw new Error("Unexpected Nx project JSON");
   }
-  return parsed.data.targets?.["docker:push"]?.options?.imageName;
+  const target = parsed.data.targets?.[PUBLISH_TARGET];
+  if (target?.executor !== NX_DOCKER_PUBLISH_EXECUTOR) return void 0;
+  const imageName = target.options?.imageName;
+  return typeof imageName === "string" && imageName.length > 0 ? imageName : void 0;
 }
 function selectAcrLoginServers(imageNames) {
   const servers = /* @__PURE__ */ new Set();
