@@ -28,15 +28,18 @@ variables {
     Test           = "true"
     TestName       = "Role assignments integration tests"
   }
+
+  test_kind = "integration"
 }
 
 run "setup" {
   module {
-    source = "./tests/setup_container_registry"
+    source = "./tests/setup"
   }
 
   variables {
     environment = var.environment
+    test_kind   = var.test_kind
     tags        = var.tags
   }
 }
