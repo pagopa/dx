@@ -153,19 +153,19 @@ run "aws_github_environment_bootstrap_deployment_role_trust" {
   assert {
     condition = alltrue([
       for role in [
-        { policy = aws_iam_role.infra_ci.assume_role_policy, scope = "infra", phase = "ci" },
-        { policy = aws_iam_role.infra_cd.assume_role_policy, scope = "infra", phase = "cd" },
-        { policy = aws_iam_role.app_ci.assume_role_policy, scope = "app", phase = "ci" },
-        { policy = aws_iam_role.app_cd.assume_role_policy, scope = "app", phase = "cd" },
+        { policy = aws_iam_role.infra_ci.assume_role_policy, scopes = ["infra", "bootstrapper"], phase = "ci" },
+        { policy = aws_iam_role.infra_cd.assume_role_policy, scopes = ["infra", "bootstrapper"], phase = "cd" },
+        { policy = aws_iam_role.app_ci.assume_role_policy, scopes = ["app"], phase = "ci" },
+        { policy = aws_iam_role.app_cd.assume_role_policy, scopes = ["app"], phase = "cd" },
         ] : try(
         toset(jsondecode(role.policy).Statement[0].Condition.StringLike["token.actions.githubusercontent.com:sub"]) == toset(flatten([
           for slug in ["pagopa/example", "pagopa@123456/example@654321"] : [
-            for environment in [
-              "${role.scope}-dev-${role.phase}",
-              "${role.scope}-*-dev-${role.phase}",
-              "${role.scope}-dev-*-${role.phase}",
-              "${role.scope}-*-dev-*-${role.phase}",
-            ] : "repo:${slug}:environment:${environment}"
+            for environment in flatten([for scope in role.scopes : [
+              "${scope}-dev-${role.phase}",
+              "${scope}-*-dev-${role.phase}",
+              "${scope}-dev-*-${role.phase}",
+              "${scope}-*-dev-*-${role.phase}",
+            ]]) : "repo:${slug}:environment:${environment}"
           ]
         ])),
         false
@@ -177,17 +177,17 @@ run "aws_github_environment_bootstrap_deployment_role_trust" {
   assert {
     condition = alltrue([
       for role in [
-        { policy = aws_iam_role.infra_ci.assume_role_policy, scope = "infra", phase = "ci" },
-        { policy = aws_iam_role.infra_cd.assume_role_policy, scope = "infra", phase = "cd" },
-        { policy = aws_iam_role.app_ci.assume_role_policy, scope = "app", phase = "ci" },
-        { policy = aws_iam_role.app_cd.assume_role_policy, scope = "app", phase = "cd" },
+        { policy = aws_iam_role.infra_ci.assume_role_policy, scopes = ["infra", "bootstrapper"], phase = "ci" },
+        { policy = aws_iam_role.infra_cd.assume_role_policy, scopes = ["infra", "bootstrapper"], phase = "cd" },
+        { policy = aws_iam_role.app_ci.assume_role_policy, scopes = ["app"], phase = "ci" },
+        { policy = aws_iam_role.app_cd.assume_role_policy, scopes = ["app"], phase = "cd" },
         ] : alltrue([
           for slug in ["pagopa/example", "pagopa@123456/example@654321"] : alltrue([
             for environment in [
-              "${role.scope}-dev-${role.phase}",
-              "${role.scope}-ced-dev-${role.phase}",
-              "${role.scope}-dev-ced-${role.phase}",
-              "${role.scope}-tenant-a-dev-region-a-${role.phase}",
+              "${role.scopes[0]}-dev-${role.phase}",
+              "${role.scopes[0]}-ced-dev-${role.phase}",
+              "${role.scopes[0]}-dev-ced-${role.phase}",
+              "${role.scopes[0]}-tenant-a-dev-region-a-${role.phase}",
               ] : try(
               anytrue([
                 for pattern in jsondecode(role.policy).Statement[0].Condition.StringLike["token.actions.githubusercontent.com:sub"] :
@@ -207,38 +207,39 @@ run "aws_github_environment_bootstrap_deployment_role_trust" {
   assert {
     condition = alltrue([
       for role in [
-        { policy = aws_iam_role.infra_ci.assume_role_policy, scope = "infra", phase = "ci" },
-        { policy = aws_iam_role.infra_cd.assume_role_policy, scope = "infra", phase = "cd" },
-        { policy = aws_iam_role.app_ci.assume_role_policy, scope = "app", phase = "ci" },
-        { policy = aws_iam_role.app_cd.assume_role_policy, scope = "app", phase = "cd" },
+        { policy = aws_iam_role.infra_ci.assume_role_policy, scopes = ["infra", "bootstrapper"], phase = "ci" },
+        { policy = aws_iam_role.infra_cd.assume_role_policy, scopes = ["infra", "bootstrapper"], phase = "cd" },
+        { policy = aws_iam_role.app_ci.assume_role_policy, scopes = ["app"], phase = "ci" },
+        { policy = aws_iam_role.app_cd.assume_role_policy, scopes = ["app"], phase = "cd" },
         ] : alltrue([
           for subject in concat(flatten([
             for slug in ["pagopa/example", "pagopa@123456/example@654321"] : [
               for environment in [
-                "${role.scope}-dev-${role.phase == "ci" ? "cd" : "ci"}",
-                "${role.scope == "infra" ? "app" : "infra"}-dev-${role.phase}",
+                "${role.scopes[0]}-dev-${role.phase == "ci" ? "cd" : "ci"}",
+                "${role.scopes[0] == "infra" ? "app" : "infra"}-dev-${role.phase}",
                 "automation-dev-${role.phase}",
                 "opex-dev-${role.phase}",
-                "bootstrapper-dev-${role.phase}",
+                "bootstrapper-dev-${role.phase == "ci" ? "cd" : "ci"}",
+                "${role.scopes[0] == "app" ? "bootstrapper" : "automation"}-dev-${role.phase}",
                 "other-dev-${role.phase}",
-                "${role.scope}-prod-${role.phase}",
-                "${role.scope}-tenant-prod-west-${role.phase}",
-                "${role.scope}-uat-${role.phase}",
-                "${role.scope}-notdev-${role.phase}",
-                "${role.scope}-development-${role.phase}",
-                "${role.scope}-dev-prod-${role.phase}",
-                "${role.scope}-prod-dev-${role.phase}",
-                "${role.scope}-dev-uat-${role.phase}",
-                "${role.scope}-uat-dev-${role.phase}",
-                "${role.scope}-dev-${role.phase}-extra",
+                "${role.scopes[0]}-prod-${role.phase}",
+                "${role.scopes[0]}-tenant-prod-west-${role.phase}",
+                "${role.scopes[0]}-uat-${role.phase}",
+                "${role.scopes[0]}-notdev-${role.phase}",
+                "${role.scopes[0]}-development-${role.phase}",
+                "${role.scopes[0]}-dev-prod-${role.phase}",
+                "${role.scopes[0]}-prod-dev-${role.phase}",
+                "${role.scopes[0]}-dev-uat-${role.phase}",
+                "${role.scopes[0]}-uat-dev-${role.phase}",
+                "${role.scopes[0]}-dev-${role.phase}-extra",
               ] : "repo:${slug}:environment:${environment}"
             ]
             ]), [
             "repo:pagopa/example:pull_request",
             "repo:pagopa@123456/example@654321:ref:refs/heads/main",
-            "repo:other-owner/example:environment:${role.scope}-dev-${role.phase}",
-            "repo:pagopa/example-fork:environment:${role.scope}-dev-${role.phase}",
-            "repo:pagopa@999/example@888:environment:${role.scope}-dev-${role.phase}",
+            "repo:other-owner/example:environment:${role.scopes[0]}-dev-${role.phase}",
+            "repo:pagopa/example-fork:environment:${role.scopes[0]}-dev-${role.phase}",
+            "repo:pagopa@999/example@888:environment:${role.scopes[0]}-dev-${role.phase}",
             ]) : try(
             !anytrue([
               for pattern in jsondecode(role.policy).Statement[0].Condition.StringLike["token.actions.githubusercontent.com:sub"] :
@@ -305,19 +306,19 @@ run "aws_github_environment_bootstrap_prefixed_deployment_role_trust" {
   assert {
     condition = alltrue([
       for role in [
-        { policy = aws_iam_role.infra_ci.assume_role_policy, scope = "infra", phase = "ci" },
-        { policy = aws_iam_role.infra_cd.assume_role_policy, scope = "infra", phase = "cd" },
-        { policy = aws_iam_role.app_ci.assume_role_policy, scope = "app", phase = "ci" },
-        { policy = aws_iam_role.app_cd.assume_role_policy, scope = "app", phase = "cd" },
+        { policy = aws_iam_role.infra_ci.assume_role_policy, scopes = ["infra", "bootstrapper"], phase = "ci" },
+        { policy = aws_iam_role.infra_cd.assume_role_policy, scopes = ["infra", "bootstrapper"], phase = "cd" },
+        { policy = aws_iam_role.app_ci.assume_role_policy, scopes = ["app"], phase = "ci" },
+        { policy = aws_iam_role.app_cd.assume_role_policy, scopes = ["app"], phase = "cd" },
         ] : try(
         toset(jsondecode(role.policy).Statement[0].Condition.StringLike["token.actions.githubusercontent.com:sub"]) == toset(flatten([
           for slug in ["another-org/another-repo", "another-org@123456/another-repo@654321"] : [
-            for environment in [
-              "${role.scope}-ced-uat-${role.phase}",
-              "${role.scope}-*-ced-uat-${role.phase}",
-              "${role.scope}-ced-uat-*-${role.phase}",
-              "${role.scope}-*-ced-uat-*-${role.phase}",
-            ] : "repo:${slug}:environment:${environment}"
+            for environment in flatten([for scope in role.scopes : [
+              "${scope}-ced-uat-${role.phase}",
+              "${scope}-*-ced-uat-${role.phase}",
+              "${scope}-ced-uat-*-${role.phase}",
+              "${scope}-*-ced-uat-*-${role.phase}",
+            ]]) : "repo:${slug}:environment:${environment}"
           ]
         ])),
         false
@@ -329,13 +330,13 @@ run "aws_github_environment_bootstrap_prefixed_deployment_role_trust" {
   assert {
     condition = alltrue([
       for role in [
-        { policy = aws_iam_role.infra_ci.assume_role_policy, scope = "infra", phase = "ci" },
-        { policy = aws_iam_role.infra_cd.assume_role_policy, scope = "infra", phase = "cd" },
-        { policy = aws_iam_role.app_ci.assume_role_policy, scope = "app", phase = "ci" },
-        { policy = aws_iam_role.app_cd.assume_role_policy, scope = "app", phase = "cd" },
+        { policy = aws_iam_role.infra_ci.assume_role_policy, scopes = ["infra", "bootstrapper"], phase = "ci" },
+        { policy = aws_iam_role.infra_cd.assume_role_policy, scopes = ["infra", "bootstrapper"], phase = "cd" },
+        { policy = aws_iam_role.app_ci.assume_role_policy, scopes = ["app"], phase = "ci" },
+        { policy = aws_iam_role.app_cd.assume_role_policy, scopes = ["app"], phase = "cd" },
         ] : alltrue([
           for slug in ["another-org/another-repo", "another-org@123456/another-repo@654321"] : alltrue([
-            for environment in ["${role.scope}-uat-${role.phase}", "${role.scope}-cgn-uat-${role.phase}"] : try(
+            for environment in ["${role.scopes[0]}-uat-${role.phase}", "${role.scopes[0]}-cgn-uat-${role.phase}"] : try(
               !anytrue([
                 for pattern in jsondecode(role.policy).Statement[0].Condition.StringLike["token.actions.githubusercontent.com:sub"] :
                 can(regex("^${replace(pattern, "*", ".*")}$", "repo:${slug}:environment:${environment}"))
@@ -364,19 +365,19 @@ run "aws_github_environment_bootstrap_production_deployment_role_trust" {
   assert {
     condition = alltrue([
       for role in [
-        { policy = aws_iam_role.infra_ci.assume_role_policy, scope = "infra", phase = "ci" },
-        { policy = aws_iam_role.infra_cd.assume_role_policy, scope = "infra", phase = "cd" },
-        { policy = aws_iam_role.app_ci.assume_role_policy, scope = "app", phase = "ci" },
-        { policy = aws_iam_role.app_cd.assume_role_policy, scope = "app", phase = "cd" },
+        { policy = aws_iam_role.infra_ci.assume_role_policy, scopes = ["infra", "bootstrapper"], phase = "ci" },
+        { policy = aws_iam_role.infra_cd.assume_role_policy, scopes = ["infra", "bootstrapper"], phase = "cd" },
+        { policy = aws_iam_role.app_ci.assume_role_policy, scopes = ["app"], phase = "ci" },
+        { policy = aws_iam_role.app_cd.assume_role_policy, scopes = ["app"], phase = "cd" },
         ] : try(
         toset(jsondecode(role.policy).Statement[0].Condition.StringLike["token.actions.githubusercontent.com:sub"]) == toset(flatten([
           for slug in ["pagopa/example", "pagopa@123456/example@654321"] : [
-            for environment in [
-              "${role.scope}-prod-${role.phase}",
-              "${role.scope}-*-prod-${role.phase}",
-              "${role.scope}-prod-*-${role.phase}",
-              "${role.scope}-*-prod-*-${role.phase}",
-            ] : "repo:${slug}:environment:${environment}"
+            for environment in flatten([for scope in role.scopes : [
+              "${scope}-prod-${role.phase}",
+              "${scope}-*-prod-${role.phase}",
+              "${scope}-prod-*-${role.phase}",
+              "${scope}-*-prod-*-${role.phase}",
+            ]]) : "repo:${slug}:environment:${environment}"
           ]
         ])),
         false
@@ -401,6 +402,42 @@ run "aws_github_environment_bootstrap_production_deployment_role_trust" {
       )
     ])
     error_message = "Production roles must reject names that also contain dev or uat lifecycle tokens; tenant wildcards must not create cross-lifecycle trust."
+  }
+}
+
+run "aws_github_environment_bootstrap_bootstrapper_environment_trust" {
+  command = plan
+
+  providers = {
+    aws    = aws.policy_documents
+    github = github
+  }
+
+  assert {
+    condition = alltrue([
+      for role in [
+        { policy = aws_iam_role.infra_ci.assume_role_policy, phase = "ci", other = "cd" },
+        { policy = aws_iam_role.infra_cd.assume_role_policy, phase = "cd", other = "ci" },
+        ] : try(
+        contains(jsondecode(role.policy).Statement[0].Condition.StringLike["token.actions.githubusercontent.com:sub"], "repo:pagopa/example:environment:bootstrapper-dev-${role.phase}") &&
+        !contains(jsondecode(role.policy).Statement[0].Condition.StringLike["token.actions.githubusercontent.com:sub"], "repo:pagopa/example:environment:bootstrapper-dev-${role.other}"),
+        false
+      )
+    ])
+    error_message = "Infra roles must trust bootstrapper environments with the same CI/CD phase only."
+  }
+
+  assert {
+    condition = alltrue([
+      for policy in [aws_iam_role.app_ci.assume_role_policy, aws_iam_role.app_cd.assume_role_policy] : try(
+        !anytrue([
+          for pattern in jsondecode(policy).Statement[0].Condition.StringLike["token.actions.githubusercontent.com:sub"] :
+          startswith(pattern, "repo:pagopa/example:environment:bootstrapper-")
+        ]),
+        false
+      )
+    ])
+    error_message = "App roles must not trust bootstrapper environments."
   }
 }
 
