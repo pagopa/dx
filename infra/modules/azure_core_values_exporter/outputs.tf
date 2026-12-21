@@ -161,5 +161,6 @@ output "private_dns_zones" {
 
 output "container_registry" {
   description = "Details of the product Container Registry created by azure-core-infra: ID, name, resource group name, and login server. Null when the core state predates the registry."
-  value       = try(local.values.container_registry, null)
+  # Core states applied before the registry existed have no such value.
+  value = try(local.values.container_registry, null)
 }

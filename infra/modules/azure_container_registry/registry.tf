@@ -7,10 +7,13 @@ resource "azurerm_container_registry" "this" {
   admin_enabled          = false
   anonymous_pull_enabled = false
 
-  # Legacy AcrPull and AcrPush are not honored in this mode; use the Container Registry Repository roles.
+  # Data-plane access (push/pull) comes only from the Container Registry Repository roles,
+  # optionally scoped by ABAC conditions. AcrPush, AcrPull, Owner and Contributor grant no
+  # image access in this mode.
   role_assignment_mode = "AbacRepositoryPermissions"
 
-  # Container Apps managed identities authenticate with ARM-audience tokens.
+  # Accept Entra tokens issued for the ARM audience: Container Apps pull with managed
+  # identities using such tokens instead of ACR-audience ones.
   azuread_authentication_as_arm_policy_enabled = true
 
   tags = local.tags

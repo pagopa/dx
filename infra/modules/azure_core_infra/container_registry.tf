@@ -1,3 +1,4 @@
+# One Premium registry per core state, named from the core environment values.
 module "container_registry" {
   source  = "pagopa-dx/azure-container-registry/azurerm"
   version = "~> 0.1"

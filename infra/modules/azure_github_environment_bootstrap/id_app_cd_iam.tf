@@ -25,7 +25,9 @@ resource "azurerm_role_assignment" "app_cd_tf_rg_blob_contributor" {
 
 # Container Registry
 locals {
-  # The registry ID must be known at plan time: it keys the role assignments in azure-role-assignments.
+  # App CD may push only to repositories named "<lowercase repository name>/...", matching the
+  # Nx repositoryName used by the release workflow. The registry ID must be known at plan time
+  # because azure-role-assignments keys its role assignments on it.
   app_cd_container_registry = var.container_registry_id == null ? [] : [{
     id                  = var.container_registry_id
     role                = "writer"

@@ -375,6 +375,8 @@ EOT
     error_message = "Each entry must set repositories or repository_prefixes; registry-wide access is not supported."
   }
 
+  # Both patterns follow Docker repository name rules. Values are interpolated inside quotes
+  # in the ABAC condition, so rejecting every other character also prevents condition injection.
   validation {
     condition = alltrue(flatten([
       for entry in var.container_registry : [
