@@ -89,20 +89,20 @@ also reach the registry.
 
 ## 2. Grant repository access
 
-Access is granted per repository prefix, and every prefix starts with the Git
-repository name. For the `io-denunce` repository, all its images live under
-`io-denunce/`, for example `io-denunce/sdi-ca`.
+Access is granted per repository prefix, and every prefix starts with the GitHub
+owner and repository name. For `pagopa/io-denunce`, all its images live under
+`pagopa/io-denunce/`, for example `pagopa/io-denunce/sdi-ca`.
 
-| Identity                                          | Role     | Allows                      | Granted by       |
-| ------------------------------------------------- | -------- | --------------------------- | ---------------- |
-| App CD identity of the `app-<environment>-cd` env | Writer   | push and pull `io-denunce/` | the DX bootstrap |
-| The Container App's system-assigned identity      | `reader` | pull `io-denunce/`          | you, in step 4   |
+| Identity                                             | Role     | Allows                             | Granted by       |
+| ---------------------------------------------------- | -------- | ---------------------------------- | ---------------- |
+| App CD identity of the `app-<environment>-cd` env    | Writer   | push and pull `pagopa/io-denunce/` | the DX bootstrap |
+| The identity the Container App uses for the registry | `reader` | pull `pagopa/io-denunce/`          | you, in step 4   |
 
 To let App CD publish, set the bootstrap's `container_registry_id` input to the
 registry ID from DX core infrastructure, for example
 `module.core_values.container_registry.id`. The bootstrap then grants App CD
 the Container Registry Repository Writer role, limited to repositories that
-start with the lowercase repository name followed by `/`. In ABAC mode,
+start with `<owner>/<repository>/`. In ABAC mode,
 Contributor or Owner on the registry does not allow pushing images, so this
 role is required.
 
@@ -143,8 +143,7 @@ so keep that environment limited to trusted branches, such as `main`.
 ## 3. Configure the Nx project
 
 Set the registry for each project that publishes to ACR, with the exact
-`login_server`, and give each app its own repository name starting with the Git
-repository name, as required by step 2. In `package.json`:
+`login_server`. In `package.json`:
 
 ```json
 {
@@ -152,13 +151,19 @@ repository name, as required by step 2. In `package.json`:
   "nx": {
     "release": {
       "docker": {
-        "registryUrl": "iopitnimagescr01-abc123.azurecr.io",
-        "repositoryName": "io-denunce/sdi-ca"
+        "registryUrl": "iopitnimagescr01-abc123.azurecr.io"
       }
     }
   }
 }
 ```
+
+That is enough: by default the image name is
+`<registry>/<owner>/<repository>/<project>`, here
+`iopitnimagescr01-abc123.azurecr.io/pagopa/io-denunce/sdi-ca`, which matches
+the prefix of step 2. If you set a custom `repositoryName`, keep the
+`<owner>/<repository>/` prefix, for example `pagopa/io-denunce/sdi-ca`, or the
+push is denied.
 
 In `project.json`, set the same keys under `release.docker`. Projects without
 their own `registryUrl` use `release.docker.registryUrl` from `nx.json`, then
@@ -173,8 +178,8 @@ pnpm nx show project sdi-ca --json | jq -r '.targets["docker:push"].options.imag
 
 ## 4. Create the Container App
 
-Create the Container App with a public bootstrap image, then grant its
-system-assigned identity `reader` on the repository's prefix.
+Create the Container App with a public bootstrap image, then grant `reader` on
+the repository's prefix to the identity it uses for the registry.
 `module.container_app_environment` stands for your existing Container App
 Environment.
 
@@ -215,14 +220,16 @@ module "sdi_ca_registry_roles" {
   container_registry = [{
     id                  = local.container_registry.id
     role                = "reader"
-    repository_prefixes = ["io-denunce/"]
-    description         = "Pull io-denunce images"
+    repository_prefixes = ["pagopa/io-denunce/"]
+    description         = "Pull pagopa/io-denunce images"
   }]
 }
 ```
 
 - With `acr_registry` set, the module pulls from the registry with the
-  Container App's system-assigned identity.
+  identity in `user_assigned_identity_id` if you set one, otherwise with the
+  Container App's system-assigned identity, as in this example. Grant `reader`
+  to that identity.
 - That identity exists only after the app, so start with a public bootstrap
   image compatible with the app's ingress port and probes; this example uses
   port 80 for both.
