@@ -459,3 +459,62 @@ describe("opexDashboardGenerator validation", () => {
     );
   });
 });
+
+describe("opexDashboardGenerator additional environments", () => {
+  it("rejects a flat dashboard path containing a configured additional environment segment", async () => {
+    const tree = await createWorkspaceTree();
+    tree.write(
+      "nx.json",
+      `{
+  // Nx allows comments and trailing commas in nx.json.
+  "plugins": [
+    {
+      "plugin": "@pagopa/nx-terraform",
+      "options": { "additionalEnvironments": ["sandbox"], },
+    },
+  ],
+}`,
+    );
+    tree.write(".opex/sandbox/payments/prod/config.yaml", flatConfigContent());
+
+    await expect(opexDashboardGenerator(tree)).rejects.toThrow(
+      /must not contain reserved environment segment "sandbox"/,
+    );
+  });
+
+  it("rejects a multi-environment dashboard path containing a configured additional environment segment", async () => {
+    const tree = await createWorkspaceTree();
+    tree.write(
+      "nx.json",
+      JSON.stringify({
+        plugins: [
+          {
+            options: { additionalEnvironments: ["sandbox"] },
+            plugin: "@pagopa/nx-terraform",
+          },
+        ],
+      }),
+    );
+    tree.write(
+      ".opex/team/sandbox/payments/config.yaml",
+      multiConfigContent(["prod"]),
+    );
+
+    await expect(opexDashboardGenerator(tree)).rejects.toThrow(
+      /must not contain reserved environment segment "sandbox"/,
+    );
+  });
+
+  it("accepts a dashboard path with an additional environment when the workspace does not configure it", async () => {
+    const tree = await createWorkspaceTree();
+    tree.write(
+      "nx.json",
+      JSON.stringify({ plugins: ["@pagopa/nx-terraform"] }),
+    );
+    tree.write(".opex/sandbox/prod/config.yaml", flatConfigContent());
+
+    await opexDashboardGenerator(tree);
+
+    expect(tree.exists("infra/opex/sandbox/prod/main.tf")).toBe(true);
+  });
+});
