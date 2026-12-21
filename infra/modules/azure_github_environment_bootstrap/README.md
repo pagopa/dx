@@ -385,7 +385,9 @@ additional_resource_group_ids = [
 
 #### `container_registry_id`
 
-ID of the product Azure Container Registry, created with `role_assignment_mode = "AbacRepositoryPermissions"` (for example by `azure-core-infra`). When set, the App CD identity gets _Container Registry Repository Writer_ on the registry, with an ABAC condition that limits all four Writer data actions to repositories starting with `<repository name>/` in lowercase. When `null` (default), no registry role is assigned.
+ID of the product Azure Container Registry, created with `role_assignment_mode = "AbacRepositoryPermissions"` (for example by `azure-core-infra`). When set, the module calls [`azure-role-assignments`](https://registry.terraform.io/modules/pagopa-dx/azure-role-assignments/azurerm/latest) (`~> 5.1`) with a `writer` entry in its `container_registry` input, so App CD gets _Container Registry Repository Writer_ limited to repositories starting with `<repository name>/` in lowercase. When `null` (default), no registry role is assigned.
+
+The ID must be known at plan time, for example from the core values exporter or a literal. A registry created in the same Terraform run cannot be used.
 
 ```hcl
 container_registry_id = module.core_values.container_registry.id
@@ -547,6 +549,7 @@ This module includes practical examples to help you get started quickly:
 
 | Name | Source | Version |
 | ---- | ------ | ------- |
+| <a name="module_app_cd_container_registry"></a> [app\_cd\_container\_registry](#module\_app\_cd\_container\_registry) | pagopa-dx/azure-role-assignments/azurerm | ~> 5.1 |
 | <a name="module_github_runner"></a> [github\_runner](#module\_github\_runner) | pagopa-dx/github-selfhosted-runner-on-container-app-jobs/azurerm | ~> 5.0 |
 | <a name="module_github_runner_dx"></a> [github\_runner\_dx](#module\_github\_runner\_dx) | pagopa-dx/github-selfhosted-runner-on-container-app-jobs/azurerm | ~> 5.1 |
 
@@ -574,7 +577,6 @@ This module includes practical examples to help you get started quickly:
 | [azurerm_role_assignment.admins_group_rgs](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_role_assignment.admins_group_rgs_kv_admin](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_role_assignment.admins_group_rgs_kv_data](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
-| [azurerm_role_assignment.app_cd_container_registry_writer](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_role_assignment.app_cd_rgs_deploy](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_role_assignment.app_cd_subscription_reader](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |
 | [azurerm_role_assignment.app_cd_tf_rg_blob_contributor](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) | resource |

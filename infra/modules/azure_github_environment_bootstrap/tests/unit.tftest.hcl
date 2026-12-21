@@ -806,7 +806,7 @@ run "azure_github_environment_bootstrap_no_container_registry_by_default" {
   command = plan
 
   assert {
-    condition     = length(azurerm_role_assignment.app_cd_container_registry_writer) == 0
+    condition     = length(module.app_cd_container_registry) == 0 && length(local.app_cd_container_registry) == 0
     error_message = "App CD must not get registry access unless container_registry_id is set."
   }
 }
@@ -819,23 +819,22 @@ run "azure_github_environment_bootstrap_app_cd_container_registry_writer" {
   }
 
   assert {
-    condition     = azurerm_role_assignment.app_cd_container_registry_writer[0].role_definition_name == "Container Registry Repository Writer"
-    error_message = "App CD must get Container Registry Repository Writer."
+    condition     = length(module.app_cd_container_registry) == 1
+    error_message = "App CD registry access must be delegated to azure-role-assignments."
   }
 
   assert {
-    condition     = azurerm_role_assignment.app_cd_container_registry_writer[0].scope == "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dx-u-itn-common-rg-01/providers/Microsoft.ContainerRegistry/registries/dxuitncommoncr01"
-    error_message = "The Writer assignment must be scoped to the registry."
+    condition     = local.app_cd_container_registry[0].id == "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dx-u-itn-common-rg-01/providers/Microsoft.ContainerRegistry/registries/dxuitncommoncr01"
+    error_message = "The registry assignment must target container_registry_id."
   }
 
   assert {
-    condition     = azurerm_role_assignment.app_cd_container_registry_writer[0].condition_version == "2.0"
-    error_message = "The Writer condition must use version 2.0."
+    condition     = local.app_cd_container_registry[0].role == "writer"
+    error_message = "App CD must get the writer role."
   }
 
-  # Same string asserted by azure_role_assignments for a writer with repository_prefixes = ["my-app/"].
   assert {
-    condition     = azurerm_role_assignment.app_cd_container_registry_writer[0].condition == "((!(ActionMatches{'Microsoft.ContainerRegistry/registries/repositories/content/read'}) AND !(ActionMatches{'Microsoft.ContainerRegistry/registries/repositories/metadata/read'}) AND !(ActionMatches{'Microsoft.ContainerRegistry/registries/repositories/content/write'}) AND !(ActionMatches{'Microsoft.ContainerRegistry/registries/repositories/metadata/write'})) OR (@Request[Microsoft.ContainerRegistry/registries/repositories:name] StringStartsWithIgnoreCase 'dx-test-monorepo-starter-pack/'))"
-    error_message = "The Writer condition must gate all four Writer data actions to the repository-name prefix."
+    condition     = one(local.app_cd_container_registry[0].repository_prefixes) == "dx-test-monorepo-starter-pack/"
+    error_message = "App CD writer access must be limited to the lowercase repository-name prefix."
   }
 }

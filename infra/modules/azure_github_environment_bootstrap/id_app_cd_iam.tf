@@ -24,32 +24,23 @@ resource "azurerm_role_assignment" "app_cd_tf_rg_blob_contributor" {
 }
 
 # Container Registry
-# Keep this condition identical to the writer condition in the azure_role_assignments
-# container_registry submodule; both modules' tests assert the same string.
 locals {
-  app_cd_container_registry_repository_prefix = "${lower(var.repository.name)}/"
-  app_cd_container_registry_writer_actions = [
-    "Microsoft.ContainerRegistry/registries/repositories/content/read",
-    "Microsoft.ContainerRegistry/registries/repositories/metadata/read",
-    "Microsoft.ContainerRegistry/registries/repositories/content/write",
-    "Microsoft.ContainerRegistry/registries/repositories/metadata/write",
-  ]
-  app_cd_container_registry_condition = join("", [
-    "((",
-    join(" AND ", [for action in local.app_cd_container_registry_writer_actions : "!(ActionMatches{'${action}'})"]),
-    ") OR (",
-    "@Request[Microsoft.ContainerRegistry/registries/repositories:name] StringStartsWithIgnoreCase '${local.app_cd_container_registry_repository_prefix}'",
-    "))",
-  ])
+  # The registry ID must be known at plan time: it keys the role assignments in azure-role-assignments.
+  app_cd_container_registry = var.container_registry_id == null ? [] : [{
+    id                  = var.container_registry_id
+    role                = "writer"
+    repository_prefixes = ["${lower(var.repository.name)}/"]
+    description         = "Allow ${var.repository.name} App CD identity to push images to ${lower(var.repository.name)}/ repositories"
+  }]
 }
 
-resource "azurerm_role_assignment" "app_cd_container_registry_writer" {
+module "app_cd_container_registry" {
   count = var.container_registry_id == null ? 0 : 1
 
-  scope                = var.container_registry_id
-  role_definition_name = "Container Registry Repository Writer"
-  principal_id         = azurerm_user_assigned_identity.app_cd.principal_id
-  description          = "Allow ${var.repository.name} App CD identity to push images to ${local.app_cd_container_registry_repository_prefix} repositories"
-  condition            = local.app_cd_container_registry_condition
-  condition_version    = "2.0"
+  source  = "pagopa-dx/azure-role-assignments/azurerm"
+  version = "~> 5.1"
+
+  principal_id       = azurerm_user_assigned_identity.app_cd.principal_id
+  subscription_id    = data.azurerm_subscription.current.subscription_id
+  container_registry = local.app_cd_container_registry
 }
