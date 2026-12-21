@@ -579,4 +579,27 @@ describe("opexDashboardGenerator Terraform target name prefix", () => {
     );
     expect(tree.exists("infra/opex/my-api/prod/main.tf")).toBe(false);
   });
+
+  it("rejects a bare string registration combined with a prefixed object registration", async () => {
+    const tree = await createWorkspaceTree();
+    tree.write(
+      "nx.json",
+      JSON.stringify({
+        plugins: [
+          "@pagopa/nx-terraform",
+          {
+            exclude: ["infra/opex/**"],
+            options: { targetNamePrefix: "tf" },
+            plugin: "@pagopa/nx-terraform",
+          },
+        ],
+      }),
+    );
+    tree.write(".opex/my-api/prod/config.yaml", flatConfigContent());
+
+    await expect(opexDashboardGenerator(tree)).rejects.toThrow(
+      /different targetNamePrefix values/,
+    );
+    expect(tree.exists("infra/opex/my-api/prod/main.tf")).toBe(false);
+  });
 });

@@ -91,6 +91,10 @@ const readTerraformPluginConfiguration = (
     return { additionalEnvironments, targetNamePrefixes };
   }
   for (const entry of nxJson.plugins) {
+    if (entry === NX_TERRAFORM_PLUGIN_NAME) {
+      targetNamePrefixes.add("");
+      continue;
+    }
     if (!isRecord(entry) || entry.plugin !== NX_TERRAFORM_PLUGIN_NAME) {
       continue;
     }
