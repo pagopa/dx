@@ -12,6 +12,12 @@ locals {
     weu        = "weu"
   }[lower(var.environment.location)]
 
+  # Azure requires the full region name; environment.location may be a short code.
+  location = {
+    itn = "italynorth"
+    weu = "westeurope"
+  }[local.location_short]
+
   # The DX naming provider has no ACR resource type, so build the name in the same order
   # (prefix, env, location, domain, app, "cr", instance). ACR names are global and allow only
   # alphanumerics, so hyphens are dropped; the registry precondition enforces 5-50 characters.

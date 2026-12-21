@@ -80,3 +80,18 @@ run "role_assignments_rejects_duplicate_container_registry_roles" {
   }
   expect_failures = [var.container_registry]
 }
+
+run "role_assignments_accepts_docker_component_separators" {
+  command = plan
+  variables {
+    container_registry = [{ id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ContainerRegistry/registries/acrtest", role = "reader", description = "Docker separators", repository_prefixes = ["my--app/"], repositories = ["shared/base__image"] }]
+  }
+}
+
+run "role_assignments_rejects_triple_underscore_repository" {
+  command = plan
+  variables {
+    container_registry = [{ id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-test/providers/Microsoft.ContainerRegistry/registries/acrtest", role = "reader", description = "Invalid separator", repositories = ["a___b"] }]
+  }
+  expect_failures = [var.container_registry]
+}

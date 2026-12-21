@@ -834,7 +834,7 @@ run "azure_github_environment_bootstrap_app_cd_container_registry_writer" {
   }
 
   assert {
-    condition     = one(local.app_cd_container_registry[0].repository_prefixes) == "dx-test-monorepo-starter-pack/"
-    error_message = "App CD writer access must be limited to the lowercase repository-name prefix."
+    condition     = one(local.app_cd_container_registry[0].repository_prefixes) == "pagopa/dx-test-monorepo-starter-pack/"
+    error_message = "App CD writer access must be limited to the lowercase owner/repository prefix."
   }
 }

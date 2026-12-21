@@ -375,12 +375,13 @@ EOT
     error_message = "Each entry must set repositories or repository_prefixes; registry-wide access is not supported."
   }
 
-  # Both patterns follow Docker repository name rules. Values are interpolated inside quotes
+  # Both patterns follow the Docker distribution path grammar: components of [a-z0-9]
+  # joined by ".", "_", "__" or one or more "-", separated by "/". Values are interpolated inside quotes
   # in the ABAC condition, so rejecting every other character also prevents condition injection.
   validation {
     condition = alltrue(flatten([
       for entry in var.container_registry : [
-        for prefix in entry.repository_prefixes : can(regex("^[a-z0-9]+([._-][a-z0-9]+)*(/[a-z0-9]+([._-][a-z0-9]+)*)*/$", prefix))
+        for prefix in entry.repository_prefixes : can(regex("^[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*(/[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*)*/$", prefix))
       ]
     ]))
     error_message = "Each repository prefix must be a lowercase repository path ending with \"/\" (e.g., \"my-app/\"). Without the trailing slash, \"my-app\" would also match \"my-app-other\"."
@@ -389,7 +390,7 @@ EOT
   validation {
     condition = alltrue(flatten([
       for entry in var.container_registry : [
-        for repository in entry.repositories : can(regex("^[a-z0-9]+([._-][a-z0-9]+)*(/[a-z0-9]+([._-][a-z0-9]+)*)*$", repository))
+        for repository in entry.repositories : can(regex("^[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*(/[a-z0-9]+((\\.|_|__|-+)[a-z0-9]+)*)*$", repository))
       ]
     ]))
     error_message = "Each repository must be a lowercase repository name such as \"my-app/api\"."

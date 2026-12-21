@@ -25,14 +25,15 @@ resource "azurerm_role_assignment" "app_cd_tf_rg_blob_contributor" {
 
 # Container Registry
 locals {
-  # App CD may push only to repositories named "<lowercase repository name>/...", matching the
-  # Nx repositoryName used by the release workflow. The registry ID must be known at plan time
-  # because azure-role-assignments keys its role assignments on it.
+  # App CD may push only under "<owner>/<repository>/" in lowercase, the default image name
+  # prefix of the Nx container plugin (derived from the git origin). The registry ID must be
+  # known at plan time because azure-role-assignments keys its role assignments on it.
+  app_cd_container_registry_prefix = lower("${var.repository.owner}/${var.repository.name}/")
   app_cd_container_registry = var.container_registry_id == null ? [] : [{
     id                  = var.container_registry_id
     role                = "writer"
-    repository_prefixes = ["${lower(var.repository.name)}/"]
-    description         = "Allow ${var.repository.name} App CD identity to push images to ${lower(var.repository.name)}/ repositories"
+    repository_prefixes = [local.app_cd_container_registry_prefix]
+    description         = "Allow ${var.repository.name} App CD identity to push images to ${local.app_cd_container_registry_prefix} repositories"
   }]
 }
 

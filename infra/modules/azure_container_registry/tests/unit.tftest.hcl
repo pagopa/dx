@@ -97,3 +97,21 @@ run "domain_is_optional" {
     error_message = "Registry name must skip a missing domain and drop hyphens from app_name"
   }
 }
+
+run "registry_maps_short_location" {
+  command = plan
+
+  variables {
+    environment = merge(var.environment, { location = "itn" })
+  }
+
+  assert {
+    condition     = azurerm_container_registry.this.location == "italynorth"
+    error_message = "Short location codes must map to the Azure region name"
+  }
+
+  assert {
+    condition     = azurerm_container_registry.this.name == "dxpitncoreimagescr01"
+    error_message = "Short and full location names must produce the same registry name"
+  }
+}

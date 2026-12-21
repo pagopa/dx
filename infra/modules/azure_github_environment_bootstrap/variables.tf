@@ -156,7 +156,7 @@ variable "additional_resource_group_ids" {
 variable "container_registry_id" {
   type        = string
   default     = null
-  description = "ID of an Azure Container Registry with role_assignment_mode = \"AbacRepositoryPermissions\". When set, the App CD identity gets Container Registry Repository Writer limited to repositories starting with \"<repository name>/\"."
+  description = "ID of an Azure Container Registry with role_assignment_mode = \"AbacRepositoryPermissions\". When set, the App CD identity gets Container Registry Repository Writer limited to repositories starting with \"<owner>/<repository>/\" in lowercase."
 
   validation {
     condition = var.container_registry_id == null ? true : (

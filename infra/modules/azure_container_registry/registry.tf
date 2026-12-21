@@ -1,7 +1,7 @@
 resource "azurerm_container_registry" "this" {
   name                = local.registry_name
   resource_group_name = var.resource_group_name
-  location            = var.environment.location
+  location            = local.location
   sku                 = "Premium"
 
   admin_enabled          = false
