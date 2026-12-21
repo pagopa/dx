@@ -134,7 +134,7 @@ jobs:
       - dns_delegation_dev
       - dns_delegation_uat
       - dns_delegation_compare
-    if: ${{ always() && github.event_name == 'schedule' && (needs.dns_delegation_parent.result == 'failure' || needs.dns_delegation_dev.result == 'failure' || needs.dns_delegation_uat.result == 'failure' || needs.dns_delegation_compare.result == 'failure') }}
+    if: ${{ always() && (needs.dns_delegation_parent.result == 'failure' || needs.dns_delegation_dev.result == 'failure' || needs.dns_delegation_uat.result == 'failure' || needs.dns_delegation_compare.result == 'failure') }}
     runs-on: ubuntu-26.04
     permissions:
       contents: read
