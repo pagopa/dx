@@ -24,22 +24,13 @@ and authenticates every push and pull with a managed identity.
 
 :::
 
-:::warning Not yet validated on Azure
-
-The registry and role assignment modules are covered by Terraform tests only.
-Before relying on this setup in production, check in a real subscription that a
-push outside the granted repositories is denied and that a Container App pulls
-with its system-assigned identity.
-
-:::
-
 ## Prerequisites
 
 - An Nx workspace managed with pnpm that uses
   [`@pagopa/nx-docker`](../../containers/nx-docker-release.md) and has a
   `Dockerfile` for the application.
 - A DX environment bootstrapped with `azure_github_environment_bootstrap`, so
-  the repository has the `<environment>-cd` GitHub environment and its App CD
+  the repository has the `app-<environment>-cd` GitHub environment and its App CD
   identity.
 - A Container App Environment for the application.
 
@@ -83,20 +74,9 @@ output "container_registry" {
 }
 ```
 
-Each core state, or each instance of the module, is one registry. Premium has a
-fixed monthly cost, so with one core state per environment you pay for one
-registry per environment. Applications publish to and deploy from the registry
+Applications publish to and deploy from the registry
 in the subscription where App CD signs in, as explained in
 [step 5](#5-publish-and-deploy-a-versioned-image).
-
-The registry has admin user and anonymous pull disabled, and uses **ABAC
-repository permissions**: access is granted per repository instead of on the
-whole registry, with the roles shown in step 2.
-
-Without core, pass the `id` and `login_server` outputs to the states that need
-them through remote state, data sources, or variables. Always use `login_server` as the
-image host: some registries have a DNS hash in it, such as
-`iopitnimagescr01-abc123.azurecr.io`, which you cannot derive from the name.
 
 ### Network reachability
 
@@ -249,9 +229,7 @@ module "payments_api_registry_roles" {
   Container App's system-assigned identity.
 - That identity exists only after the app, so start with a public bootstrap
   image compatible with the app's ingress port and probes; this example uses
-  port 80 for both. `Incremental` enables multiple revision mode: the deploy
-  workflow needs a ready revision receiving 100% of traffic before it can
-  stage the new image.
+  port 80 for both.
 - The module ignores later image changes, so Terraform does not revert the
   image after a deployment.
 - Role assignments can take a few minutes to propagate. Wait before the first
@@ -285,17 +263,7 @@ jobs:
 
 The values come from the `app-prod-cd` environment, where the DX bootstrap
 already sets them; GitHub requires the caller to pass environment secrets to a
-reusable workflow even though the release job runs in that environment. There
-is no input to enable ACR: the workflow logs in when a project being released
-publishes to an `*.azurecr.io` registry. Callers that publish only to GHCR or
-npm don't pass the `ARM_*` secrets. If they are missing when an ACR project is
-released, the workflow fails with an explicit error.
-
-When it publishes, the workflow signs in with App CD and runs `az acr login`
-once for each distinct ACR used by the projects being released, then signs out
-of Azure before Nx Release builds and pushes the images. It logs out of the
-registries at the end of the job. `@pagopa/nx-docker` has no registry
-authentication of its own.
+reusable workflow even though the release job runs in that environment. 
 
 `az acr login` finds the registry through Azure Resource Manager in the App CD
 subscription, so the registry must be in the subscription of
@@ -304,21 +272,10 @@ subscription, so no extra registry role is needed.
 
 Once the version tag is available, follow
 [Deploy a versioned container image with Nx](./deploy-container-image.md).
-Set `project_name` to `payments-api`, `version` to the published tag (for
-example, `1.2.3`), and `environment` to the App CD environment. The self-hosted
-staging runner signs in with App CD, resolves the tag's digest, and deploys
-the image by digest. When the deploy environment is the one that publishes, the
-`writer` role from step 2 also covers this check. To deploy from another App CD
-environment, grant that environment's App CD `reader` on the same prefix; its
-subscription must also contain the registry. The first rollout replaces the
-bootstrap revision without changing the app's registry authentication.
 
 ### Known limitations
 
-- The setup has not been tested end to end on Azure yet.
 - The release and deploy workflows find the registry only in the subscription
   App CD signs in to. Environments in other subscriptions cannot publish to or
   deploy from that registry with these workflows, although their
   workloads can still pull from it with a `reader` assignment.
-- The registry login stays in the runner's Docker configuration until the end
-  of the job, so any Nx code running during publishing can read it.
