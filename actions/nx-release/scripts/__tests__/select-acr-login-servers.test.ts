@@ -11,11 +11,13 @@ describe("readImageName", () => {
       readImageName({
         targets: {
           "docker:push": {
-            options: { imageName: "payments-abc123.azurecr.io/payments/api" },
+            options: {
+              imageName: "payments-abc123.azurecr.io/io-denunce/sdi-ca",
+            },
           },
         },
       }),
-    ).toBe("payments-abc123.azurecr.io/payments/api");
+    ).toBe("payments-abc123.azurecr.io/io-denunce/sdi-ca");
   });
 
   it("returns undefined for projects without docker:push", () => {
@@ -27,10 +29,10 @@ describe("selectAcrLoginServers", () => {
   it("returns distinct ACR hosts and ignores GHCR and npm publishers", () => {
     expect(
       selectAcrLoginServers([
-        "payments-abc123.azurecr.io/payments/api",
+        "payments-abc123.azurecr.io/io-denunce/sdi-ca",
         "ghcr.io/pagopa/web",
         undefined,
-        "payments-abc123.azurecr.io/payments/worker",
+        "payments-abc123.azurecr.io/io-denunce/worker",
         "shared.azurecr.io/tools/cli",
       ]),
     ).toEqual(["payments-abc123.azurecr.io", "shared.azurecr.io"]);
@@ -42,7 +44,7 @@ describe("selectAcrLoginServers", () => {
 
   it("rejects malformed ACR hosts", () => {
     expect(() =>
-      selectAcrLoginServers(["Payments.azurecr.io/payments/api"]),
+      selectAcrLoginServers(["Payments.azurecr.io/io-denunce/sdi-ca"]),
     ).toThrow("Invalid ACR login server");
   });
 });
