@@ -73,32 +73,71 @@ const findConfigPaths = (tree: Tree): string[] =>
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
-const readAdditionalEnvironments = (tree: Tree): Set<string> => {
-  const environments = new Set<string>();
+interface TerraformPluginConfiguration {
+  readonly additionalEnvironments: Set<string>;
+  readonly targetNamePrefixes: Set<string>;
+}
+
+const readTerraformPluginConfiguration = (
+  tree: Tree,
+): TerraformPluginConfiguration => {
+  const additionalEnvironments = new Set<string>();
+  const targetNamePrefixes = new Set<string>();
   if (!tree.exists("nx.json")) {
-    return environments;
+    return { additionalEnvironments, targetNamePrefixes };
   }
   const nxJson: unknown = readJson(tree, "nx.json");
   if (!isRecord(nxJson) || !Array.isArray(nxJson.plugins)) {
-    return environments;
+    return { additionalEnvironments, targetNamePrefixes };
   }
   for (const entry of nxJson.plugins) {
-    if (
-      !isRecord(entry) ||
-      entry.plugin !== NX_TERRAFORM_PLUGIN_NAME ||
-      !isRecord(entry.options) ||
-      !Array.isArray(entry.options.additionalEnvironments)
-    ) {
+    if (!isRecord(entry) || entry.plugin !== NX_TERRAFORM_PLUGIN_NAME) {
       continue;
     }
-    for (const environment of entry.options.additionalEnvironments) {
-      if (typeof environment === "string" && environment.length > 0) {
-        environments.add(environment);
+    const options: Record<string, unknown> = isRecord(entry.options)
+      ? entry.options
+      : {};
+    if (Array.isArray(options.additionalEnvironments)) {
+      for (const environment of options.additionalEnvironments) {
+        if (typeof environment === "string" && environment.length > 0) {
+          additionalEnvironments.add(environment);
+        }
       }
     }
+    const prefix = options.targetNamePrefix;
+    if (prefix === undefined) {
+      targetNamePrefixes.add("");
+    } else if (typeof prefix === "string") {
+      targetNamePrefixes.add(prefix);
+    } else {
+      throw new Error(
+        `Invalid ${NX_TERRAFORM_PLUGIN_NAME} configuration in nx.json: targetNamePrefix must be a string.`,
+      );
+    }
   }
-  return environments;
+  return { additionalEnvironments, targetNamePrefixes };
 };
+
+const resolveTargetNamePrefix = (prefixes: ReadonlySet<string>): string => {
+  if (prefixes.size <= 1) {
+    return prefixes.values().next().value ?? "";
+  }
+  const values = [...prefixes].sort().map((prefix) => JSON.stringify(prefix));
+  throw new Error(
+    `Cannot generate OpEx dashboard projects when ${NX_TERRAFORM_PLUGIN_NAME} entries in nx.json use different targetNamePrefix values (${values.join(", ")}).`,
+  );
+};
+
+const resolveWorkspaceTargetNamePrefix = (
+  configuration: TerraformPluginConfiguration,
+  hasDashboardConfigs: boolean,
+): string =>
+  hasDashboardConfigs
+    ? resolveTargetNamePrefix(configuration.targetNamePrefixes)
+    : "";
+
+const targetNameFor = (prefix: string, targetName: string): string =>
+  prefix === "" ? targetName : `${prefix}-${targetName}`;
 
 const assertDashboardPathNotReserved = (
   configPath: string,
@@ -205,7 +244,10 @@ const generatedHeader = (configPath: string): string =>
 const projectNameFor = (dashboardPath: string, environment: string): string =>
   `opex-${dashboardPath.replaceAll("/", "-").replaceAll("_", "-")}-${environment}`;
 
-const projectJsonFor = (projectName: string): string =>
+const projectJsonFor = (
+  projectName: string,
+  targetNamePrefix: string,
+): string =>
   `${JSON.stringify(
     {
       metadata: {
@@ -213,7 +255,7 @@ const projectJsonFor = (projectName: string): string =>
       },
       name: projectName,
       targets: {
-        init: {
+        [targetNameFor(targetNamePrefix, "init")]: {
           options: {
             args: ["-backend-config=backend.tfvars"],
           },
@@ -224,13 +266,16 @@ const projectJsonFor = (projectName: string): string =>
     2,
   )}\n`;
 
-const projectsForLayout = (layout: DashboardLayout): DashboardProject[] =>
+const projectsForLayout = (
+  layout: DashboardLayout,
+  targetNamePrefix: string,
+): DashboardProject[] =>
   layout.environments.map((environment) => {
     const name = projectNameFor(layout.dashboardPath, environment);
     return {
       environment,
       name,
-      projectJson: projectJsonFor(name),
+      projectJson: projectJsonFor(name, targetNamePrefix),
       root: path.posix.join(OPEX_ROOT, layout.dashboardPath, environment),
     };
   });
@@ -303,11 +348,16 @@ const wrapConfigError = (configPath: string, error: unknown): Error => {
 };
 
 export async function opexDashboardGenerator(tree: Tree): Promise<void> {
+  const terraformPluginConfiguration = readTerraformPluginConfiguration(tree);
   const reservedEnvironments = new Set([
     ...SUPPORTED_ENVIRONMENTS,
-    ...readAdditionalEnvironments(tree),
+    ...terraformPluginConfiguration.additionalEnvironments,
   ]);
   const configPaths = findConfigPaths(tree);
+  const targetNamePrefix = resolveWorkspaceTargetNamePrefix(
+    terraformPluginConfiguration,
+    configPaths.length > 0,
+  );
   const expectedFiles = new Map<string, string>();
   const expectedProjects = new Set<string>();
 
@@ -336,7 +386,7 @@ export async function opexDashboardGenerator(tree: Tree): Promise<void> {
       throw wrapConfigError(configPath, error);
     }
 
-    const projects = projectsForLayout(layout);
+    const projects = projectsForLayout(layout, targetNamePrefix);
     const header = generatedHeader(configPath);
 
     for (const [relativePath, fileContent] of files) {

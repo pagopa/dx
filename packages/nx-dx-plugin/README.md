@@ -66,10 +66,16 @@ Repositories deploying dashboards with
 3. Run `pnpm nx sync`, initialize each generated project with
    `pnpm nx run <project>:init`, and commit the generated files together with
    `.terraform.lock.hcl` and `tfmodules.lock.json`.
-4. Create `opex-<env>-ci` and `opex-<env>-cd` GitHub environments (with
-   reviewers on `-cd`), switch the release workflow to
-   `release-terraform-v1.yaml`, and remove the legacy workflow job together
-   with the files it generated under `.opex`.
+4. Create `opex-<env>-ci` and `opex-<env>-cd` GitHub environments, with
+   reviewers on `-cd` and write access to the Terraform state storage backend
+   for the `-ci` identity. Planning locks state and uploads the plan bundle
+   there. The standard `azure_github_environment_bootstrap` module grants
+   `Storage Blob Data Contributor` on the state scope to `opex_ci`; for Azure
+   custom setups grant `Storage Blob Data Contributor` on the state scopes, and
+   for AWS grant `s3:PutObject` on the state bucket. Switch the release
+   workflow to `release-terraform-v1.yaml`, remove the legacy workflow job
+   together with the files it generated under `.opex`, and remove
+   `ARTIFACT_ENC_KEY` if the legacy workflow no longer uses it.
 
 The legacy workflow and action keep working until 2027-03-14. Full steps:
 [Deploy OpEx Dashboards](https://dx.pagopa.it/docs/pipelines/opex-dashboard#migrating-from-the-legacy-workflow).

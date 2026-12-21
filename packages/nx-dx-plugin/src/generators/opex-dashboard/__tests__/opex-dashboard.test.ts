@@ -518,3 +518,65 @@ describe("opexDashboardGenerator additional environments", () => {
     expect(tree.exists("infra/opex/sandbox/prod/main.tf")).toBe(true);
   });
 });
+
+describe("opexDashboardGenerator Terraform target name prefix", () => {
+  it("prefixes the generated init target when @pagopa/nx-terraform configures targetNamePrefix", async () => {
+    const tree = await createWorkspaceTree();
+    tree.write(
+      "nx.json",
+      JSON.stringify({
+        plugins: [
+          {
+            options: { targetNamePrefix: "tf" },
+            plugin: "@pagopa/nx-terraform",
+          },
+        ],
+      }),
+    );
+    tree.write(".opex/my-api/prod/config.yaml", flatConfigContent());
+
+    await opexDashboardGenerator(tree);
+
+    const projectJson = tree.read(
+      "infra/opex/my-api/prod/project.json",
+      "utf-8",
+    );
+    assert.ok(projectJson !== null);
+    expect(JSON.parse(projectJson)).toEqual({
+      metadata: { generatedBy: "@pagopa/nx-dx" },
+      name: "opex-my-api-prod",
+      targets: {
+        "tf-init": {
+          options: {
+            args: ["-backend-config=backend.tfvars"],
+          },
+        },
+      },
+    });
+  });
+
+  it("rejects conflicting @pagopa/nx-terraform targetNamePrefix values", async () => {
+    const tree = await createWorkspaceTree();
+    tree.write(
+      "nx.json",
+      JSON.stringify({
+        plugins: [
+          {
+            options: { targetNamePrefix: "tf" },
+            plugin: "@pagopa/nx-terraform",
+          },
+          {
+            options: { targetNamePrefix: "infra" },
+            plugin: "@pagopa/nx-terraform",
+          },
+        ],
+      }),
+    );
+    tree.write(".opex/my-api/prod/config.yaml", flatConfigContent());
+
+    await expect(opexDashboardGenerator(tree)).rejects.toThrow(
+      /different targetNamePrefix values/,
+    );
+    expect(tree.exists("infra/opex/my-api/prod/main.tf")).toBe(false);
+  });
+});
