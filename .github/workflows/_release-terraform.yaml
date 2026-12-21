@@ -6,6 +6,7 @@ on:
     branches:
       - main
     paths:
+      - "infra/core/**"
       - "infra/resources/**"
       - ".github/workflows/_release-terraform.yaml"
       - ".github/workflows/release-terraform-v1.yaml"
