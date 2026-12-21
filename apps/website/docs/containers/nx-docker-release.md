@@ -126,8 +126,8 @@ Use a registry in "RBAC Registry + ABAC Repository Permissions" mode. In that
 mode `Contributor`, `AcrPush`, and `AcrPull` grant no image push or pull. App CD
 needs **Container Registry Repository Writer** to push and resolve digests; do
 not assign it manually. Set `container_registry_id` in the DX GitHub
-environment bootstrap, which grants it to App CD for repositories starting with
-`<repository-name>/`. The workload identity needs
+environment bootstrap (`~> 8.0`, with azurerm >= 4.60), which grants it to App
+CD for repositories starting with `<repository-name>/`. The workload identity needs
 **Container Registry Repository Reader** to pull. Separate image repositories
 isolate permissions only when those assignments are scoped to the repository
 with ABAC conditions.

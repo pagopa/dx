@@ -41,7 +41,8 @@ Both the runner and the workload must be able to reach the registry.
 For registries in "RBAC Registry + ABAC Repository Permissions" mode, App CD
 verifies the image with the repository-scoped
 **Container Registry Repository Writer** role that the DX GitHub environment
-bootstrap grants through `container_registry_id`, or with
+bootstrap (`~> 8.0`, with azurerm >= 4.60) grants through
+`container_registry_id`, or with
 **Container Registry Repository Reader** when it deploys from an environment
 that does not publish. `Contributor`, `AcrPush`, and `AcrPull` grant no image
 access in that mode. For `azure_container_app`, configure `acr_registry`, grant the Container
