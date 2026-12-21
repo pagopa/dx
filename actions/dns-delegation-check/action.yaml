@@ -1,0 +1,31 @@
+name: DNS Delegation Check
+description: Collect Azure DNS delegations and compare parent delegations with child zone name servers.
+
+inputs:
+  operation:
+    description: "Operation to run: `collect-parent`, `collect-children`, or `compare`."
+    required: true
+  zone:
+    description: "Parent DNS zone name, used by `collect-parent` and `collect-children`."
+    required: false
+    default: ""
+  labels:
+    description: "Comma-separated relative child labels, used by `collect-children`."
+    required: false
+    default: ""
+  parent-data:
+    description: "JSON output from `collect-parent`, used by `compare`."
+    required: false
+    default: ""
+  children-data:
+    description: "JSON array of outputs from `collect-children`, used by `compare`."
+    required: false
+    default: "[]"
+
+outputs:
+  data:
+    description: "Collected JSON for `collect-parent` and `collect-children`; empty for `compare`."
+
+runs:
+  using: node24
+  main: dist/main.cjs
