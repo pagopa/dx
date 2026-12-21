@@ -17,6 +17,9 @@ for server in "${servers[@]}"; do
 done
 
 for server in "${servers[@]}"; do
-  # Pass the exact login server; the CLI resolves the registry through ARM.
+  # --name accepts the exact login server: the CLI strips the suffix and any
+  # DNS hash to get the registry name, then reads the registry through ARM in
+  # the current subscription (App CD's Reader) to get the real login server.
+  # --resource-group is omitted because Nx only knows the login server.
   az acr login --name "$server" --only-show-errors
 done

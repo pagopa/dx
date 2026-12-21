@@ -220,6 +220,9 @@ runs:
       run: |
         set -euo pipefail
         SERVERS=$(projects="$PUBLISHER_PROJECTS" node "$ACTION_PATH/scripts/dist/select-acr-login-servers.js")
+        # The ARM_* IDs are needed only when ACR is involved, so GHCR/npm-only
+        # releases keep working without them. Fail early with a clear message
+        # instead of letting csp-login silently skip the Azure login.
         if [[ -n "$SERVERS" && ( -z "${ARM_CLIENT_ID:-}" || -z "${ARM_TENANT_ID:-}" || -z "${ARM_SUBSCRIPTION_ID:-}" ) ]]; then
           echo "::error::Publishing to Azure Container Registry needs ARM_CLIENT_ID, ARM_TENANT_ID and ARM_SUBSCRIPTION_ID for the App CD identity." >&2
           exit 1
@@ -230,7 +233,10 @@ runs:
           echo "NX_RELEASE_ACR_EOF"
         } >> "$GITHUB_OUTPUT"
 
-    # Azure signs in only after Nx discovery and signs out before Nx publishes.
+    # Order matters: Nx discovery above runs without an Azure session; Azure
+    # signs in only to get Docker credentials for the ACRs, and signs out
+    # before Nx publishes, so Nx tasks and plugins never see the Azure CLI
+    # session. Docker credentials are removed after publishing.
     - name: Azure Login
       if: steps.acr.outputs.servers != ''
       uses: pagopa/dx/actions/csp-login@main
@@ -271,6 +277,8 @@ runs:
 
         echo "published=true" >> "$GITHUB_OUTPUT"
 
+    # always(): remove the ACR refresh tokens from ~/.docker/config.json even
+    # when the build or publish fails.
     - name: Log out of Azure Container Registries
       if: always() && steps.acr.outputs.servers != ''
       shell: bash
