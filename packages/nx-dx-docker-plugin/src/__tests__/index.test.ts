@@ -95,6 +95,33 @@ describe("buildDockerPushTarget", () => {
   });
 });
 
+const registryOptions: DockerPluginOptions = {
+  buildTargetName: "docker:build",
+  defaultBranch: "main",
+  imageAuthors: "PagoPA",
+  imageNamePrefix: "pagopa/dx",
+  imageUrl: "https://github.com/pagopa/dx",
+  platform: "linux/amd64",
+  pushTargetName: "docker:push",
+  registry: "ghcr.io",
+};
+
+const mockProjectFiles = (files: Readonly<Record<string, object>>) => {
+  fileSystemMocks.existsSync.mockImplementation((path) =>
+    Object.hasOwn(files, String(path)),
+  );
+  vi.mocked(readJsonFile).mockImplementation((path) => files[path]);
+};
+
+const imageNames = (projectRoot: string) => {
+  const targets = createDockerReleaseNodes(projectRoot, registryOptions, {
+    workspaceRoot: "/workspace",
+  }).projects[projectRoot].targets;
+  return ["docker:push", "nx-release-publish"].map(
+    (target) => targets?.[target]?.options.imageName,
+  );
+};
+
 describe("createDockerReleaseNodes", () => {
   it("infers docker:run without the Nx Docker release technology", () => {
     vi.mocked(readJsonFile).mockReturnValue({});
@@ -134,33 +161,6 @@ describe("createDockerReleaseNodes", () => {
   });
 
   describe("registry", () => {
-    const options: DockerPluginOptions = {
-      buildTargetName: "docker:build",
-      defaultBranch: "main",
-      imageAuthors: "PagoPA",
-      imageNamePrefix: "pagopa/dx",
-      imageUrl: "https://github.com/pagopa/dx",
-      platform: "linux/amd64",
-      pushTargetName: "docker:push",
-      registry: "ghcr.io",
-    };
-
-    const mockProjectFiles = (files: Readonly<Record<string, object>>) => {
-      fileSystemMocks.existsSync.mockImplementation((path) =>
-        Object.hasOwn(files, String(path)),
-      );
-      vi.mocked(readJsonFile).mockImplementation((path) => files[path]);
-    };
-
-    const imageNames = (projectRoot: string) => {
-      const targets = createDockerReleaseNodes(projectRoot, options, {
-        workspaceRoot: "/workspace",
-      }).projects[projectRoot].targets;
-      return ["docker:push", "nx-release-publish"].map(
-        (target) => targets?.[target]?.options.imageName,
-      );
-    };
-
     beforeEach(() => {
       vi.clearAllMocks();
     });
@@ -259,4 +259,57 @@ describe("createDockerReleaseNodes", () => {
       ]);
     });
   });
+});
+
+describe("createDockerReleaseNodes repositoryName", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("reads repositoryName from project.json release.docker", () => {
+    mockProjectFiles({
+      "/workspace/containers/runner/project.json": {
+        release: {
+          docker: {
+            registryUrl: "myregistry.azurecr.io",
+            repositoryName: "pagopa/dx/runner",
+          },
+        },
+      },
+    });
+
+    expect(imageNames("containers/runner")).toEqual([
+      "myregistry.azurecr.io/pagopa/dx/runner",
+      "myregistry.azurecr.io/pagopa/dx/runner",
+    ]);
+  });
+
+  it("prefers project.json release.docker over metadata.docker", () => {
+    mockProjectFiles({
+      "/workspace/containers/runner/project.json": {
+        metadata: { docker: { repositoryName: "pagopa/legacy" } },
+        release: { docker: { repositoryName: "pagopa/dx/runner" } },
+      },
+    });
+
+    expect(imageNames("containers/runner")).toEqual([
+      "ghcr.io/pagopa/dx/runner",
+      "ghcr.io/pagopa/dx/runner",
+    ]);
+  });
+
+  it.each([123, "", "Pagopa/Runner", "/pagopa/runner", "pagopa/runner/"])(
+    "rejects %j as a project repositoryName",
+    (repositoryName) => {
+      mockProjectFiles({
+        "/workspace/containers/runner/project.json": {
+          release: { docker: { repositoryName } },
+        },
+      });
+
+      expect(() => imageNames("containers/runner")).toThrow(
+        /Invalid release\.docker\.repositoryName for project 'containers\/runner'/,
+      );
+    },
+  );
 });
