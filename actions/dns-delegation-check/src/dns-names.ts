@@ -33,6 +33,17 @@ export const normalizeZone = (rawZone: string): string => {
   return zone;
 };
 
+export const parseDelegationLabel = (rawLabel: string): string => {
+  const label = normalizeDnsName(rawLabel);
+  if (label.length === 0) {
+    throw new Error("Empty parent delegation label");
+  }
+  if (!LABEL_PATTERN.test(label)) {
+    throw new Error(`Invalid parent delegation label: ${rawLabel}`);
+  }
+  return label;
+};
+
 export const parseLabels = (rawLabels: string): string[] => {
   if (rawLabels.length === 0) {
     throw new Error("labels must not be empty");

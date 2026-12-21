@@ -313,6 +313,38 @@ describe("input validation", () => {
     });
   });
 
+  it("rejects parent payloads containing a __proto__ delegation key", async () => {
+    const outcome = await runAction(
+      compareInputs(
+        '{"zone":"dx.pagopa.it","delegations":{"__proto__":["ns1-05.azure-dns.com"]}}',
+        "[]",
+      ),
+      { az: unusedAzureClient },
+    );
+
+    expect(outcome).toEqual({
+      stderr: "ERROR: Unsafe object key '__proto__' in parent-data\n",
+      stdout: "",
+      success: false,
+    });
+  });
+
+  it("rejects child payloads containing a __proto__ child key", async () => {
+    const outcome = await runAction(
+      compareInputs(
+        '{"zone":"dx.pagopa.it","delegations":{}}',
+        '[{"zone":"dx.pagopa.it","children":{"__proto__":{"zone":"__proto__.dx.pagopa.it","exists":true,"nameServers":["ns1-05.azure-dns.com"]}}}]',
+      ),
+      { az: unusedAzureClient },
+    );
+
+    expect(outcome).toEqual({
+      stderr: "ERROR: Unsafe object key '__proto__' in children-data\n",
+      stdout: "",
+      success: false,
+    });
+  });
+
   it("fails when a child entry has an invalid structure", async () => {
     const outcome = await runAction(
       compareInputs(
@@ -395,6 +427,38 @@ describe("collection", () => {
     expect(recordSetCalls).toEqual([
       { resourceGroup: "dx-p-itn-network-rg-01", zone: "dx.pagopa.it" },
     ]);
+  });
+
+  it("fails when a parent NS record set name is not a valid delegation label", async () => {
+    const az: AzDnsClient = {
+      listNameServerRecordSets: async () => [
+        { name: "__proto__", nameServers: ["ns1-05.azure-dns.com."] },
+      ],
+      listZones: async () => [
+        {
+          name: "dx.pagopa.it",
+          nameServers: [],
+          resourceGroup: "dx-p-itn-network-rg-01",
+        },
+      ],
+    };
+
+    const outcome = await runAction(
+      {
+        childrenData: "[]",
+        labels: "",
+        operation: "collect-parent",
+        parentData: "",
+        zone: "dx.pagopa.it",
+      },
+      { az },
+    );
+
+    expect(outcome).toEqual({
+      stderr: "ERROR: Invalid parent delegation label: __proto__\n",
+      stdout: "",
+      success: false,
+    });
   });
 
   it("fails when the parent zone is not found", async () => {

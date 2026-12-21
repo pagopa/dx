@@ -20,11 +20,28 @@ const sortJsonKeys = (value: unknown): unknown => {
 export const toCompactJson = (value: unknown): string =>
   JSON.stringify(sortJsonKeys(value));
 
+const hasUnsafeObjectKey = (value: unknown): boolean => {
+  if (Array.isArray(value)) {
+    return value.some(hasUnsafeObjectKey);
+  }
+  if (value === null || typeof value !== "object") {
+    return false;
+  }
+  return Object.entries(value).some(
+    ([key, nestedValue]) =>
+      key === "__proto__" || hasUnsafeObjectKey(nestedValue),
+  );
+};
+
 export const parseJsonInput = (raw: string, inputName: string): unknown => {
+  let parsed: unknown;
   try {
-    const parsed: unknown = JSON.parse(raw);
-    return parsed;
+    parsed = JSON.parse(raw);
   } catch (error) {
     throw new Error(`Invalid JSON in ${inputName}`, { cause: error });
   }
+  if (hasUnsafeObjectKey(parsed)) {
+    throw new Error(`Unsafe object key '__proto__' in ${inputName}`);
+  }
+  return parsed;
 };

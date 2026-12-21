@@ -9,6 +9,7 @@ import {
   normalizeDnsName,
   normalizeNameServers,
   normalizeZone,
+  parseDelegationLabel,
   parseLabels,
 } from "./dns-names.js";
 import { toCompactJson } from "./json.js";
@@ -48,15 +49,16 @@ export const collectParent = async (
     zone,
     matchedZone.resourceGroup,
   );
-  const delegations: Record<string, string[]> = {};
+  const delegations = new Map<string, string[]>();
   for (const record of records) {
     const rawName = normalizeDnsName(record.name);
     if (rawName === "" || rawName === "@") {
       continue;
     }
-    delegations[rawName] = normalizeNameServers(record.nameServers);
+    const label = parseDelegationLabel(record.name);
+    delegations.set(label, normalizeNameServers(record.nameServers));
   }
-  return toCompactJson({ delegations, zone });
+  return toCompactJson({ delegations: Object.fromEntries(delegations), zone });
 };
 
 export const collectChildren = async (
