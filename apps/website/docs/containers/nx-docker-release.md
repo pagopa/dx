@@ -112,8 +112,9 @@ Set `nx.release.docker.registryUrl` in `package.json` (or
 `release.docker.registryUrl` in `project.json`) to the exact Azure public-cloud
 login server, including any DNS hash, for example
 `myregistry-abc123.azurecr.io`. Set a distinct
-`nx.release.docker.repositoryName` for each application (for example
-`payments/api`). For Docker-only `project.json` projects, set
+`nx.release.docker.repositoryName` for each application, prefixed with the
+GitHub repository name as `<repository-name>/...` (for example
+`io-denunce/sdi-ca`). For Docker-only `project.json` projects, set
 `release.docker.repositoryName` instead. Keep the same repository for
 `docker:push` and Nx Release. Projects without their own registry use
 `release.docker.registryUrl` from `nx.json`, then `ghcr.io`.
@@ -122,11 +123,14 @@ Apps in the same repository can mix public GHCR and private ACR images, and
 several apps can share one ACR with distinct repository names.
 
 Use a registry in "RBAC Registry + ABAC Repository Permissions" mode. In that
-mode ACR ignores `AcrPull` and `AcrPush`: App CD needs
-**Container Registry Repository Writer** to push and resolve digests, and the
-workload identity needs **Container Registry Repository Reader** to pull.
-Separate image repositories isolate permissions only when those assignments
-are scoped to the repository with ABAC conditions.
+mode `Contributor`, `AcrPush`, and `AcrPull` grant no image push or pull. App CD
+needs **Container Registry Repository Writer** to push and resolve digests; do
+not assign it manually. Set `container_registry_id` in the DX GitHub
+environment bootstrap, which grants it to App CD for repositories starting with
+`<repository-name>/`. The workload identity needs
+**Container Registry Repository Reader** to pull. Separate image repositories
+isolate permissions only when those assignments are scoped to the repository
+with ABAC conditions.
 
 For ACR, configure `ARM_CLIENT_ID`, `ARM_TENANT_ID`, and `ARM_SUBSCRIPTION_ID`
 as secrets of the App CD environment passed to `environment` (for example
@@ -165,8 +169,9 @@ logs Docker out of those registries at the end, even when publishing fails.
 registry: they find it through Azure Resource Manager in the subscription App
 CD signs in to. App CD's subscription `Reader` role covers this, so keep the
 registry in that subscription. This control-plane read does not authorize
-pushes: App CD still needs a repository-scoped ABAC
-**Container Registry Repository Writer** assignment for the push itself.
+pushes: App CD still needs the repository-scoped
+**Container Registry Repository Writer** assignment from `container_registry_id`
+for the push itself.
 
 This keeps the Azure CLI session out of Nx, but has limits. Until the logout
 step, `~/.docker/config.json` holds an ACR refresh token valid for about three
