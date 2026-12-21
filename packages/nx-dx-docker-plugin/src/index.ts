@@ -141,10 +141,13 @@ const getBuildImageRepositoryNameOverride = (
 
 /**
  * Project-level `release.docker.registryUrl`, the same setting Nx Release
- * reads: `release.docker` in project.json, or `nx.release.docker` (also the
- * top-level `release.docker`) in package.json. Project configuration wins
- * over the workspace `nx.json` default, as in Nx Release, so apps in one
- * repository can publish to different registries.
+ * reads. Precedence, first match wins:
+ * 1. project.json `release.docker.registryUrl`
+ * 2. package.json `nx.release.docker.registryUrl`
+ * 3. package.json top-level `release.docker.registryUrl`
+ * Returns `undefined` when none is set, so the caller falls back to the
+ * workspace `nx.json` value and then `ghcr.io`. Project configuration wins,
+ * as in Nx Release, so apps in one repository can use different registries.
  */
 const getRegistryUrlOverride = (
   workspaceRoot: string,
@@ -189,6 +192,7 @@ export const createDockerReleaseNodes = (
     projectRoot,
   );
   const imageName = getImageName(
+    // options.registry is the nx.json release.docker.registryUrl or ghcr.io.
     getRegistryUrlOverride(context.workspaceRoot, projectRoot) ??
       options.registry,
     options.imageNamePrefix,
