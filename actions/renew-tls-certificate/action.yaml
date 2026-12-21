@@ -45,6 +45,13 @@ outputs:
 runs:
   using: composite
   steps:
+    - name: Create private temporary directory
+      id: temporary
+      shell: bash
+      run: |
+        path=$(mktemp -d "${RUNNER_TEMP:?}/renew-tls-certificate.XXXXXX")
+        echo "path=$path" >> "$GITHUB_OUTPUT"
+
     - name: Calculate Key Vault certificate name
       id: calc_cert_name
       shell: bash
@@ -69,20 +76,20 @@ runs:
         KEY_VAULT_NAME: ${{ inputs.key_vault_name }}
         KV_CERT_NAME: ${{ steps.calc_cert_name.outputs.kv_cert_name }}
         CERTIFICATE_EXPIRATION: "2592000"
+        CERT_DIR: ${{ steps.temporary.outputs.path }}
       run: |
-        if ! az keyvault certificate download --vault-name "$KEY_VAULT_NAME" -n "$KV_CERT_NAME" -f certificate.pem >/dev/null
+        if ! az keyvault certificate download --vault-name "$KEY_VAULT_NAME" -n "$KV_CERT_NAME" -f "$CERT_DIR/certificate.pem" >/dev/null
           then
             echo "❌ The certificate was not found in the selected Key Vault, proceeding to request it from LE"
             echo "require_new_certificate=true" >> $GITHUB_OUTPUT
         else
-          if ! openssl x509 -inform pem -checkend "$CERTIFICATE_EXPIRATION" -noout -in certificate.pem
+          if ! openssl x509 -inform pem -checkend "$CERTIFICATE_EXPIRATION" -noout -in "$CERT_DIR/certificate.pem"
             then
               # certificate is expiring or is already expired
               echo "require_new_certificate=true" >> $GITHUB_OUTPUT
             else
               echo "✅ The certificate is not expiring, cleaning up and exiting"
           fi
-          rm -f certificate.pem
         fi
 
     - name: Set renew_certificate
@@ -115,9 +122,11 @@ runs:
       env:
         PRIVATE_KEY_JSON: ${{ inputs.lets_encrypt_private_key_json }}
         REGISTRATION_JSON: ${{ inputs.lets_encrypt_registration_json }}
+        CERT_DIR: ${{ steps.temporary.outputs.path }}
       run: |
-        echo "$PRIVATE_KEY_JSON" > private_key.json
-        echo "$REGISTRATION_JSON" > registration.json
+        umask 077
+        echo "$PRIVATE_KEY_JSON" > "$CERT_DIR/private_key.json"
+        echo "$REGISTRATION_JSON" > "$CERT_DIR/registration.json"
 
     - name: Setup Python
       if: steps.should_renew.outputs.renew_certificate == 'true'
@@ -141,10 +150,13 @@ runs:
       env:
         ACTION_PATH: ${{ github.action_path }}
         CSR_COMMON_NAME: ${{ inputs.csr_common_name }}
+        CERT_DIR: ${{ steps.temporary.outputs.path }}
       run: |
+        umask 077
         python3 "$ACTION_PATH/le_renew_ssl_certificate_generate_csr.py" \
           --common-name "$CSR_COMMON_NAME" \
-          --out csr.der \
+          --out "$CERT_DIR/csr.der" \
+          --keyout "$CERT_DIR/csr.key" \
           --rsa-key-size 2048
 
     - name: Request a new certificate from Let's Encrypt
@@ -156,19 +168,24 @@ runs:
         AZURE_DNS_ZONE: ${{ inputs.dns_zone }}
         AZURE_IDENTITY_TYPE: "MANAGED_IDENTITY"
         ACTION_PATH: ${{ github.action_path }}
+        CERT_DIR: ${{ steps.temporary.outputs.path }}
       run: |
         python3 "$ACTION_PATH/le_renew_ssl_certificate_acme_tiny.py" \
-          --private-key private_key.json \
-          --regr registration.json \
-          --csr csr.der \
-          --out certificate_chain.pem
+          --private-key "$CERT_DIR/private_key.json" \
+          --regr "$CERT_DIR/registration.json" \
+          --csr "$CERT_DIR/csr.der" \
+          --out "$CERT_DIR/certificate_chain.pem"
 
     - name: Convert certificate to PFX
       if: steps.should_renew.outputs.renew_certificate == 'true'
       shell: bash
+      env:
+        CERT_DIR: ${{ steps.temporary.outputs.path }}
       run: |
-        mv certificate_chain.pem.0 certificate_chain.pem
-        openssl pkcs12 -inkey csr.key -in certificate_chain.pem -export -passout pass: -nodes -out certificate_chain.pfx
+        umask 077
+        openssl rand -hex 32 | tr -d '\n' > "$CERT_DIR/pfx-password"
+        openssl pkcs12 -export -inkey "$CERT_DIR/csr.key" -in "$CERT_DIR/certificate_chain.pem.0" \
+          -passout "file:$CERT_DIR/pfx-password" -out "$CERT_DIR/certificate_chain.pfx"
 
     - name: Upload the certificate to Key Vault
       if: steps.should_renew.outputs.renew_certificate == 'true'
@@ -176,16 +193,18 @@ runs:
       env:
         KEY_VAULT_NAME: ${{ inputs.key_vault_name }}
         KV_CERT_NAME: ${{ steps.should_renew.outputs.KV_CERT_NAME }}
+        CERT_DIR: ${{ steps.temporary.outputs.path }}
       run: |
         az keyvault certificate import \
           --vault-name "$KEY_VAULT_NAME" \
           --name "$KV_CERT_NAME" \
           --disabled false \
-          -f certificate_chain.pfx \
-          --password "" >/dev/null
+          -f "$CERT_DIR/certificate_chain.pfx" \
+          --password "@$CERT_DIR/pfx-password" >/dev/null
 
-    - name: Cleanup workspace
+    - name: Cleanup temporary files
       if: always()
       shell: bash
-      run: |
-        rm -f ./*.pem* ./*.json ./*.der ./*.key ./*.pfx
+      env:
+        CERT_DIR: ${{ steps.temporary.outputs.path }}
+      run: '[ -z "$CERT_DIR" ] || rm -rf -- "$CERT_DIR"'

@@ -27,17 +27,34 @@ composite action.
    triggered.
 2. **Renew**: Logs in to Azure, generates a fresh RSA-2048 CSR, runs the ACME
    client to complete the DNS-01 challenge against Azure DNS, converts the
-   resulting certificate chain to PFX, and uploads it back to Key Vault.
+   resulting certificate chain to a password-protected PFX, and uploads it back
+   to Key Vault. Temporary keys and certificates are removed after the run.
 
 ## Prerequisites
 
-Let's Encrypt account credentials are managed at the organization level. You
-need to add them as repository secrets before using this workflow:
+Let's Encrypt account credentials must be secrets of the protected
+`{environment}-cd` environment used by the job (`infra-prod-cd` by default), not
+repository or organization secrets:
 
 - `LETS_ENCRYPT_PRIVATE_KEY_JSON` — Let's Encrypt account private key in JWK
-  JSON format (copy from organization secrets)
+  JSON format
 - `LETS_ENCRYPT_REGISTRATION_JSON` — Let's Encrypt account registration info in
-  JSON format (copy from organization secrets)
+  JSON format
+
+In the calling repository, add both secrets to every CD environment used by
+jobs that need them. Replace `automation-prod-cd` below if your workflow uses
+a different environment:
+
+```sh
+gh secret set LETS_ENCRYPT_PRIVATE_KEY_JSON --env automation-prod-cd < private_key.json
+gh secret set LETS_ENCRYPT_REGISTRATION_JSON --env automation-prod-cd < registration.json
+```
+
+Verify all consuming jobs use their environment secrets before removing any
+repository copies. If organization copies are shared with your repository,
+ask an organization admin to revoke access for this repository only, without
+deleting the organization secrets. Confirm neither credential is available
+outside the intended CD environments.
 
 ## Inputs
 
@@ -76,7 +93,7 @@ permissions:
 jobs:
   renew:
     name: "myapp.example.com"
-    uses: pagopa/dx/.github/workflows/release-azure-certificate-v1.yaml@main
+    uses: pagopa/dx/.github/workflows/release-certificate-v1.yaml@main
     secrets: inherit
     with:
       key_vault_name: "my-keyvault"

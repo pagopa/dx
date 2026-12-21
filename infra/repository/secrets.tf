@@ -8,26 +8,6 @@ resource "github_actions_secret" "slack_webhook_url" {
   }
 }
 
-resource "github_actions_secret" "lets_encrypt_private_key" {
-  repository  = module.github_repository.name
-  secret_name = "LETS_ENCRYPT_PRIVATE_KEY_JSON"
-  value       = "placeholder"
-
-  lifecycle {
-    ignore_changes = [remote_updated_at]
-  }
-}
-
-resource "github_actions_secret" "lets_encrypt_registration" {
-  repository  = module.github_repository.name
-  secret_name = "LETS_ENCRYPT_REGISTRATION_JSON"
-  value       = "placeholder"
-
-  lifecycle {
-    ignore_changes = [remote_updated_at]
-  }
-}
-
 resource "github_actions_secret" "e2e_gh_runner_pat" {
   repository  = module.github_repository.name
   secret_name = "E2E_GITHUB_RUNNER_PAT"
