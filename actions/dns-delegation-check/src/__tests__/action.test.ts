@@ -361,7 +361,9 @@ describe("input validation", () => {
       success: false,
     });
   });
+});
 
+describe("comparison input validation", () => {
   it("fails with an explicit error when no delegations were checked", async () => {
     const outcome = await runAction(
       compareInputs('{"zone":"dx.pagopa.it","delegations":{}}', "[]"),
@@ -546,7 +548,9 @@ describe("collection", () => {
     });
     expect(listZonesCalls).toBe(1);
   });
+});
 
+describe("required inputs", () => {
   it("fails before running Azure commands when required inputs are missing", async () => {
     const cases: [ActionInputs, string][] = [
       [
