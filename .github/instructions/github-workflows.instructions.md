@@ -1,6 +1,6 @@
 ---
 description: Guidelines for writing reusable GitHub Actions workflows and actions.
-applyTo: ".github/workflows/**/*.yaml, .github/workflows/**/*.yml, **/action.yaml, **/action.yml"
+applyTo: ".github/workflows/**/*.yaml, .github/workflows/**/*.yml, **/action.yaml, **/action.yml, actions/**/*.ts"
 ---
 
 # Copilot Guidelines for GitHub Workflows and Actions
@@ -16,6 +16,7 @@ Always prefer explicit inputs over implicit environment variables for workflow a
 - **Explicit is better than Implicit**: Using `on.workflow_call.inputs` or `inputs` in actions defines a clear contract. Callers know exactly what information is required.
 - **Predictability**: Environment variables can be accidentally inherited or shadowed. Inputs are scoped and verified by GitHub Actions.
 - **Single-run Focus**: Design workflows to be "single-run" where all necessary state is passed in via arguments/inputs, avoiding reliance on pre-existing environment state.
+- **Pass only consumed env vars**: Inspect the called action's `action.yaml` before copying boilerplate `env:` blocks or passing environment variables it does not read.
 
 ### 2. Version Pinning
 
@@ -39,17 +40,23 @@ Keep the user interface of your reusable workflows clean and simple.
 Avoid "YAML hell" by keeping workflow files focused on orchestration rather than implementation.
 
 - **External Scripts**: If a shell script exceeds a few lines or involves complex logic (branching, loops, error handling), isolate it into an external Bash or TypeScript script.
+- **Action scripts in TypeScript**: For composite/Node actions with complex logic, write scripts in TypeScript (bundled with the action's bundler, e.g. `tsup` or `tsdown`) and unit-test them directly with Vitest, rather than adding undeclared CLI dependencies such as `jq` or scraping inline bash out of YAML in tests.
+- **Reuse plugin metadata**: Consume computed values exposed by Nx plugin targets/metadata instead of duplicating naming logic in workflow scripts.
+- **Strict bash blocks**: Start multi-line `run:` bash blocks with `set -euo pipefail`.
 - **Dedicated Actions**: For complex logic requiring dependencies or reuse across multiple workflows, create a dedicated composite action with its own `package.json`. This allows for independent testing and versioning.
 - **Maintainability**: Smaller YAML files are easier to audit. Complex logic belongs in languages with better tooling for testing and linting (like TypeScript).
 
 ### 5. Concurrency and State Management
 
 - **Concurrency Groups**: Use concurrency groups to prevent parallel runs where sequential execution is needed (e.g., deployments).
+- **Least-privilege tokens and output timing**: Scope write-capable tokens (such as `GH_TOKEN`) to the exact commands that need them (pass inline or `unset` before build/install steps), and emit completion outputs (such as `published=true`) inside the step that performs the work (plus explicit early-exit paths).
+- **Pin mutable tags once before matrices**: In multi-target deployment matrices, resolve mutable image tags (such as `latest`) to an immutable digest once before the matrix job so every target receives the same artifact.
 
 ### 6. Environment Gating and Workflow Symmetry
 
 - **Gate on existing paired environments**: When dynamically discovering GitHub Environments for plan or apply jobs, preserve full environment names (including family prefixes such as `infra-` and `opex-`) and schedule a project, or reference either `environment:` name, only when BOTH exact paired environments (`*-ci` for plan and `*-cd` for apply) already exist. Referencing any missing `environment:` name, including a derived `*-ci` from an existing `*-cd`, causes GitHub Actions to auto-create it without protection rules or required reviewers.
 - **Keep validation and release symmetric**: `.github/workflows/validate-v2.yaml` and `.github/workflows/release-terraform-v1.yaml` (along with `_release-terraform.yaml`) form a coupled pair for Terraform discovery and routing. When adding a project family, environment prefix (`*-ci` / `*-cd`), or path routing rule in one, update the counterpart workflow and exclude the new family from generic `infra-*` jobs so plans and credentials stay isolated.
+- **Mark read-only jobs and separate concerns**: Use `environment: { name: ..., deployment: false }` on read-only/scheduled checks (matching `.github/workflows/infra_drift_detection.yml`), and place unrelated scheduled checks in their own workflow file rather than appending them to an existing cron workflow. Keep explicit jobs over `strategy.matrix` when downstream jobs consume distinct per-leg `outputs.*`.
 
 ### 7. Documentation
 

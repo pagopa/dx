@@ -1,6 +1,6 @@
 ---
 description: This file describes the TypeScript code style for the project.
-applyTo: "**/*.ts, **/*.js, package.json"
+applyTo: "**/*.ts, **/*.js, **/package.json"
 ---
 
 # Copilot Guidelines for TypeScript Code
@@ -35,6 +35,10 @@ applyTo: "**/*.ts, **/*.js, package.json"
 - New code: zod v4; existing code: keep current version until migrated
 - Use `.safeParse()` and handle both success/failure paths
 - Export schemas alongside inferred types
+- Check `error instanceof z.ZodError` (instead of duck-typing `"issues" in error`) and include concise `issue.path` and `issue.message` details when formatting validation failures
+- Treat empty string overrides as unset (`!value`, not `value === undefined`) when an empty environment variable or token means "not provided"
+- Require expected fields in external CLI JSON schemas (avoid `.optional().default("")` on mandatory fields) and select the first populated array when normalizing alternate casings instead of `??`, which lets `[]` shadow a non-empty fallback
+- Match the full upstream grammar when validating external identifiers (such as hostnames, Docker repository names, or DNS labels): reject URL schemes and trailing slashes, accept valid punctuation defined by the format (for example `--` and `__` in Docker names), normalize consistently, and reject duplicates after normalization
 
 **Avoid casts for:** JSON parsing → zod, enum conversion → zod refinements, bypassing type errors → fix root cause
 
@@ -83,6 +87,7 @@ try {
 ```
 
 - Avoid deeply nested control flow; prefer early returns or small helper functions.
+- In batch checks over multiple items, collect per-item failures so one error does not hide the rest, and emit an explicit error message when zero items were checked.
 - Use asynchronous functions for I/O-bound operations. Never use `writeFileSync` or similar blocking calls.
 - Favor dependency injection over instantiating collaborators with `new` inside methods.
 - Use ES Modules (`import`/`export`) and include `.js`/`.ts` extensions in new code.

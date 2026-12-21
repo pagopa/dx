@@ -1,6 +1,6 @@
 ---
 description: This file describes the Terraform code style for the project.
-applyTo: "**/*.tf, **/*.tfvars, **/project.json, nx.json, .github/workflows/**/*.yaml, .github/workflows/**/*.yml, apps/website/docs/terraform/**/*.md, apps/website/docs/terraform/**/*.mdx, apps/website/docs/monorepository-setup.mdx, plugins/terraform/**/*.md, packages/nx-terraform-plugin/README.md"
+applyTo: "**/*.tf, **/*.tfvars, **/project.json, nx.json, .github/workflows/**/*.yaml, .github/workflows/**/*.yml, apps/website/docs/terraform/**/*.md, apps/website/docs/terraform/**/*.mdx, apps/website/docs/monorepository-setup.mdx, plugins/terraform/**/*.md, packages/nx-terraform-plugin/README.md, infra/modules/**/README.md"
 ---
 
 # Copilot Guidelines for Terraform Code
@@ -23,6 +23,13 @@ applyTo: "**/*.tf, **/*.tfvars, **/project.json, nx.json, .github/workflows/**/*
 - Store Terraform module publishing metadata (`description`, `provider`, and
   `version`) in the module's `project.json` under `metadata`. Use
   `pnpm nx release plan` for user-facing changes.
+
+## Module Authoring and Infra Changes
+
+- **Expand short-code aliases for provider inputs**: When validation accepts short region codes (such as `itn` or `weu`), map them to the provider's canonical location values as well as resource names, and cover accepted aliases in unit tests.
+- **Check cloud policy/quota limits**: When adding IAM trust statements or inline policies, test worst-case input lengths against cloud provider size quotas (such as AWS IAM's 2,048-character trust-policy limit).
+- **Verify IAM conditions against the real cloud**: Mocked plans compare policy strings only; when adding or changing cloud-evaluated IAM/ABAC conditions, add an integration or E2E test following [.github/skills/terraform-tests/SKILL.md](../../.github/skills/terraform-tests/SKILL.md).
+- **Verify live consumers and surrounding docs before changing shared infra**: Before deleting shared resources (such as DNS zones), importing secrets, or changing IAM prefixes, verify actual repo/consumer references, whether secrets already exist in the target GitHub Environment, and default formats emitted by companion plugins (such as [packages/nx-dx-docker-plugin](../../packages/nx-dx-docker-plugin/)). Keep the module's `README.md` consistent across surrounding paragraphs (including which identities or secrets are provisioned automatically).
 
 ## Application Projects and Migrations
 
