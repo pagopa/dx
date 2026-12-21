@@ -47,6 +47,11 @@ const registryUrlPattern = new RegExp(
   `^(?:${registryHost})(?:/${pathComponent})*$`,
 );
 
+// Docker repository paths: lowercase components separated by single slashes.
+const repositoryNameSchema = z
+  .string()
+  .regex(new RegExp(`^${pathComponent}(?:/${pathComponent})*$`));
+
 const registryUrlSchema = z
   .string()
   .regex(
@@ -97,54 +102,62 @@ const getProjectJson = (
     : null;
 };
 
-/**
- * Detects a per-project Docker release override
- * (`nx.release.docker.repositoryName` in package.json). Projects using it
- * get an `nx-release-publish` target that pushes the dynamic alias tags.
- */
-const getDockerRepositoryNameOverride = (
+const getPackageReleaseRepositoryName = (
+  packageJson: ProjectPackageJson,
+): string | undefined =>
+  packageJson.nx?.release?.docker?.repositoryName ??
+  packageJson.release?.docker?.repositoryName;
+
+const readRepositoryName = (
   workspaceRoot: string,
   projectRoot: string,
-): null | string => {
+  { buildImage }: { readonly buildImage: boolean },
+): unknown => {
   const packageJsonPath = join(workspaceRoot, projectRoot, "package.json");
-  if (!existsSync(packageJsonPath)) {
-    return (
-      getProjectJson(workspaceRoot, projectRoot)?.metadata?.docker
-        ?.repositoryName ?? null
-    );
-  }
-  const packageJson = readJsonFile<ProjectPackageJson>(packageJsonPath);
+  const packageJson = existsSync(packageJsonPath)
+    ? readJsonFile<ProjectPackageJson>(packageJsonPath)
+    : undefined;
+  const projectJson = getProjectJson(workspaceRoot, projectRoot);
   return (
-    packageJson.nx?.release?.docker?.repositoryName ??
-    packageJson.release?.docker?.repositoryName ??
-    null
+    (buildImage ? packageJson?.nx?.docker?.repositoryName : undefined) ??
+    projectJson?.release?.docker?.repositoryName ??
+    (packageJson === undefined
+      ? projectJson?.metadata?.docker?.repositoryName
+      : getPackageReleaseRepositoryName(packageJson))
   );
 };
 
 /**
- * An optional `nx.docker.repositoryName` customizes only this plugin's
- * `docker:build`/`docker:push` image name. Otherwise, reuse Nx Release's
- * `nx.release.docker.repositoryName`, keeping one repository setting for
- * projects that use both build and release flows.
+ * Resolves a project's Docker `repositoryName`. Precedence, first match wins:
+ * 1. package.json `nx.docker.repositoryName` (only for `docker:build`/
+ *    `docker:push`, when `buildImage` is true)
+ * 2. project.json `release.docker.repositoryName` (Nx Release standard)
+ * 3. package.json `nx.release.docker.repositoryName`, then top-level
+ *    `release.docker.repositoryName`
+ * 4. project.json `metadata.docker.repositoryName`, kept for backward
+ *    compatibility and read only when there is no package.json
  */
-const getBuildImageRepositoryNameOverride = (
+const getRepositoryNameOverride = (
   workspaceRoot: string,
   projectRoot: string,
+  options: { readonly buildImage: boolean },
 ): null | string => {
-  const packageJsonPath = join(workspaceRoot, projectRoot, "package.json");
-  if (!existsSync(packageJsonPath)) {
-    return (
-      getProjectJson(workspaceRoot, projectRoot)?.metadata?.docker
-        ?.repositoryName ?? null
+  const repositoryName = readRepositoryName(
+    workspaceRoot,
+    projectRoot,
+    options,
+  );
+  if (repositoryName === undefined) {
+    return null;
+  }
+  const parsed = repositoryNameSchema.safeParse(repositoryName);
+  if (!parsed.success) {
+    throw new Error(
+      `Invalid release.docker.repositoryName for project '${projectRoot}': use lowercase path components separated by '/', such as pagopa/dx/my-app.`,
+      { cause: parsed.error },
     );
   }
-  const packageJson = readJsonFile<ProjectPackageJson>(packageJsonPath);
-  return (
-    packageJson.nx?.docker?.repositoryName ??
-    packageJson.nx?.release?.docker?.repositoryName ??
-    packageJson.release?.docker?.repositoryName ??
-    null
-  );
+  return parsed.data;
 };
 
 /**
@@ -205,8 +218,9 @@ export const createDockerReleaseNodes = (
       options.registry,
     options.imageNamePrefix,
     projectDisplayName,
-    getBuildImageRepositoryNameOverride(context.workspaceRoot, projectRoot) ??
-      undefined,
+    getRepositoryNameOverride(context.workspaceRoot, projectRoot, {
+      buildImage: true,
+    }) ?? undefined,
   );
 
   const dockerRunOptions = {
@@ -244,7 +258,9 @@ export const createDockerReleaseNodes = (
   };
 
   if (
-    getDockerRepositoryNameOverride(context.workspaceRoot, projectRoot) !== null
+    getRepositoryNameOverride(context.workspaceRoot, projectRoot, {
+      buildImage: false,
+    }) !== null
   ) {
     targets["nx-release-publish"] = {
       executor: "@pagopa/nx-docker:release-publish",
