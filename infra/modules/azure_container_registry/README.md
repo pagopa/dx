@@ -13,7 +13,7 @@ This module provisions one product-level [Azure Container Registry](https://lear
 
 [`azure_core_infra`](https://registry.terraform.io/modules/pagopa-dx/azure-core-infra/azurerm/latest) uses this module, so every core instance already has its own registry. Do not add another one next to core.
 
-The module is standalone: repositories that don't use `azure_core_infra`, such as `io-infra`, can use it directly. Create one registry per product, not per application, in the Terraform state that owns the product's shared resources. Pass the outputs (`id`, `login_server`) to application states through remote state, data sources, or variables.
+The module is standalone: repositories that don't use `azure_core_infra`, can use it directly. Create one registry per product, not per application, in the Terraform state that owns the product's shared resources. Pass the outputs (`id`, `login_server`) to application states through remote state, data sources, or variables.
 
 The registry name follows DX ordering without hyphens, for example `dxpitncoreimagescr01`. Registry names are globally unique and limited to 5-50 alphanumeric characters.
 
