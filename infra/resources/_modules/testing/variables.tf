@@ -36,7 +36,7 @@ variable "runner_subnet_name" {
   description = "Name of the subnet where the GitHub runners are deployed"
 }
 
-variable "private_dns_zone_names" {
+variable "private_dns_zone_ids" {
   type        = list(string)
-  description = "Map of private DNS zone names to link to the test virtual networks"
+  description = "List of private DNS zone IDs to link to the test virtual networks"
 }

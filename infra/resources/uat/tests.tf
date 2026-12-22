@@ -13,7 +13,7 @@ module "testing" {
 
   runner_subnet_name = data.azurerm_subnet.runner.name
 
-  private_dns_zone_names = data.azurerm_private_dns_zone.tests_peps[*].name
+  private_dns_zone_ids = data.azurerm_private_dns_zone.tests_peps[*].id
 
   tags = local.tags
 }
