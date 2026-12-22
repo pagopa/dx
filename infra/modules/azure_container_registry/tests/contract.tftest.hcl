@@ -1,7 +1,7 @@
 variables {
   environment = {
     prefix          = "dx"
-    env_short       = "p"
+    env_short       = "u"
     location        = "italynorth"
     domain          = "core"
     app_name        = "images"
