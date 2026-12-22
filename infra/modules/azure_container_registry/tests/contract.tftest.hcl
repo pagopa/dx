@@ -42,7 +42,7 @@ run "rejects_non_numeric_instance" {
   variables {
     environment = {
       prefix          = "dx"
-      env_short       = "p"
+      env_short       = "u"
       location        = "italynorth"
       app_name        = "images"
       instance_number = "one"
