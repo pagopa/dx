@@ -99,7 +99,7 @@ jobs:
         with:
           operation: collect-children
           zone: dx.pagopa.it
-          labels: uat,e2e
+          labels: uat,e2e,integration
 
   dns_delegation_compare:
     name: Compare parent delegations with child zones
