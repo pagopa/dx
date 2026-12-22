@@ -9,20 +9,20 @@ variables {
   }
 
   tags = {
-    CostCenter     = "TS720 - DEV EX"
-    Environment    = "Uat"
-    Owner          = "DevEx"
-    Source         = "https://github.com/pagopa/dx/infra/modules/azure_container_registry/tests"
+    CostCenter  = "TS720 - DEV EX"
+    Environment = "Uat"
+    Owner       = "DevEx"
+    Source      = "https://github.com/pagopa/dx/infra/modules/azure_container_registry/tests"
   }
 
-  resource_group_name = "dx-p-itn-core-rg-01"
+  resource_group_name = "dx-u-itn-core-rg-01"
 }
 
 mock_provider "azurerm" {
   mock_resource "azurerm_container_registry" {
     defaults = {
-      id           = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dx-p-itn-core-rg-01/providers/Microsoft.ContainerRegistry/registries/dxpitncoreimagescr01"
-      login_server = "dxpitncoreimagescr01-abcdefgh.azurecr.io"
+      id           = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dx-u-itn-core-rg-01/providers/Microsoft.ContainerRegistry/registries/dxuitncoreimagescr01"
+      login_server = "dxuitncoreimagescr01-abcdefgh.azurecr.io"
     }
   }
 }
@@ -31,7 +31,7 @@ run "registry_secure_defaults" {
   command = plan
 
   assert {
-    condition     = azurerm_container_registry.this.name == "dxpitncoreimagescr01"
+    condition     = azurerm_container_registry.this.name == "dxuitncoreimagescr01"
     error_message = "Registry name must follow DX ordering without hyphens"
   }
 
@@ -65,12 +65,12 @@ run "login_server_comes_from_azure" {
   command = apply
 
   assert {
-    condition     = output.login_server == "dxpitncoreimagescr01-abcdefgh.azurecr.io"
+    condition     = output.login_server == "dxuitncoreimagescr01-abcdefgh.azurecr.io"
     error_message = "login_server must be the value returned by Azure, not a derived hostname"
   }
 
   assert {
-    condition     = output.id == "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dx-p-itn-core-rg-01/providers/Microsoft.ContainerRegistry/registries/dxpitncoreimagescr01"
+    condition     = output.id == "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dx-u-itn-core-rg-01/providers/Microsoft.ContainerRegistry/registries/dxuitncoreimagescr01"
     error_message = "id must expose the registry resource ID"
   }
 }
@@ -107,7 +107,57 @@ run "registry_maps_short_location" {
   }
 
   assert {
-    condition     = azurerm_container_registry.this.name == "dxpitncoreimagescr01"
+    condition     = azurerm_container_registry.this.name == "dxuitncoreimagescr01"
     error_message = "Short and full location names must produce the same registry name"
+  }
+}
+
+run "private_endpoint_is_optional" {
+  command = plan
+
+  assert {
+    condition     = length(azurerm_private_endpoint.this) == 0
+    error_message = "No private endpoint must be created unless private_endpoint is set"
+  }
+
+  assert {
+    condition     = azurerm_container_registry.this.public_network_access_enabled
+    error_message = "Public network access must stay enabled"
+  }
+}
+
+run "private_endpoint_keeps_public_access" {
+  command = plan
+
+  variables {
+    private_endpoint = {
+      subnet_id           = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dx-u-itn-network-rg-01/providers/Microsoft.Network/virtualNetworks/dx-u-itn-common-vnet-01/subnets/dx-u-itn-pep-snet-01"
+      private_dns_zone_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dx-u-itn-network-rg-01/providers/Microsoft.Network/privateDnsZones/privatelink.azurecr.io"
+    }
+  }
+
+  assert {
+    condition     = azurerm_private_endpoint.this[0].name == "dx-u-itn-core-images-cr-pep-01"
+    error_message = "Private endpoint name must follow DX naming"
+  }
+
+  assert {
+    condition     = azurerm_private_endpoint.this[0].subnet_id == var.private_endpoint.subnet_id
+    error_message = "Private endpoint must use the given subnet"
+  }
+
+  assert {
+    condition     = one(azurerm_private_endpoint.this[0].private_service_connection[0].subresource_names) == "registry"
+    error_message = "Private endpoint must target the registry subresource"
+  }
+
+  assert {
+    condition     = one(azurerm_private_endpoint.this[0].private_dns_zone_group[0].private_dns_zone_ids) == var.private_endpoint.private_dns_zone_id
+    error_message = "Private endpoint must register in the given Private DNS zone"
+  }
+
+  assert {
+    condition     = azurerm_container_registry.this.public_network_access_enabled
+    error_message = "Public network access must stay enabled with a private endpoint"
   }
 }

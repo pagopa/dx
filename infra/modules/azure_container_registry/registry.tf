@@ -7,6 +7,10 @@ resource "azurerm_container_registry" "this" {
   admin_enabled          = false
   anonymous_pull_enabled = false
 
+  # Kept enabled even with a private endpoint: image builds run on GitHub-hosted runners,
+  # because the self-hosted runners cannot run Docker-in-Docker.
+  public_network_access_enabled = true
+
   # Data-plane access (push/pull) comes only from the Container Registry Repository roles,
   # optionally scoped by ABAC conditions. AcrPush, AcrPull, Owner and Contributor grant no
   # image access in this mode.

@@ -1,9 +1,9 @@
 locals {
   tags = {
-    BusinessUnit   = "DevEx"
-    CostCenter     = "TS720 - DEV EX"
-    Environment    = "Uat"
-    Source         = "https://github.com/pagopa/dx/infra/modules/azure_container_registry/examples/complete"
+    BusinessUnit = "DevEx"
+    CostCenter   = "TS720 - DEV EX"
+    Environment  = "Uat"
+    Source       = "https://github.com/pagopa/dx/infra/modules/azure_container_registry/examples/complete"
   }
 
   environment = {

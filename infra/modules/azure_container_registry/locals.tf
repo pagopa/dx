@@ -30,4 +30,14 @@ locals {
     "cr",
     format("%02d", tonumber(var.environment.instance_number)),
   ]))
+
+  private_endpoint_name = lower(join("-", compact([
+    var.environment.prefix,
+    var.environment.env_short,
+    local.location_short,
+    var.environment.domain,
+    var.environment.app_name,
+    "cr-pep",
+    format("%02d", tonumber(var.environment.instance_number)),
+  ])))
 }

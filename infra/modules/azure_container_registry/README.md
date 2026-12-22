@@ -2,11 +2,18 @@
 
 This module provisions one product-level [Azure Container Registry](https://learn.microsoft.com/azure/container-registry/) (ACR) for private application images. Release workflows publish images and Container Apps pull them with managed identities.
 
+## Diagram
+
+The following diagram illustrates the architecture and relationships between the main components of this module:
+
+![diagram](https://raw.githubusercontent.com/pagopa/dx/refs/heads/main/infra/modules/azure_container_registry/diagram.svg)
+
 ## Features
 
 - **Premium SKU**, admin user and anonymous pull disabled.
 - **ABAC repository permissions** (`role_assignment_mode = "AbacRepositoryPermissions"`): grant access per repository or repository prefix. Legacy `AcrPull` and `AcrPush` are not honored.
 - **ARM-audience authentication** enabled, so Container Apps managed identities can pull images.
+- **Optional private endpoint** registered in a `privatelink.azurecr.io` Private DNS zone, with public network access kept enabled.
 - **Exact `login_server` output** returned by Azure. Use it as the image hostname; do not derive it from the registry name.
 
 ## Where to instantiate it
@@ -15,7 +22,7 @@ This module provisions one product-level [Azure Container Registry](https://lear
 
 The module is standalone: repositories that don't use `azure_core_infra`, can use it directly. Create one registry per product, not per application, in the Terraform state that owns the product's shared resources. Pass the outputs (`id`, `login_server`) to application states through remote state, data sources, or variables.
 
-The registry name follows DX ordering without hyphens, for example `dxpitncoreimagescr01`. Registry names are globally unique and limited to 5-50 alphanumeric characters.
+The registry name follows DX ordering without hyphens, for example `dxuitncoreimagescr01`. Registry names are globally unique and limited to 5-50 alphanumeric characters.
 
 ## Granting access
 
@@ -26,7 +33,7 @@ The registry and its consumers usually live in different states, so this module 
 | Release identity that publishes images (App CD) | `writer` | Container Registry Repository Writer |
 | Each Container App's system-assigned identity   | `reader` | Container Registry Repository Reader |
 
-Each assignment is restricted to repositories by an ABAC condition. Use one repository prefix per application, such as `my-app/`, and grant each identity only its own prefix.
+Each assignment is restricted to repositories by an ABAC condition. Images live under `<owner>/<repository>/<image>`, the default namespace of the Nx container plugin. Grant each identity only its own `<owner>/<repository>/` prefix; a custom `repositoryName` must keep it.
 
 The module grants no registry-wide role. `az acr login --name <login_server>` needs Azure Resource Manager read on the registry, such as subscription Reader when the identity is in the same subscription. ABAC mode affects only data-plane roles. Otherwise, log in to `login_server` with a Microsoft Entra token exchange.
 
@@ -34,6 +41,11 @@ The module grants no registry-wide role. `az acr login --name <login_server>` ne
 
 Federated credentials do not restrict which workflow uses the release identity: any job in the authorized repository that targets its GitHub environment can obtain Writer access. Restrict that environment to trusted release branches or tags with deployment protection rules. ABAC still limits the identity to its granted repositories.
 
+## Private endpoint
+
+Set `private_endpoint` to create a private endpoint for the registry in an existing subnet and register it in an existing `privatelink.azurecr.io` Private DNS zone. Both are infrastructure inputs owned by the network layer; without them, no endpoint is created.
+
+Public network access stays enabled either way. Images are built and pushed from GitHub-hosted runners, because the self-hosted runners cannot run Docker-in-Docker, so the registry cannot be private-only. The endpoint lets resources in the virtual network, such as Container Apps, pull over the private network. Access is still controlled by the repository roles.
 
 ## Usage Example
 
@@ -45,7 +57,7 @@ See the [complete example](https://github.com/pagopa-dx/terraform-azurerm-azure-
 | Name | Version |
 | ---- | ------- |
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.16.0 |
-| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 4.81, < 6.0.0 |
+| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | ~> 5.0 |
 
 ## Modules
 
@@ -56,12 +68,14 @@ No modules.
 | Name | Type |
 | ---- | ---- |
 | [azurerm_container_registry.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/container_registry) | resource |
+| [azurerm_private_endpoint.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/private_endpoint) | resource |
 
 ## Inputs
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_environment"></a> [environment](#input\_environment) | Values used to generate the registry name. Registry names are global and alphanumeric, so hyphens are removed. Instantiate the module once per product, in the single Terraform state that owns the registry. | <pre>object({<br/>    prefix          = string<br/>    env_short       = string<br/>    location        = string<br/>    domain          = optional(string)<br/>    app_name        = string<br/>    instance_number = string<br/>  })</pre> | n/a | yes |
+| <a name="input_private_endpoint"></a> [private\_endpoint](#input\_private\_endpoint) | Optional private endpoint for the registry. subnet\_id is the subnet hosting private endpoints; private\_dns\_zone\_id is the privatelink.azurecr.io Private DNS zone. Public network access stays enabled, so GitHub-hosted runners can still push. | <pre>object({<br/>    subnet_id           = string<br/>    private_dns_zone_id = string<br/>  })</pre> | `null` | no |
 | <a name="input_resource_group_name"></a> [resource\_group\_name](#input\_resource\_group\_name) | The name of the resource group where the registry is created. | `string` | n/a | yes |
 | <a name="input_tags"></a> [tags](#input\_tags) | A map of tags to assign to the resources. | `map(any)` | n/a | yes |
 
@@ -72,6 +86,7 @@ No modules.
 | <a name="output_id"></a> [id](#output\_id) | The resource ID of the container registry. Use it as the scope of repository role assignments. |
 | <a name="output_login_server"></a> [login\_server](#output\_login\_server) | The login server returned by Azure. Use it as the image hostname and the Container Apps registry server; do not derive it from the registry name. |
 | <a name="output_name"></a> [name](#output\_name) | The name of the container registry. |
+| <a name="output_private_endpoint_id"></a> [private\_endpoint\_id](#output\_private\_endpoint\_id) | The ID of the registry private endpoint, or null when private\_endpoint is not set. |
 | <a name="output_resource_group_name"></a> [resource\_group\_name](#output\_resource\_group\_name) | The name of the resource group containing the container registry. |
 | <a name="output_role_assignment_mode"></a> [role\_assignment\_mode](#output\_role\_assignment\_mode) | The role assignment mode of the container registry. AbacRepositoryPermissions requires the Container Registry Repository roles. |
 | <a name="output_sku"></a> [sku](#output\_sku) | The SKU of the container registry. |

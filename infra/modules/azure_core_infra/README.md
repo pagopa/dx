@@ -41,7 +41,7 @@ The registry uses ABAC repository permissions, so legacy `AcrPull` and `AcrPush`
 - `writer` (Container Registry Repository Writer) for the release identity that publishes images, such as App CD;
 - `reader` (Container Registry Repository Reader) for each Container App's system-assigned identity.
 
-Limit each identity to its own repository prefix, such as `my-app/`.
+All products share one registry, so images are partitioned by GitHub repository. The Nx container plugin names images `<owner>/<repository>/<image>` by default, for example `pagopa/io-wallet/api`. Grant each identity only its repository's prefix, such as `pagopa/io-wallet/`. If you set a custom `repositoryName`, keep that prefix, or pushes are denied.
 
 ## Usage Example
 

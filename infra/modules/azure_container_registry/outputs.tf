@@ -27,3 +27,8 @@ output "role_assignment_mode" {
   description = "The role assignment mode of the container registry. AbacRepositoryPermissions requires the Container Registry Repository roles."
   value       = azurerm_container_registry.this.role_assignment_mode
 }
+
+output "private_endpoint_id" {
+  description = "The ID of the registry private endpoint, or null when private_endpoint is not set."
+  value       = try(azurerm_private_endpoint.this[0].id, null)
+}

@@ -30,3 +30,27 @@ variable "resource_group_name" {
   type        = string
   description = "The name of the resource group where the registry is created."
 }
+
+variable "private_endpoint" {
+  type = object({
+    subnet_id           = string
+    private_dns_zone_id = string
+  })
+  default     = null
+  description = "Optional private endpoint for the registry. subnet_id is the subnet hosting private endpoints; private_dns_zone_id is the privatelink.azurecr.io Private DNS zone. Public network access stays enabled, so GitHub-hosted runners can still push."
+
+  validation {
+    condition = var.private_endpoint == null ? true : (
+      lower(try(provider::azurerm::parse_resource_id(var.private_endpoint.subnet_id)["resource_type"], "")) == "subnets"
+    )
+    error_message = "private_endpoint.subnet_id must be a Microsoft.Network/virtualNetworks/subnets resource ID."
+  }
+
+  validation {
+    condition = var.private_endpoint == null ? true : (
+      lower(try(provider::azurerm::parse_resource_id(var.private_endpoint.private_dns_zone_id)["resource_type"], "")) == "privatednszones"
+      && lower(try(provider::azurerm::parse_resource_id(var.private_endpoint.private_dns_zone_id)["resource_name"], "")) == "privatelink.azurecr.io"
+    )
+    error_message = "private_endpoint.private_dns_zone_id must be the ID of a privatelink.azurecr.io Private DNS zone."
+  }
+}
