@@ -1,12 +1,14 @@
 locals {
+  private_dns_zone_names_by_id = { for id in var.private_dns_zone_ids : id => provider::azurerm::parse_resource_id(id)["resource_name"] }
+
   private_dns_zone_map = {
     for pair in flatten([
-      for value in var.private_dns_zone_names : [
+      for id, name in local.private_dns_zone_names_by_id : [
         for test_mode in var.test_modes : {
-          key = "${value}-${test_mode}"
+          key = "${name}-${test_mode}"
           value = {
-            private_dns_zone = value
-            test_mode        = test_mode
+            private_dns_zone_id = id
+            test_mode           = test_mode
           }
         }
       ]
@@ -17,11 +19,10 @@ locals {
 resource "azurerm_private_dns_zone_virtual_network_link" "tests_peps" {
   for_each = local.private_dns_zone_map
 
-  name                  = azurerm_virtual_network.tests[each.value.test_mode].name
-  resource_group_name   = var.vnet_common.resource_group_name
-  private_dns_zone_name = var.private_dns_zone_names[index(var.private_dns_zone_names, each.value.private_dns_zone)]
-  virtual_network_id    = azurerm_virtual_network.tests[each.value.test_mode].id
-  registration_enabled  = false
+  name                 = azurerm_virtual_network.tests[each.value.test_mode].name
+  private_dns_zone_id  = each.value.private_dns_zone_id
+  virtual_network_id   = azurerm_virtual_network.tests[each.value.test_mode].id
+  registration_enabled = false
 
   tags = var.tags
 }
