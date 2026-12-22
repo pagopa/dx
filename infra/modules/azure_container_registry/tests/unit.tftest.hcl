@@ -81,7 +81,7 @@ run "domain_is_optional" {
   variables {
     environment = {
       prefix          = "io"
-      env_short       = "p"
+      env_short       = "u"
       location        = "westeurope"
       app_name        = "shared-images"
       instance_number = "01"
