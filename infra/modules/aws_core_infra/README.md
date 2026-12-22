@@ -189,17 +189,6 @@ The GitHub PAT must have the following permissions to work with AWS CodeBuild:
 - Security groups restrict VPC endpoint access to VPC CIDR only
 - Database subnets should be used for RDS, ElastiCache, and other sensitive data stores
 
-## Bootstrapper Roles
-
-The module always creates two IAM roles for the bootstrapper Terraform projects, separate from the `infra-*` roles managed by `aws_github_environment_bootstrap` (the bootstrapper modifies those, so it must not depend on their trust policy):
-
-- `bootstrapper-github-ci` (`ReadOnlyAccess`), assumable only by the `pagopa/dx` GitHub environment `bootstrapper-<env>-ci`
-- `bootstrapper-github-cd` (`AdministratorAccess`), assumable only by the `pagopa/dx` GitHub environment `bootstrapper-<env>-cd`
-
-`<env>` is derived from `environment.env_short` (`d` → `dev`, `u` → `uat`, `p` → `prod`). The trust policy uses exact `StringEquals` matches (no wildcards).
-
-The module does not create the `ROLE_ARN` secret: after the first (manual) apply, set it in the `bootstrapper-<env>-ci` / `bootstrapper-<env>-cd` GitHub environments using the `github_bootstrapper_roles` output.
-
 ## Cost Optimization
 
 - Set `nat_gateway_count = 0` during development to skip expensive resources like NAT Gateways
