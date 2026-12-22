@@ -179,9 +179,11 @@ const getExpectedTrivyTarget = (root: string) => ({
 const getExpectedPublishTarget = (
   githubOwner: string,
   useGitHubAppAuthentication: boolean,
+  repository = "terraform-aws-network-stack",
 ) => ({
   cache: false,
   executor: "@pagopa/nx-terraform:publish",
+  metadata: { repository },
   options: {
     description: "Terraform module description",
     github: {
@@ -913,7 +915,11 @@ describe("getProject prefixed target names", () => {
 
     expect(targets["tf-docs"]).toEqual(getExpectedDocsTarget());
     expect(targets["nx-release-publish"]).toEqual(
-      getExpectedPublishTarget("pagopa-dx", false),
+      getExpectedPublishTarget(
+        "pagopa-dx",
+        false,
+        "terraform-aws-shared-stack",
+      ),
     );
     expect(targets["tf-nx-release-publish"]).toBeUndefined();
   });

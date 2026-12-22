@@ -11,6 +11,7 @@ export default defineConfig({
     "scripts/select-projects-with-target.ts",
     "scripts/shared.ts",
     "scripts/sync-tags-releases.ts",
+    "scripts/terraform-token-scope.ts",
     "scripts/warn-version-plan-coverage-pr.ts",
   ],
   format: ["esm"],
