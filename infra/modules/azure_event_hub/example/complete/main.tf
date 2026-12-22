@@ -32,7 +32,9 @@ resource "azurerm_subnet" "allowed" {
   resource_group_name  = local.virtual_network.resource_group_name
   address_prefixes     = [dx_available_subnet_cidr.allowed.cidr_block]
 
-  service_endpoints = ["Microsoft.EventHub"]
+  service_endpoint {
+    service = "Microsoft.EventHub"
+  }
 }
 
 module "azure_event_hub" {

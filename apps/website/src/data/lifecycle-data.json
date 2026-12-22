@@ -96,7 +96,7 @@
           "version": "azurerm (~> 4.x)",
           "status": "deprecated",
           "eolDate": "2026-12-31",
-          "notes": "DX tooling drops AzureRM v4 support on 31 December 2026. Plan migration to AzureRM v5 and compatible DX module versions before this date; check each module's required_providers constraints."
+          "notes": ""
         },
         {
           "version": "azapi (2.8.0)",
