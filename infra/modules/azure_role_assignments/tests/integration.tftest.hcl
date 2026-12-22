@@ -24,9 +24,6 @@ variables {
     CreatedBy      = "Terraform"
     Environment    = "Uat"
     Source         = "https://github.com/pagopa/dx/infra/modules/azure_role_assignments/tests"
-    ManagementTeam = "Developer Experience"
-    Test           = "true"
-    TestName       = "Role assignments integration tests"
   }
 
   test_kind = "integration"
