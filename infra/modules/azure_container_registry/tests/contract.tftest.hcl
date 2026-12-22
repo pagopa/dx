@@ -58,7 +58,7 @@ run "rejects_names_over_50_characters" {
   variables {
     environment = {
       prefix          = "dx"
-      env_short       = "p"
+      env_short       = "u"
       location        = "italynorth"
       domain          = "averyveryverylongdomainname"
       app_name        = "averyverylongappname"
