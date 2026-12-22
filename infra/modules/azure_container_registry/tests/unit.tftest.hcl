@@ -10,13 +10,9 @@ variables {
 
   tags = {
     CostCenter     = "TS720 - DEV EX"
-    CreatedBy      = "Terraform"
-    Environment    = "Prod"
+    Environment    = "Uat"
     Owner          = "DevEx"
     Source         = "https://github.com/pagopa/dx/infra/modules/azure_container_registry/tests"
-    ManagementTeam = "Developer Experience"
-    Test           = "true"
-    TestName       = "Azure Container Registry unit tests"
   }
 
   resource_group_name = "dx-p-itn-core-rg-01"
