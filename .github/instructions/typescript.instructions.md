@@ -16,6 +16,7 @@ applyTo: "**/*.ts, **/*.js, **/package.json"
 - Keep modules and functions small and single-responsibility. Methods should fit within a single screen.
 - Adhere to Ports and Adapters Architecture by isolating implementation details within adapters and maintaining strict layering to prevent leaking implementation concerns.
 - Do not create global utility or types packages; keep helpers and types close to where they are used.
+- **Extract a local strategy seam on the second or third variant**: When adding a second or third variant of a behavior (such as auth flows, manifest loaders, build/push modes, or publisher adapters), or editing a function that branches on the same mode flag across multiple blocks, replace the conditional chain with a typed strategy map or adapter seam local to the package and express each variant through an explicit discriminant.
 - Avoid barrel files; import directly from source files.
 - Use lint tasks to automate code styling and ordering; avoid manual fixes for imports or methods ordering.
 - Avoid dynamic imports (`import()`) unless absolutely necessary for conditional loading, JSON/module metadata imports, or intentionally deferring module loading/side effects.
