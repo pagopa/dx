@@ -45,8 +45,9 @@ to check out the repository so the runner can load `dist/main.cjs`.
 
 Collection operations return compact JSON in the `data` output, scoped to the
 current Azure subscription. The examples use `dx.pagopa.it` as the parent zone
-and `dev`/`uat`/`e2e` as child labels, so the child zones are
-`dev.dx.pagopa.it`, `uat.dx.pagopa.it`, and `e2e.dx.pagopa.it`.
+and `dev`/`uat`/`e2e`/`integration` as child labels, so the child zones are
+`dev.dx.pagopa.it`, `uat.dx.pagopa.it`, `e2e.dx.pagopa.it`, and
+`integration.dx.pagopa.it`.
 
 ```yaml
 - name: Collect parent DNS delegations
@@ -62,7 +63,7 @@ and `dev`/`uat`/`e2e` as child labels, so the child zones are
   with:
     operation: collect-children
     zone: dx.pagopa.it
-    labels: uat,e2e
+    labels: uat,e2e,integration
 ```
 
 Run each collection operation under the Azure login for the subscription that
@@ -98,8 +99,8 @@ name servers.
 
 DX runs this check from the `DNS Delegation Check` workflow on a schedule and
 on demand. It collects delegations from parent zone `dx.pagopa.it` and child
-zones `dev`, `uat`, and `e2e`, then compares them. Failed runs notify Slack for
-both scheduled and manual runs.
+zones `dev`, `uat`, `e2e`, and `integration`, then compares them. Failed runs
+notify Slack for both scheduled and manual runs.
 
 ## Tests
 
