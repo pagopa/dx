@@ -34,13 +34,6 @@ The module grants no registry-wide role. `az acr login --name <login_server>` ne
 
 Federated credentials do not restrict which workflow uses the release identity: any job in the authorized repository that targets its GitHub environment can obtain Writer access. Restrict that environment to trusted release branches or tags with deployment protection rules. ABAC still limits the identity to its granted repositories.
 
-### Validation status
-
-Only mocked Terraform tests cover this module. Before production use, validate in a real subscription that:
-
-- the Writer condition, which follows Microsoft's Reader pattern extended to all four Writer data actions, allows pushes to the granted prefix and denies others;
-- a Container App pulls an image with its system-assigned identity and a Reader assignment.
-- the release identity can log in to `login_server` and push with the Writer assignment plus ARM read on the registry.
 
 ## Usage Example
 
