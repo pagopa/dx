@@ -1,3 +1,13 @@
+## 0.0.3 (2026-12-22)
+
+### 🩹 Fixes
+
+- Include the integration child zone in the scheduled DNS delegation check. ([#2683](https://github.com/pagopa/dx/pull/2683))
+
+### ❤️ Thank You
+
+- Danilo Spinelli @gunzip
+
 ## 0.0.2 (2026-12-21)
 
 ### 🩹 Fixes
