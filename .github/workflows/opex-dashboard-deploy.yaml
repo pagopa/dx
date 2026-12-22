@@ -24,6 +24,10 @@ jobs:
       has_changes: ${{ steps.generate-action.outputs.has_changes }}
       changed_directories: ${{ steps.generate-action.outputs.changed_directories }}
     steps:
+      - name: Deprecation warning
+        run: |
+          echo "::warning title=OpEx dashboard workflow is deprecated::This workflow will be removed on 2027-03-14. Migrate OpEx dashboards to the Terraform/Nx workflow: https://dx.pagopa.it/docs/pipelines/opex-dashboard"
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

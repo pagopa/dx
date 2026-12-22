@@ -7,7 +7,11 @@ import type { TerraformProjectMetadata } from "./project-metadata.ts";
 import { readTerraformProjectMetadata } from "./discovery.ts";
 import { configureLogger } from "./logger.ts";
 import { parseOptions, type TerraformPluginOptions } from "./options.ts";
-import { getProject, type TerraformTestCapabilities } from "./project.ts";
+import {
+  getProject,
+  isTerraformLibraryRoot,
+  type TerraformTestCapabilities,
+} from "./project.ts";
 
 const ignoreModules = ["tests", "_tests", "examples", "example"];
 const projectConfigurationFileName = "project.json";
@@ -131,7 +135,9 @@ export const getDiscoveryStateWithValidation = async (
   const { terraformConfigFiles, testCapabilitiesByRoot } =
     getDiscoveryState(configFiles);
   const publishableMetadataByRoot = await getPublishableMetadataByRoot(
-    Array.from(new Set(terraformConfigFiles.map(path.dirname))),
+    Array.from(new Set(terraformConfigFiles.map(path.dirname))).filter(
+      isTerraformLibraryRoot,
+    ),
     workspaceRoot,
   );
 

@@ -117,6 +117,7 @@ const TerraformEnvironmentsConfigSchema = z
         prod: EnvironmentConfigSchema.optional(),
         uat: EnvironmentConfigSchema.optional(),
       })
+      .strict()
       .describe("Environment-specific configurations for dev/uat/prod"),
   })
   .strict();

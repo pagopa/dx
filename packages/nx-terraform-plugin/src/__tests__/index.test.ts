@@ -246,6 +246,30 @@ describe("Terraform project discovery", () => {
   });
 });
 
+describe("Terraform application metadata", () => {
+  it("skips publishing metadata validation for Terraform application roots", async () => {
+    const workspaceRoot = await createWorkspaceRoot();
+    const appRoot = path.join("infra", "opex", "api", "prod");
+    await fs.mkdir(path.join(workspaceRoot, appRoot), { recursive: true });
+    await fs.writeFile(
+      path.join(workspaceRoot, appRoot, "project.json"),
+      JSON.stringify({
+        metadata: { generatedBy: "@pagopa/nx-dx" },
+        name: "opex-api-prod",
+      }),
+      "utf-8",
+    );
+
+    const result = await getDiscoveryStateWithValidation(
+      [path.join(appRoot, "main.tf"), path.join(appRoot, "project.json")],
+      workspaceRoot,
+    );
+
+    expect(result.publishableMetadataByRoot.size).toBe(0);
+    expect(logtapeMocks.warn).not.toHaveBeenCalled();
+  });
+});
+
 describe("createNodes publish inference", () => {
   it("does not create a node when project.json is absent", async () => {
     const workspaceRoot = await createWorkspaceRoot();
