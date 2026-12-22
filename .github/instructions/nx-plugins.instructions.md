@@ -15,6 +15,7 @@ applyTo: "packages/nx-*/**, **/generators/**, **/executors/**"
 ## Cross-Plugin Contracts
 
 - **Check `@pagopa/nx-terraform` before generating or routing Terraform projects**: Read [packages/nx-terraform-plugin/README.md](../../packages/nx-terraform-plugin/README.md) (_Project discovery_ and _Terraform module locking_) whenever a generator creates Terraform roots or `project.json` files. Enforce the full discovery contract: library markers (`modules` and `_modules`, where roots inside them are `library` projects, such as `infra/modules/...`), ignored directories (`tests`, `_tests`, `examples`, `example`, which are never projects), environment inference from the first path segment matching a known environment anywhere in the path (`dev`, `uat`, `prod` plus `additionalEnvironments` from `nx.json`, falling back to `prod` when none matches), and frozen lockfile requirements for `init:ci`.
+- **Keep plugin targets decoupled from generic CI actions**: Model target metadata and executor options around the plugin's own domain rather than private channels or custom env-var overrides wired to a specific action (such as `actions/nx-release`). When CI mints short-lived credentials outside Nx, prefer standard token env vars (such as `GH_TOKEN`) and invoke the publisher in its own credential-scoped step.
 
 ## Verification
 

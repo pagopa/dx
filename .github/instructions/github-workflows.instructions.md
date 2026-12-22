@@ -16,7 +16,7 @@ Always prefer explicit inputs over implicit environment variables for workflow a
 - **Explicit is better than Implicit**: Using `on.workflow_call.inputs` or `inputs` in actions defines a clear contract. Callers know exactly what information is required.
 - **Predictability**: Environment variables can be accidentally inherited or shadowed. Inputs are scoped and verified by GitHub Actions.
 - **Single-run Focus**: Design workflows to be "single-run" where all necessary state is passed in via arguments/inputs, avoiding reliance on pre-existing environment state.
-- **Pass only consumed env vars**: Inspect the called action's `action.yaml` before copying boilerplate `env:` blocks or passing environment variables it does not read.
+- **Declare consumed inputs and env vars**: Inspect the called action's `action.yaml` before passing `env:` blocks; declare credentials and configuration it consumes as explicit `inputs` (or keep them solely on the step that performs the login/publish) and omit variables it does not read.
 
 ### 2. Version Pinning
 
@@ -41,7 +41,8 @@ Avoid "YAML hell" by keeping workflow files focused on orchestration rather than
 
 - **External Scripts**: If a shell script exceeds a few lines or involves complex logic (branching, loops, error handling), isolate it into an external Bash or TypeScript script.
 - **Action scripts in TypeScript**: For composite/Node actions with complex logic, write scripts in TypeScript (bundled with the action's bundler, e.g. `tsup` or `tsdown`) and unit-test them directly with Vitest, rather than adding undeclared CLI dependencies such as `jq` or scraping inline bash out of YAML in tests.
-- **Reuse plugin metadata**: Consume computed values exposed by Nx plugin targets/metadata instead of duplicating naming logic in workflow scripts.
+- **Keep generic orchestrators publisher-agnostic**: Keep generic actions (such as `actions/nx-release`) free of plugin-specific executor names, target option shapes, auth providers, login/logout steps, and secrets. When publishers need distinct credentials (such as cross-repo GitHub App tokens or cloud registry logins), expose composable phases (`prepare` → publish → `sync-tags`, defaulting to `all` for backward compatibility) so the caller workflow or a dedicated action partitions projects, authenticates, and publishes per credential scope in the same job — gating tag/release sync on every publish phase succeeding.
+- **Reuse plugin metadata at the right boundary**: Inside the publisher-specific workflow or action (rather than a generic orchestrator), consume computed values exposed by Nx plugin targets/metadata instead of duplicating naming logic. Read targets across multiple selected projects once via `nx graph --file=<tmp>` rather than running `nx show project --json` in a loop (which also keeps stdout banner text out of JSON parsing).
 - **Strict bash blocks**: Start multi-line `run:` bash blocks with `set -euo pipefail`.
 - **Dedicated Actions**: For complex logic requiring dependencies or reuse across multiple workflows, create a dedicated composite action with its own `package.json`. This allows for independent testing and versioning.
 - **Maintainability**: Smaller YAML files are easier to audit. Complex logic belongs in languages with better tooling for testing and linting (like TypeScript).
@@ -49,7 +50,7 @@ Avoid "YAML hell" by keeping workflow files focused on orchestration rather than
 ### 5. Concurrency and State Management
 
 - **Concurrency Groups**: Use concurrency groups to prevent parallel runs where sequential execution is needed (e.g., deployments).
-- **Least-privilege tokens and output timing**: Scope write-capable tokens (such as `GH_TOKEN`) to the exact commands that need them (pass inline or `unset` before build/install steps), and emit completion outputs (such as `published=true`) inside the step that performs the work (plus explicit early-exit paths).
+- **Isolate credentials by phase and publisher**: Scope write tokens (such as `GH_TOKEN`), cloud CLI sessions, and registry credentials (such as `~/.docker/config.json` from `acr-login`) strictly to the single publish step that needs them — keep them absent during build/install steps and out of mixed `nx release publish` batches containing unrelated publishers. Sign out and clear session credentials with `if: always()` (`az logout` + `az account clear` before publishing; `docker logout` after publishing), and emit completion outputs (such as `published=true`) inside the step that performs the work (plus explicit early-exit paths).
 - **Pin mutable tags once before matrices**: In multi-target deployment matrices, resolve mutable image tags (such as `latest`) to an immutable digest once before the matrix job so every target receives the same artifact.
 
 ### 6. Environment Gating and Workflow Symmetry
