@@ -8,7 +8,7 @@ locals {
 
   environment = {
     prefix          = "dx"
-    env_short       = "p"
+    env_short       = "u"
     location        = "italynorth"
     domain          = "example"
     app_name        = "images"
