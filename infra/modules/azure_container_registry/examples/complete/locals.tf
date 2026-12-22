@@ -2,9 +2,7 @@ locals {
   tags = {
     BusinessUnit   = "DevEx"
     CostCenter     = "TS720 - DEV EX"
-    CreatedBy      = "Terraform"
-    Environment    = "Prod"
-    ManagementTeam = "Developer Experience"
+    Environment    = "Uat"
     Source         = "https://github.com/pagopa/dx/infra/modules/azure_container_registry/examples/complete"
   }
 
