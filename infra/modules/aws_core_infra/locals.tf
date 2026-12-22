@@ -30,6 +30,16 @@ locals {
     instance_number = tonumber(var.environment.instance_number),
   }
 
+  github_environments = {
+    "d" = "dev"
+    "u" = "uat"
+    "p" = "prod"
+  }
+
+  github_bootstrapper_environment = local.github_environments[var.environment.env_short]
+
+  github_bootstrapper_repository = "pagopa/dx"
+
   # Use 3 AZs for high availability
   availability_zones = slice(data.aws_availability_zones.available.names, 0, 3)
 

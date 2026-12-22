@@ -113,3 +113,11 @@ output "oidc_provider_arn" {
   description = "The ARN of the OIDC provider for GitHub Actions"
   value       = aws_iam_openid_connect_provider.this.arn
 }
+
+output "github_bootstrapper_roles" {
+  description = "ARNs of the bootstrapper CI and CD IAM roles. Set them as `ROLE_ARN` in the `bootstrapper-<env>-ci` and `bootstrapper-<env>-cd` GitHub environments."
+  value = {
+    ci = aws_iam_role.github_bootstrapper_ci.arn
+    cd = aws_iam_role.github_bootstrapper_cd.arn
+  }
+}
