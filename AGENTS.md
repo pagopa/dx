@@ -7,8 +7,8 @@ Guidelines and architectural context for DevEx initiative development.
 - **No Unsolicited PRs**: NEVER commit or open pull requests without explicit user instructions.
 - **Version Plans Mandatory**: Every PR with user-facing changes MUST include a version plan: `pnpm nx release plan`.
 - **Breaking Changes**: Be extremely cautious with breaking changes for reusable Terraform modules, GitHub workflows, and published packages (including registry or cross-registry dependency changes). Always provide clear migration paths in version plans. When renaming resources or changing interfaces, try to keep backward compatibility.
-- **Find Real Consumers First**: Other `pagopa` repositories call these workflows, actions, modules, and packages, often via `@main`, so a merge reaches them immediately. Before changing an interface, default, or behavior, search callers (`gh search code --owner pagopa '<workflow path or package name>'`) and name the affected consumers in the PR description.
-- **Every Addition Has a Consumer**: Add an option, config field, or output only when something in the same PR uses it. When Nx, a Terraform provider, or GitHub already defines a setting for the need (such as Nx `release.docker.registryUrl`), use it rather than a parallel custom field.
+- **Find Real Consumers First**: Other `pagopa` repositories call these workflows, actions, modules, and packages, often pinned to `@main`, so a merge reaches them at once. Before changing an interface, default, or behavior, list the callers with `gh search code --owner pagopa '<workflow path or package name>'` and name the affected consumers in the PR description.
+- **Every Addition Has a Consumer**: Add an option, config field, or output only for a consumer you can name: code in the same PR or a caller found above. When Nx, a Terraform provider, or GitHub already defines the setting (such as Nx `release.docker.registryUrl`), use that one.
 
 ## Repository Map
 
