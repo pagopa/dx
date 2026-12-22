@@ -26,7 +26,7 @@ run "rejects_unsupported_location" {
   variables {
     environment = {
       prefix          = "dx"
-      env_short       = "p"
+      env_short       = "u"
       location        = "northeurope"
       app_name        = "images"
       instance_number = "01"
