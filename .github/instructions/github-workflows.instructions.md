@@ -34,6 +34,7 @@ Keep the user interface of your reusable workflows clean and simple.
 - **Minimized Count**: Only expose parameters that are strictly necessary.
 - **Sensible Defaults**: Provide defaults for optional inputs to simplify the common use cases.
 - **Avoid Redundant Inputs**: Do not include inputs that can be inferred from context.
+- **Keep retired inputs declared**: GitHub rejects calls that pass undeclared inputs, and `@main` callers receive every merge at once. When an input or secret stops being used, keep it declared with its previous default, prefix its description with `Deprecated and ignored.`, and remove it only in a new workflow version.
 
 ### 4. Logic Isolation
 
@@ -49,7 +50,7 @@ Avoid "YAML hell" by keeping workflow files focused on orchestration rather than
 
 ### 5. Concurrency and State Management
 
-- **Concurrency Groups**: Use concurrency groups to prevent parallel runs where sequential execution is needed (e.g., deployments).
+- **Concurrency Groups**: Use concurrency groups to prevent parallel runs where sequential execution is needed (e.g., deployments). In reusable deployment workflows, key the group on the deployment target (such as `azure-web-app-${{ inputs.web_app_name }}-cd`) with `cancel-in-progress: false`, so runs started by differently named caller workflows still serialize on the same target.
 - **Isolate credentials by phase and publisher**: Scope write tokens (such as `GH_TOKEN`), cloud CLI sessions, and registry credentials (such as `~/.docker/config.json` from `acr-login`) strictly to the single publish step that needs them — keep them absent during build/install steps and out of mixed `nx release publish` batches containing unrelated publishers. Sign out and clear session credentials with `if: always()` (`az logout` + `az account clear` before publishing; `docker logout` after publishing), and emit completion outputs (such as `published=true`) inside the step that performs the work (plus explicit early-exit paths).
 - **Pin mutable tags once before matrices**: In multi-target deployment matrices, resolve mutable image tags (such as `latest`) to an immutable digest once before the matrix job so every target receives the same artifact.
 
@@ -63,3 +64,4 @@ Avoid "YAML hell" by keeping workflow files focused on orchestration rather than
 
 - **Hidden Requirements**: Clearly document any hidden requirements or dependencies in pipelines.
 - **Input Descriptions**: Provide detailed descriptions for each input parameter to clarify their purpose and usage.
+- **Grant every called job's permissions in caller examples**: GitHub validates the `permissions` of every job in a reusable workflow against the caller before evaluating `if:` conditions, so a caller example must grant the union of all called jobs' permissions, including jobs its inputs would skip.
