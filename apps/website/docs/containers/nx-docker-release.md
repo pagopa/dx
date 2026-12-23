@@ -101,6 +101,93 @@ When running inside a GitHub Actions job, `docker:build`, `docker:push` and
 `nx-release-publish` also report pushed image tags — or build/push failures — to
 the job summary (`GITHUB_STEP_SUMMARY`).
 
+## Publish and deploy private images from Azure Container Registry
+
+Use [`release-v2.yaml`](../pipelines/nx-release.md) to publish the versioned image
+with Nx Release and [`deploy-v1.yaml`](../azure/application-deployment/deploy-container-image.md)
+to deploy it. Neither workflow needs a registry input: both read the registry
+and repository from the image name the plugin resolves for the project.
+
+Set `nx.release.docker.registryUrl` in `package.json` (or
+`release.docker.registryUrl` in `project.json`) to the exact Azure public-cloud
+login server, including any DNS hash, for example
+`myregistry-abc123.azurecr.io`. That is enough: the default image name,
+`<registry>/<owner>/<repository>/<project>` (for example
+`myregistry-abc123.azurecr.io/pagopa/io-denunce/sdi-ca`), already sits under
+the prefix App CD can push to. Projects without their own registry use
+`release.docker.registryUrl` from `nx.json`, then `ghcr.io`.
+
+To choose another image repository, set `nx.release.docker.repositoryName` in
+`package.json`, or `release.docker.repositoryName` in `project.json` for
+Docker-only projects (`metadata.docker.repositoryName` is still supported). For
+ACR it must keep the `<owner>/<repository>/` prefix, for example
+`pagopa/io-denunce/sdi-ca`. Keep the same repository for `docker:push` and Nx
+Release.
+
+Apps in the same repository can mix public GHCR and private ACR images, and
+several apps can share one ACR with distinct repository names.
+
+Use a registry in "RBAC Registry + ABAC Repository Permissions" mode. In that
+mode `Contributor`, `AcrPush`, and `AcrPull` grant no image push or pull. App CD
+needs **Container Registry Repository Writer** to push and resolve digests; do
+not assign it manually. Set `container_registry_id` in the DX GitHub
+environment bootstrap (`~> 8.0`, with azurerm >= 4.60), which grants it to App
+CD for repositories starting with `<owner>/<repository>/` (for example
+`pagopa/io-denunce/`). The workload identity needs
+**Container Registry Repository Reader** to pull. Separate image repositories
+isolate permissions only when those assignments are scoped to the repository
+with ABAC conditions.
+
+For ACR, configure `ARM_CLIENT_ID`, `ARM_TENANT_ID`, and `ARM_SUBSCRIPTION_ID`
+as secrets of the App CD environment passed to `environment` (for example
+`app-prod-cd`), and pass them by name when calling `release-v2.yaml`. The
+release job runs in that environment, so the values resolve from its secrets.
+GHCR and npm releases pass nothing.
+
+```yaml
+jobs:
+  release:
+    permissions:
+      contents: write
+      id-token: write
+      packages: write
+      pull-requests: write
+    uses: pagopa/dx/.github/workflows/release-v2.yaml@main
+    with:
+      environment: app-prod-cd
+    secrets:
+      app-client-id: ${{ secrets.GH_APP_CLIENT_ID }}
+      app-private-key: ${{ secrets.GH_APP_KEY }}
+      ARM_CLIENT_ID: ${{ secrets.ARM_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ secrets.ARM_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ secrets.ARM_SUBSCRIPTION_ID }}
+```
+
+`nx-release` detects ACR on its own: after selecting the projects to publish, it
+reads each one's resolved `docker:push` image name. Only if some use a
+`*.azurecr.io` login server does it sign in to Azure with App CD OIDC and run
+`az acr login` once per distinct login server; it fails if the `ARM_*` values
+are missing. It then signs out of Azure CLI, publishes with Nx Release, and
+logs Docker out of those registries at the end, even when publishing fails.
+`@pagopa/nx-docker` builds and pushes but does not authenticate.
+
+`az acr login` and the digest lookup in `deploy-v1.yaml` need ARM read on the
+registry: they find it through Azure Resource Manager in the subscription App
+CD signs in to. App CD's subscription `Reader` role covers this, so keep the
+registry in that subscription. This control-plane read does not authorize
+pushes: App CD still needs the repository-scoped
+**Container Registry Repository Writer** assignment from `container_registry_id`
+for the push itself.
+
+This keeps the Azure CLI session out of Nx, but has limits. Until the logout
+step, `~/.docker/config.json` holds an ACR refresh token valid for about three
+hours, which every Nx task and plugin in the job can read. The job also keeps
+`id-token: write`, so code in the job can still request a new GitHub OIDC
+token. The shipped release workflow runs on a GitHub-hosted runner, so the
+authenticated public ACR endpoint must be reachable from it. For
+private-endpoint-only registries, run Nx Release in a caller-managed workflow
+on a self-hosted runner with network access to ACR.
+
 ## Image name and per-project overrides
 
 By default the image name is `{registry}/{imageNamePrefix}/{image-slug}`, where
