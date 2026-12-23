@@ -6,5 +6,9 @@ terraform {
       source  = "hashicorp/azurerm"
       version = "~> 5.0"
     }
+    dx = {
+      source  = "pagopa-dx/azure"
+      version = "~> 0.13"
+    }
   }
 }

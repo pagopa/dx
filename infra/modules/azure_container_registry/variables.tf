@@ -13,17 +13,7 @@ variable "environment" {
     instance_number = string
   })
 
-  description = "Values used to generate the registry name. Registry names are global and alphanumeric, so hyphens are removed. Instantiate the module once per product, in the single Terraform state that owns the registry."
-
-  validation {
-    condition     = contains(["italynorth", "westeurope", "itn", "weu"], lower(var.environment.location))
-    error_message = "environment.location must be one of: italynorth, westeurope, itn, weu."
-  }
-
-  validation {
-    condition     = can(tonumber(var.environment.instance_number))
-    error_message = "environment.instance_number must be numeric."
-  }
+  description = "Values used to generate the registry name through the DX provider `resource_name` function (`container_registry` resource type, alphanumeric-only). Instantiate the module once per product, in the single Terraform state that owns the registry."
 }
 
 variable "resource_group_name" {
@@ -31,26 +21,16 @@ variable "resource_group_name" {
   description = "The name of the resource group where the registry is created."
 }
 
-variable "private_endpoint" {
+variable "networking" {
   type = object({
-    subnet_id           = string
-    private_dns_zone_id = string
+    virtual_network_id                   = string
+    private_dns_zone_resource_group_name = optional(string, null)
   })
   default     = null
-  description = "Optional private endpoint for the registry. subnet_id is the subnet hosting private endpoints; private_dns_zone_id is the privatelink.azurecr.io Private DNS zone. Public network access stays enabled, so GitHub-hosted runners can still push."
-
-  validation {
-    condition = var.private_endpoint == null ? true : (
-      lower(try(provider::azurerm::parse_resource_id(var.private_endpoint.subnet_id)["resource_type"], "")) == "subnets"
-    )
-    error_message = "private_endpoint.subnet_id must be a Microsoft.Network/virtualNetworks/subnets resource ID."
-  }
-
-  validation {
-    condition = var.private_endpoint == null ? true : (
-      lower(try(provider::azurerm::parse_resource_id(var.private_endpoint.private_dns_zone_id)["resource_type"], "")) == "privatednszones"
-      && lower(try(provider::azurerm::parse_resource_id(var.private_endpoint.private_dns_zone_id)["resource_name"], "")) == "privatelink.azurecr.io"
-    )
-    error_message = "private_endpoint.private_dns_zone_id must be the ID of a privatelink.azurecr.io Private DNS zone."
-  }
+  description = <<-EOT
+    Optional networking configuration for the Container Registry.
+    - virtual_network_id: Azure Resource ID of the Virtual Network containing the existing PEP subnet; when set, a private endpoint is created in that subnet.
+    - private_dns_zone_resource_group_name: Resource group containing the `privatelink.azurecr.io` Private DNS Zone. If not set, the zone is looked up in the VNet's resource group.
+    Public network access stays enabled so GitHub-hosted runners can push.
+  EOT
 }

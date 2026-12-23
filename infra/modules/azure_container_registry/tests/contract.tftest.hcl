@@ -19,38 +19,17 @@ variables {
 }
 
 mock_provider "azurerm" {}
+mock_provider "dx" {}
 
-run "rejects_unsupported_location" {
-  command = plan
-
-  variables {
-    environment = {
-      prefix          = "dx"
-      env_short       = "u"
-      location        = "northeurope"
-      app_name        = "images"
-      instance_number = "01"
-    }
+override_data {
+  target = data.azurerm_private_dns_zone.this
+  values = {
+    id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dx-u-itn-network-rg-01/providers/Microsoft.Network/privateDnsZones/privatelink.azurecr.io"
   }
-
-  expect_failures = [var.environment]
 }
 
-run "rejects_non_numeric_instance" {
-  command = plan
-
-  variables {
-    environment = {
-      prefix          = "dx"
-      env_short       = "u"
-      location        = "italynorth"
-      app_name        = "images"
-      instance_number = "one"
-    }
-  }
-
-  expect_failures = [var.environment]
-}
+# Unsupported locations and non-numeric instance numbers are rejected by the
+# DX provider resource_name function (covered by provider-azure unit tests).
 
 run "rejects_names_over_50_characters" {
   command = plan
@@ -69,28 +48,17 @@ run "rejects_names_over_50_characters" {
   expect_failures = [azurerm_container_registry.this]
 }
 
-run "rejects_private_endpoint_without_subnet_id" {
+run "accepts_private_endpoint_with_virtual_network" {
   command = plan
 
   variables {
-    private_endpoint = {
-      subnet_id           = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dx-u-itn-network-rg-01/providers/Microsoft.Network/virtualNetworks/dx-u-itn-common-vnet-01"
-      private_dns_zone_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dx-u-itn-network-rg-01/providers/Microsoft.Network/privateDnsZones/privatelink.azurecr.io"
+    networking = {
+      virtual_network_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dx-u-itn-network-rg-01/providers/Microsoft.Network/virtualNetworks/dx-u-itn-common-vnet-01"
     }
   }
 
-  expect_failures = [var.private_endpoint]
-}
-
-run "rejects_private_endpoint_with_wrong_dns_zone" {
-  command = plan
-
-  variables {
-    private_endpoint = {
-      subnet_id           = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dx-u-itn-network-rg-01/providers/Microsoft.Network/virtualNetworks/dx-u-itn-common-vnet-01/subnets/dx-u-itn-pep-snet-01"
-      private_dns_zone_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dx-u-itn-network-rg-01/providers/Microsoft.Network/privateDnsZones/privatelink.vaultcore.azure.net"
-    }
+  assert {
+    condition     = length(azurerm_private_endpoint.this) == 1
+    error_message = "A private endpoint must be created when networking is set"
   }
-
-  expect_failures = [var.private_endpoint]
 }

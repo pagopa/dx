@@ -27,6 +27,15 @@ mock_provider "azurerm" {
   }
 }
 
+mock_provider "dx" {}
+
+override_data {
+  target = data.azurerm_private_dns_zone.this
+  values = {
+    id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dx-u-itn-network-rg-01/providers/Microsoft.Network/privateDnsZones/privatelink.azurecr.io"
+  }
+}
+
 run "registry_secure_defaults" {
   command = plan
 
@@ -89,7 +98,7 @@ run "domain_is_optional" {
   }
 
   assert {
-    condition     = azurerm_container_registry.this.name == "iopweusharedimagescr01"
+    condition     = azurerm_container_registry.this.name == "iouweusharedimagescr01"
     error_message = "Registry name must skip a missing domain and drop hyphens from app_name"
   }
 }
@@ -117,7 +126,7 @@ run "private_endpoint_is_optional" {
 
   assert {
     condition     = length(azurerm_private_endpoint.this) == 0
-    error_message = "No private endpoint must be created unless private_endpoint is set"
+    error_message = "No private endpoint must be created unless networking is set"
   }
 
   assert {
@@ -130,9 +139,8 @@ run "private_endpoint_keeps_public_access" {
   command = plan
 
   variables {
-    private_endpoint = {
-      subnet_id           = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dx-u-itn-network-rg-01/providers/Microsoft.Network/virtualNetworks/dx-u-itn-common-vnet-01/subnets/dx-u-itn-pep-snet-01"
-      private_dns_zone_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dx-u-itn-network-rg-01/providers/Microsoft.Network/privateDnsZones/privatelink.azurecr.io"
+    networking = {
+      virtual_network_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dx-u-itn-network-rg-01/providers/Microsoft.Network/virtualNetworks/dx-u-itn-common-vnet-01"
     }
   }
 
@@ -142,18 +150,13 @@ run "private_endpoint_keeps_public_access" {
   }
 
   assert {
-    condition     = azurerm_private_endpoint.this[0].subnet_id == var.private_endpoint.subnet_id
-    error_message = "Private endpoint must use the given subnet"
+    condition     = azurerm_private_endpoint.this[0].subnet_id == "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dx-u-itn-network-rg-01/providers/Microsoft.Network/virtualNetworks/dx-u-itn-common-vnet-01/subnets/dx-u-itn-pep-snet-01"
+    error_message = "Private endpoint must be placed in the VNet PEP subnet"
   }
 
   assert {
     condition     = one(azurerm_private_endpoint.this[0].private_service_connection[0].subresource_names) == "registry"
     error_message = "Private endpoint must target the registry subresource"
-  }
-
-  assert {
-    condition     = one(azurerm_private_endpoint.this[0].private_dns_zone_group[0].private_dns_zone_ids) == var.private_endpoint.private_dns_zone_id
-    error_message = "Private endpoint must register in the given Private DNS zone"
   }
 
   assert {

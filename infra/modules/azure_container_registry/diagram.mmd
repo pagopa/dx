@@ -1,22 +1,16 @@
 flowchart LR
-    subgraph Module["Container Registry module"]
-        direction TB
-        rg["Resource Group (input)"]
-        rg@{ icon: "azure:resource-groups"}
+    acr["Container Registry<br/>(Premium, ABAC repository permissions)"]
+    acr@{ icon: "azure:container-registries"}
 
-        acr["Container Registry (Premium, ABAC repository permissions)"]
-        acr@{ icon: "azure:container-registries"}
-    end
+    pep["Private Endpoint (optional)<br/>privatelink.azurecr.io"]
+    pep@{ icon: "azure:private-endpoints"}
 
-    subgraph Consumers["Identities granted via azure_role_assignments"]
-        direction TB
-        release["Release identity (App CD) - Repository Writer on owner/repository/"]
-        release@{ icon: "azure:managed-identities"}
+    release["Release identity (App CD)<br/>Repository Writer on owner/repository/"]
+    release@{ icon: "azure:managed-identities"}
 
-        app["Container App system identity - Repository Reader"]
-        app@{ icon: "azure:worker-container-app"}
-    end
+    app["Container App identity<br/>Repository Reader"]
+    app@{ icon: "azure:worker-container-app"}
 
-    rg --> acr
+    pep -.-> acr
     release -.->|push| acr
     app -.->|pull| acr

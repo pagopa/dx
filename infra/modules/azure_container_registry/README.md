@@ -43,7 +43,7 @@ Federated credentials do not restrict which workflow uses the release identity: 
 
 ## Private endpoint
 
-Set `private_endpoint` to create a private endpoint for the registry in an existing subnet and register it in an existing `privatelink.azurecr.io` Private DNS zone. Both are infrastructure inputs owned by the network layer; without them, no endpoint is created.
+Set `networking` to create a private endpoint for the registry. The module derives the existing PEP subnet from `virtual_network_id` (same pattern as `azure_container_app_environment`) and looks up the existing `privatelink.azurecr.io` Private DNS zone in the VNet resource group, unless `private_dns_zone_resource_group_name` is provided.
 
 Public network access stays enabled either way. Images are built and pushed from GitHub-hosted runners, because the self-hosted runners cannot run Docker-in-Docker, so the registry cannot be private-only. The endpoint lets resources in the virtual network, such as Container Apps, pull over the private network. Access is still controlled by the repository roles.
 
@@ -58,6 +58,7 @@ See the [complete example](https://github.com/pagopa-dx/terraform-azurerm-azure-
 | ---- | ------- |
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.16.0 |
 | <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | ~> 5.0 |
+| <a name="requirement_dx"></a> [dx](#requirement\_dx) | ~> 0.13 |
 
 ## Modules
 
@@ -69,13 +70,14 @@ No modules.
 | ---- | ---- |
 | [azurerm_container_registry.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/container_registry) | resource |
 | [azurerm_private_endpoint.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/private_endpoint) | resource |
+| [azurerm_private_dns_zone.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/private_dns_zone) | data source |
 
 ## Inputs
 
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
-| <a name="input_environment"></a> [environment](#input\_environment) | Values used to generate the registry name. Registry names are global and alphanumeric, so hyphens are removed. Instantiate the module once per product, in the single Terraform state that owns the registry. | <pre>object({<br/>    prefix          = string<br/>    env_short       = string<br/>    location        = string<br/>    domain          = optional(string)<br/>    app_name        = string<br/>    instance_number = string<br/>  })</pre> | n/a | yes |
-| <a name="input_private_endpoint"></a> [private\_endpoint](#input\_private\_endpoint) | Optional private endpoint for the registry. subnet\_id is the subnet hosting private endpoints; private\_dns\_zone\_id is the privatelink.azurecr.io Private DNS zone. Public network access stays enabled, so GitHub-hosted runners can still push. | <pre>object({<br/>    subnet_id           = string<br/>    private_dns_zone_id = string<br/>  })</pre> | `null` | no |
+| <a name="input_environment"></a> [environment](#input\_environment) | Values used to generate the registry name through the DX provider `resource_name` function (`container_registry` resource type, alphanumeric-only). Instantiate the module once per product, in the single Terraform state that owns the registry. | <pre>object({<br/>    prefix          = string<br/>    env_short       = string<br/>    location        = string<br/>    domain          = optional(string)<br/>    app_name        = string<br/>    instance_number = string<br/>  })</pre> | n/a | yes |
+| <a name="input_networking"></a> [networking](#input\_networking) | Optional networking configuration for the Container Registry.<br/>- virtual\_network\_id: Azure Resource ID of the Virtual Network containing the existing PEP subnet; when set, a private endpoint is created in that subnet.<br/>- private\_dns\_zone\_resource\_group\_name: Resource group containing the `privatelink.azurecr.io` Private DNS Zone. If not set, the zone is looked up in the VNet's resource group.<br/>Public network access stays enabled so GitHub-hosted runners can push. | <pre>object({<br/>    virtual_network_id                   = string<br/>    private_dns_zone_resource_group_name = optional(string, null)<br/>  })</pre> | `null` | no |
 | <a name="input_resource_group_name"></a> [resource\_group\_name](#input\_resource\_group\_name) | The name of the resource group where the registry is created. | `string` | n/a | yes |
 | <a name="input_tags"></a> [tags](#input\_tags) | A map of tags to assign to the resources. | `map(any)` | n/a | yes |
 
@@ -86,7 +88,7 @@ No modules.
 | <a name="output_id"></a> [id](#output\_id) | The resource ID of the container registry. Use it as the scope of repository role assignments. |
 | <a name="output_login_server"></a> [login\_server](#output\_login\_server) | The login server returned by Azure. Use it as the image hostname and the Container Apps registry server; do not derive it from the registry name. |
 | <a name="output_name"></a> [name](#output\_name) | The name of the container registry. |
-| <a name="output_private_endpoint_id"></a> [private\_endpoint\_id](#output\_private\_endpoint\_id) | The ID of the registry private endpoint, or null when private\_endpoint is not set. |
+| <a name="output_private_endpoint_id"></a> [private\_endpoint\_id](#output\_private\_endpoint\_id) | The ID of the registry private endpoint, or null when networking is not set. |
 | <a name="output_resource_group_name"></a> [resource\_group\_name](#output\_resource\_group\_name) | The name of the resource group containing the container registry. |
 | <a name="output_role_assignment_mode"></a> [role\_assignment\_mode](#output\_role\_assignment\_mode) | The role assignment mode of the container registry. AbacRepositoryPermissions requires the Container Registry Repository roles. |
 | <a name="output_sku"></a> [sku](#output\_sku) | The SKU of the container registry. |

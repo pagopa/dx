@@ -29,6 +29,6 @@ output "role_assignment_mode" {
 }
 
 output "private_endpoint_id" {
-  description = "The ID of the registry private endpoint, or null when private_endpoint is not set."
+  description = "The ID of the registry private endpoint, or null when networking is not set."
   value       = try(azurerm_private_endpoint.this[0].id, null)
 }

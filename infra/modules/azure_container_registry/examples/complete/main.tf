@@ -4,15 +4,9 @@ resource "azurerm_resource_group" "example" {
   tags     = local.tags
 }
 
-# Existing core networking: the subnet hosting private endpoints and the ACR Private DNS zone.
-data "azurerm_subnet" "pep" {
-  name                 = "dx-u-itn-pep-snet-01"
-  virtual_network_name = "dx-u-itn-common-vnet-01"
-  resource_group_name  = "dx-u-itn-network-rg-01"
-}
-
-data "azurerm_private_dns_zone" "acr" {
-  name                = "privatelink.azurecr.io"
+# Existing core networking: the VNet containing the PEP subnet and the ACR Private DNS zone.
+data "azurerm_virtual_network" "common" {
+  name                = "dx-u-itn-common-vnet-01"
   resource_group_name = "dx-u-itn-network-rg-01"
 }
 
@@ -25,9 +19,8 @@ module "container_registry" {
   resource_group_name = azurerm_resource_group.example.name
 
   # Optional. Public network access stays enabled for GitHub-hosted release runners.
-  private_endpoint = {
-    subnet_id           = data.azurerm_subnet.pep.id
-    private_dns_zone_id = data.azurerm_private_dns_zone.acr.id
+  networking = {
+    virtual_network_id = data.azurerm_virtual_network.common.id
   }
 
   tags = local.tags
