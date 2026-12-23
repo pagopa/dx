@@ -273,19 +273,22 @@ Package projects can configure Docker release publishing in `package.json`:
 }
 ```
 
-Docker-only projects use `project.json` instead:
+Docker-only projects use `project.json` instead, with the standard Nx
+`release.docker.repositoryName`:
 
 ```json
 {
   "metadata": {
     "docker": {
       "contextPath": "containers/my-runner",
-      "platform": "linux/amd64",
-      "repositoryName": "pagopa/my-runner"
+      "platform": "linux/amd64"
     },
     "version": "0.0.2"
   },
   "release": {
+    "docker": {
+      "repositoryName": "pagopa/my-runner"
+    },
     "version": {
       "currentVersionResolver": "disk",
       "versionActions": "@pagopa/nx-docker/release/version-actions"
@@ -296,6 +299,59 @@ Docker-only projects use `project.json` instead:
 
 Nx Release updates `metadata.version`; the custom publisher consumes the same
 value in a later job, without relying on a temporary file.
+
+`metadata.docker.repositoryName` in `project.json` still works for backward
+compatibility; `release.docker.repositoryName` takes precedence when both are
+set. Either value enables the `nx-release-publish` target and must be lowercase
+path components separated by `/`.
+
+## Per-Project Registry
+
+Images go to the project's `release.docker.registryUrl`, the same setting Nx
+Release reads. When a project does not set it, they go to the workspace
+`release.docker.registryUrl` in `nx.json`, or `ghcr.io` when that is unset too.
+Apps in the same repository can therefore publish to different registries, for
+example a public image on GHCR and a private one on an Azure Container Registry
+(ACR):
+
+```json
+{
+  "name": "sdi-ca",
+  "nx": {
+    "release": {
+      "docker": {
+        "registryUrl": "myregistry-abc123.azurecr.io",
+        "repositoryName": "pagopa/io-denunce/sdi-ca"
+      }
+    }
+  }
+}
+```
+
+Docker-only projects set `release.docker.registryUrl` in `project.json`. A
+project value must be a registry host (`host[:port]`, without a scheme such as
+`https://`), optionally followed by a namespace path such as `ghcr.io/pagopa`.
+The host must contain a dot or a port, or be `localhost`; a bare name such as
+`myregistry` fails, because Docker would treat it as a Docker Hub namespace.
+Several apps can share one registry, each with its own `repositoryName`. For
+ACR, use the registry's exact `loginServer`: hostnames can include a DNS hash
+that cannot be derived from the registry name.
+
+`docker:push` and `nx-release-publish` use `<registryUrl>/<repositoryName>` as
+the image name. Without a `repositoryName`, `docker:push` defaults to
+`<registryUrl>/<owner>/<repository>/<project>`, taking the lowercase owner and
+repository from the Git origin (or the plugin's `imageNamePrefix`); only
+projects with a `repositoryName` get `nx-release-publish`. Read the image name
+with `nx show project my-app --json` at
+`targets["docker:push"].options.imageName`.
+
+The plugin is registry-agnostic and does not log in. Authenticate Docker to
+each registry before pushing. For ACR, the release workflow logs Docker in with
+the App CD identity. The environment bootstrap grants that identity Container
+Registry Repository Writer only on the `<owner>/<repository>/` prefix (for
+example `pagopa/io-denunce/`), which matches the default `docker:push` image
+name: setting `registryUrl` is enough. A custom `repositoryName` must keep that prefix, as
+in `pagopa/io-denunce/sdi-ca`; pushes to other repository names are denied.
 
 ## Package Development
 
