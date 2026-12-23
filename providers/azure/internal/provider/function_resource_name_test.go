@@ -95,7 +95,7 @@ func TestResourceNameFunction_InvalidLocation(t *testing.T) {
 					})
         }
         `,
-				ExpectError: regexp.MustCompile(`Location must be one of: westeurope, italynorth, weu, itn`),
+				ExpectError: regexp.MustCompile(`Location must be one of:`),
 			},
 		},
 	})
@@ -404,6 +404,102 @@ func TestResourceNameFunction_NewResourceTypes(t *testing.T) {
 			})
 		})
 	}
+}
+
+func TestResourceNameFunction_AllSupportedLocations(t *testing.T) {
+	t.Parallel()
+	// Short codes and full region names from the location conversion functions are supported.
+	testCases := []struct {
+		location string
+		expected string
+	}{
+		{"gwc", "dx-d-gwc-test-vm-01"},
+		{"germanycentral", "dx-d-gwc-test-vm-01"},
+		{"itn", "dx-d-itn-test-vm-01"},
+		{"italynorth", "dx-d-itn-test-vm-01"},
+		{"neu", "dx-d-neu-test-vm-01"},
+		{"northeurope", "dx-d-neu-test-vm-01"},
+		{"spc", "dx-d-spc-test-vm-01"},
+		{"spaincentral", "dx-d-spc-test-vm-01"},
+		{"swc", "dx-d-swc-test-vm-01"},
+		{"swedencentral", "dx-d-swc-test-vm-01"},
+		{"weu", "dx-d-weu-test-vm-01"},
+		{"westeurope", "dx-d-weu-test-vm-01"},
+	}
+
+	for _, tc := range testCases {
+		t.Run("location_"+tc.location, func(t *testing.T) {
+			resource.UnitTest(t, resource.TestCase{
+				TerraformVersionChecks: []tfversion.TerraformVersionCheck{
+					tfversion.SkipBelow(tfversion.Version1_8_0),
+				},
+				ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+				Steps: []resource.TestStep{
+					{
+						Config: `
+            output "test" {
+              value = provider::dx::resource_name({
+								prefix = "dx",
+								environment = "d",
+								location = "` + tc.location + `",
+								name = "test",
+								resource_type = "virtual_machine",
+								instance_number = "1"
+							})
+            }
+            `,
+						ConfigStateChecks: []statecheck.StateCheck{
+							statecheck.ExpectKnownOutputValue("test", knownvalue.StringExact(tc.expected)),
+						},
+					},
+				},
+			})
+		})
+	}
+}
+
+func TestResourceNameFunction_ContainerRegistry(t *testing.T) {
+	t.Parallel()
+
+	resource.UnitTest(t, resource.TestCase{
+		TerraformVersionChecks: []tfversion.TerraformVersionCheck{
+			tfversion.SkipBelow(tfversion.Version1_8_0),
+		},
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: `
+            output "registry" {
+              value = provider::dx::resource_name({
+								prefix = "dx",
+								environment = "u",
+								location = "italynorth",
+								domain = "core",
+								app_name = "shared-images",
+								resource_type = "container_registry",
+								instance_number = "01"
+							})
+            }
+
+            output "private_endpoint" {
+              value = provider::dx::resource_name({
+								prefix = "dx",
+								environment = "u",
+								location = "itn",
+								domain = "core",
+								app_name = "shared-images",
+								resource_type = "container_registry_private_endpoint",
+								instance_number = "01"
+							})
+            }
+            `,
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownOutputValue("registry", knownvalue.StringExact("dxuitncoresharedimagescr01")),
+					statecheck.ExpectKnownOutputValue("private_endpoint", knownvalue.StringExact("dx-u-itn-core-shared-images-cr-pep-01")),
+				},
+			},
+		},
+	})
 }
 
 func TestResourceNameFunction_ManagedRedisUsesDistinctAbbreviation(t *testing.T) {

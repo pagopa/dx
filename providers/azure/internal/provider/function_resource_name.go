@@ -45,6 +45,7 @@ func getResourceAbbreviations() map[string]string {
 		"container_app":             "ca",
 		"container_app_environment": "cae",
 		"container_instance":        "ci",
+		"container_registry":        "cr",
 
 		// Storage
 		"storage_account":                  "st",
@@ -80,33 +81,34 @@ func getResourceAbbreviations() map[string]string {
 		"virtual_network_gateway_connection":        "vgwcn",
 
 		// Private Endpoints
-		"private_endpoint":                   "pep",
-		"cosmos_private_endpoint":            "cosno-pep",
-		"postgre_private_endpoint":           "psql-pep",
-		"postgre_replica_private_endpoint":   "psql-pep-replica",
-		"app_private_endpoint":               "app-pep",
-		"app_slot_private_endpoint":          "staging-app-pep",
-		"function_private_endpoint":          "func-pep",
-		"function_slot_private_endpoint":     "staging-func-pep",
-		"blob_private_endpoint":              "blob-pep",
-		"function_blob_private_endpoint":     "func-blob-pep",
-		"dfunction_blob_private_endpoint":    "dfunc-blob-pep",
-		"queue_private_endpoint":             "queue-pep",
-		"function_queue_private_endpoint":    "func-queue-pep",
-		"dfunction_queue_private_endpoint":   "dfunc-queue-pep",
-		"file_private_endpoint":              "file-pep",
-		"function_file_private_endpoint":     "func-file-pep",
-		"dfunction_file_private_endpoint":    "dfunc-file-pep",
-		"table_private_endpoint":             "table-pep",
-		"function_table_private_endpoint":    "func-table-pep",
-		"dfunction_table_private_endpoint":   "dfunc-table-pep",
-		"eventhub_private_endpoint":          "evhns-pep",
-		"container_app_private_endpoint":     "cae-pep",
-		"key_vault_private_endpoint":         "kv-pep",
-		"servicebus_private_endpoint":        "sbns-pep",
-		"apim_private_endpoint":              "apim-pep",
-		"app_configuration_private_endpoint": "appcs-pep",
-		"managed_redis_private_endpoint":     "amr-pep",
+		"private_endpoint":                    "pep",
+		"cosmos_private_endpoint":             "cosno-pep",
+		"postgre_private_endpoint":            "psql-pep",
+		"postgre_replica_private_endpoint":    "psql-pep-replica",
+		"app_private_endpoint":                "app-pep",
+		"app_slot_private_endpoint":           "staging-app-pep",
+		"function_private_endpoint":           "func-pep",
+		"function_slot_private_endpoint":      "staging-func-pep",
+		"blob_private_endpoint":               "blob-pep",
+		"function_blob_private_endpoint":      "func-blob-pep",
+		"dfunction_blob_private_endpoint":     "dfunc-blob-pep",
+		"queue_private_endpoint":              "queue-pep",
+		"function_queue_private_endpoint":     "func-queue-pep",
+		"dfunction_queue_private_endpoint":    "dfunc-queue-pep",
+		"file_private_endpoint":               "file-pep",
+		"function_file_private_endpoint":      "func-file-pep",
+		"dfunction_file_private_endpoint":     "dfunc-file-pep",
+		"table_private_endpoint":              "table-pep",
+		"function_table_private_endpoint":     "func-table-pep",
+		"dfunction_table_private_endpoint":    "dfunc-table-pep",
+		"eventhub_private_endpoint":           "evhns-pep",
+		"container_app_private_endpoint":      "cae-pep",
+		"container_registry_private_endpoint": "cr-pep",
+		"key_vault_private_endpoint":          "kv-pep",
+		"servicebus_private_endpoint":         "sbns-pep",
+		"apim_private_endpoint":               "apim-pep",
+		"app_configuration_private_endpoint":  "appcs-pep",
+		"managed_redis_private_endpoint":      "amr-pep",
 
 		// Public IPs
 		"public_ip": "pip",
@@ -216,21 +218,18 @@ func validateEnvironment(environment string) *function.FuncError {
 	return nil
 }
 
-// validateAndNormalizeLocation checks and normalizes the location
+// validateAndNormalizeLocation checks and normalizes the location to its short code,
+// using the same location mappings as the location conversion functions.
 func validateAndNormalizeLocation(location string) (string, *function.FuncError) {
-	locationMappings := map[string]string{
-		"weu":        "weu",
-		"westeurope": "weu",
-		"itn":        "itn",
-		"italynorth": "itn",
+	normalizedLocation := strings.ToLower(strings.TrimSpace(location))
+	if _, valid := locationShortToLong[normalizedLocation]; valid {
+		return normalizedLocation, nil
+	}
+	if short, valid := locationLongToShort[normalizedLocation]; valid {
+		return short, nil
 	}
 
-	normalizedLocation := strings.ToLower(location)
-	if normalized, valid := locationMappings[normalizedLocation]; valid {
-		return normalized, nil
-	}
-
-	return "", function.NewFuncError("InvalidLocation: Location must be one of: westeurope, italynorth, weu, itn")
+	return "", function.NewFuncError(fmt.Sprintf("InvalidLocation: Location must be one of: %s, %s", validLongLocations(), validShortLocations()))
 }
 
 // parseInstanceNumber parses and validates the instance number string
@@ -397,8 +396,9 @@ func (f *resourceNameFunction) Run(ctx context.Context, req function.RunRequest,
 	// Build the final resource name
 	result := buildResourceName(config.prefix, config.environment, normalizedLocation, config.domain, config.name, abbreviation, instance)
 
-	// Special handling for storage accounts (remove hyphens)
-	if strings.Contains(config.resourceType, "storage_account") {
+	// Special handling for resources whose names cannot contain hyphens:
+	// storage accounts and Azure Container Registry (5-50 alphanumeric characters).
+	if strings.Contains(config.resourceType, "storage_account") || config.resourceType == "container_registry" {
 		result = strings.ReplaceAll(result, "-", "")
 	}
 

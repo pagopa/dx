@@ -155,6 +155,7 @@ The following table shows which bootstrap module inputs can be populated from Co
 | `private_dns_zone_resource_group_id`                  | `module.core_values.network_resource_group_id`                                             |
 | `opex_resource_group_id`                              | `module.core_values.opex_resource_group_id`                                                |
 | `additional_resource_group_ids`                       | `module.core_values.common_resource_group_id`, `module.core_values.test_resource_group_id` |
+| `container_registry_id`                               | `module.core_values.container_registry.id`                                                 |
 
 For a complete production example using Core Values Exporter, see the [DX bootstrapper implementation](https://github.com/pagopa/dx/tree/main/infra/bootstrapper/_modules/azure).
 
@@ -174,6 +175,7 @@ For a complete production example using Core Values Exporter, see the [DX bootst
 | `opex_resource_group_id`             | string      |    ✅    | Resource group for Opex dashboards                     |
 | `tags`                               | map(string) |    ✅    | Tags for all resources                                 |
 | `additional_resource_group_ids`      | set(string) |    ❌    | Extra resource groups for role assignments             |
+| `container_registry_id`              | string      |    ❌    | ABAC registry where App CD can push images             |
 
 ### Required Variables
 
@@ -381,6 +383,22 @@ additional_resource_group_ids = [
 ]
 ```
 
+#### `container_registry_id`
+
+ID of the product Azure Container Registry, created with `role_assignment_mode = "AbacRepositoryPermissions"` (for example by `azure-core-infra`). When set, the module calls [`azure-role-assignments`](https://registry.terraform.io/modules/pagopa-dx/azure-role-assignments/azurerm/latest) (`~> 5.1`) with a `writer` entry in its `container_registry` input, so App CD gets _Container Registry Repository Writer_ limited to repositories starting with `<owner>/<repository>/` in lowercase, for example `pagopa/io-denunce/`. When `null` (default), no registry role is assigned.
+
+The ID must be known at plan time, for example from the core values exporter or a literal. A registry created in the same Terraform run cannot be used.
+
+```hcl
+container_registry_id = module.core_values.container_registry.id
+```
+
+- In ABAC mode, Owner, Contributor and Reader grant no image push or pull, and `AcrPush` and `AcrPull` are ignored. The App CD roles this module already assigns cannot push without this input.
+- Images must be under `<owner>/<repository>/`, which is the default image name of the Nx container plugin. A custom `repositoryName` must keep that prefix. Pushes to other repositories are denied.
+- The subscription Reader role of App CD covers the Azure Resource Manager read of `az acr login --name <login_server>` when the registry is in the same subscription.
+- Federated credentials don't restrict which workflow uses the App CD identity: any job in the repository that targets the App CD GitHub environment can push. Restrict that environment to trusted release branches or tags with deployment protection rules. ABAC still limits the writable repositories.
+- The Writer condition has been validated only with mocked tests. Test a push in a real subscription before relying on it.
+
 ## Gotchas
 
 ### Ensure Necessary Azure Permissions
@@ -523,7 +541,7 @@ This module includes practical examples to help you get started quickly:
 | Name | Version |
 | ---- | ------- |
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.16.0 |
-| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 4.0, < 6.0.0 |
+| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | ~> 5.0 |
 | <a name="requirement_dx"></a> [dx](#requirement\_dx) | ~> 0.12 |
 | <a name="requirement_github"></a> [github](#requirement\_github) | ~> 6.13 |
 
@@ -531,6 +549,7 @@ This module includes practical examples to help you get started quickly:
 
 | Name | Source | Version |
 | ---- | ------ | ------- |
+| <a name="module_app_cd_container_registry"></a> [app\_cd\_container\_registry](#module\_app\_cd\_container\_registry) | pagopa-dx/azure-role-assignments/azurerm | ~> 5.1 |
 | <a name="module_github_runner"></a> [github\_runner](#module\_github\_runner) | pagopa-dx/github-selfhosted-runner-on-container-app-jobs/azurerm | ~> 5.0 |
 | <a name="module_github_runner_dx"></a> [github\_runner\_dx](#module\_github\_runner\_dx) | pagopa-dx/github-selfhosted-runner-on-container-app-jobs/azurerm | ~> 5.1 |
 
@@ -616,6 +635,7 @@ This module includes practical examples to help you get started quickly:
 | Name | Description | Type | Default | Required |
 | ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_additional_resource_group_ids"></a> [additional\_resource\_group\_ids](#input\_additional\_resource\_group\_ids) | A set of IDs for existing resource groups owned by the domain team. | `set(string)` | `[]` | no |
+| <a name="input_container_registry_id"></a> [container\_registry\_id](#input\_container\_registry\_id) | ID of an Azure Container Registry with role\_assignment\_mode = "AbacRepositoryPermissions". When set, the App CD identity gets Container Registry Repository Writer limited to repositories starting with "<owner>/<repository>/" in lowercase. | `string` | `null` | no |
 | <a name="input_entraid_groups"></a> [entraid\_groups](#input\_entraid\_groups) | The Azure Entra ID groups to give role to. | <pre>object({<br/>    admins_object_id    = string<br/>    devs_object_id      = string<br/>    externals_object_id = optional(string, null)<br/>  })</pre> | n/a | yes |
 | <a name="input_environment"></a> [environment](#input\_environment) | Values used to generate resource names and location short names. | <pre>object({<br/>    prefix          = string<br/>    env_short       = string<br/>    location        = string<br/>    domain          = string<br/>    instance_number = string<br/>  })</pre> | n/a | yes |
 | <a name="input_github_environment_prefix_enabled"></a> [github\_environment\_prefix\_enabled](#input\_github\_environment\_prefix\_enabled) | Prefix GitHub environment names with environment.prefix. | `bool` | `false` | no |

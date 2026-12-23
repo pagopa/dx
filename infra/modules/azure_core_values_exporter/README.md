@@ -12,6 +12,10 @@ This module supports both **Azure Storage** and **S3** (AWS) backends for Terraf
 
 **Auto-Detection**: The backend type is automatically detected based on which fields are populated in the `core_state` variable.
 
+## Container Registry
+
+The `container_registry` output exposes the product registry created by `azure-core-infra` (`id`, `name`, `resource_group_name`, `login_server`). It requires a core state applied with a core version that creates the registry; otherwise it is `null`. Use `login_server` as the image hostname and `id` as the scope for `azure-role-assignments` `container_registry` assignments.
+
 ## Usage Examples
 
 ### Azure Storage Account (Default)
@@ -85,6 +89,7 @@ No modules.
 | <a name="output_common_test_snet"></a> [common\_test\_snet](#output\_common\_test\_snet) | Details of the test subnet, including its name and ID. |
 | <a name="output_common_vnet"></a> [common\_vnet](#output\_common\_vnet) | Details of the common virtual network, including its name and ID. |
 | <a name="output_common_vpn_snet"></a> [common\_vpn\_snet](#output\_common\_vpn\_snet) | Details of the VPN subnet, including its name and ID. |
+| <a name="output_container_registry"></a> [container\_registry](#output\_container\_registry) | Details of the product Container Registry created by azure-core-infra: ID, name, resource group name, and login server. Null when the core state predates the registry. |
 | <a name="output_dns_forwarder"></a> [dns\_forwarder](#output\_dns\_forwarder) | n/a |
 | <a name="output_github_runner"></a> [github\_runner](#output\_github\_runner) | Details of the GitHub runner, including environment ID, resource group name, and subnet ID. |
 | <a name="output_network_resource_group_id"></a> [network\_resource\_group\_id](#output\_network\_resource\_group\_id) | The ID of the network resource group. |

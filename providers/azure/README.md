@@ -211,6 +211,8 @@ The following table lists the resource types and their abbreviations used in the
 | container_app_subnet                      |     cae-snet     |
 | container_instance                        |        ci        |
 | container_instance_subnet                 |     ci-snet      |
+| container_registry                        |        cr        |
+| container_registry_private_endpoint       |      cr-pep      |
 | cosmos_db                                 |      cosmos      |
 | cosmos_db_nosql                           |      cosno       |
 | cosmos_private_endpoint                   |    cosno-pep     |
@@ -271,6 +273,8 @@ The following table lists the resource types and their abbreviations used in the
 | virtual_network_gateway                   |       vgw        |
 | local_network_gateway                     |       lgw        |
 | virtual_network_gateway_connection        |      vgwcn       |
+
+Names generated for `container_registry` remove hyphens, because Azure Container Registry names allow only 5-50 alphanumeric characters. `location` accepts the same short codes (`gwc`, `itn`, `neu`, `spc`, `swc`, `weu`) and full Azure region names as the location conversion functions.
 
 ### convert_location_to_long_format
 

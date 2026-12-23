@@ -1,0 +1,16 @@
+flowchart LR
+    acr["Container Registry<br/>(Premium, ABAC repository permissions)"]
+    acr@{ icon: "azure:container-registries"}
+
+    pep["Private Endpoint (optional)<br/>privatelink.azurecr.io"]
+    pep@{ icon: "azure:private-endpoints"}
+
+    release["Release identity (App CD)<br/>Repository Writer on owner/repository/"]
+    release@{ icon: "azure:managed-identities"}
+
+    app["Container App identity<br/>Repository Reader"]
+    app@{ icon: "azure:worker-container-app"}
+
+    pep -.-> acr
+    release -.->|push| acr
+    app -.->|pull| acr

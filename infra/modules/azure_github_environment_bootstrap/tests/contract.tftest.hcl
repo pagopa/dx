@@ -422,6 +422,16 @@ run "azure_github_environment_bootstrap_invalid_additional_resource_group_ids" {
   ]
 }
 
+run "azure_github_environment_bootstrap_rejects_invalid_container_registry_id" {
+  command = plan
+
+  variables {
+    container_registry_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dx-u-itn-common-rg-01/providers/Microsoft.Storage/storageAccounts/tfdevdx"
+  }
+
+  expect_failures = [var.container_registry_id]
+}
+
 run "azure_github_environment_bootstrap_rejects_zero_owner_id" {
   command = plan
 

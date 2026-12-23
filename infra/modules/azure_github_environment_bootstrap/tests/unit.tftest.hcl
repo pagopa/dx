@@ -801,3 +801,40 @@ run "azure_github_environment_bootstrap_cgn_tenant_environment" {
     error_message = "The cgn prefix must use its own GitHub environments and OIDC subjects"
   }
 }
+
+run "azure_github_environment_bootstrap_no_container_registry_by_default" {
+  command = plan
+
+  assert {
+    condition     = length(module.app_cd_container_registry) == 0 && length(local.app_cd_container_registry) == 0
+    error_message = "App CD must not get registry access unless container_registry_id is set."
+  }
+}
+
+run "azure_github_environment_bootstrap_app_cd_container_registry_writer" {
+  command = plan
+
+  variables {
+    container_registry_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dx-u-itn-common-rg-01/providers/Microsoft.ContainerRegistry/registries/dxuitncommoncr01"
+  }
+
+  assert {
+    condition     = length(module.app_cd_container_registry) == 1
+    error_message = "App CD registry access must be delegated to azure-role-assignments."
+  }
+
+  assert {
+    condition     = local.app_cd_container_registry[0].id == "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dx-u-itn-common-rg-01/providers/Microsoft.ContainerRegistry/registries/dxuitncommoncr01"
+    error_message = "The registry assignment must target container_registry_id."
+  }
+
+  assert {
+    condition     = local.app_cd_container_registry[0].role == "writer"
+    error_message = "App CD must get the writer role."
+  }
+
+  assert {
+    condition     = one(local.app_cd_container_registry[0].repository_prefixes) == "pagopa/dx-test-monorepo-starter-pack/"
+    error_message = "App CD writer access must be limited to the lowercase owner/repository prefix."
+  }
+}
