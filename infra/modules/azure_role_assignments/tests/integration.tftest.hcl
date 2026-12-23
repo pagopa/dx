@@ -6,8 +6,6 @@ provider "azurerm" {
   }
 }
 
-provider "dx" {}
-
 variables {
   environment = {
     prefix          = "dx"
@@ -19,11 +17,11 @@ variables {
   }
 
   tags = {
-    BusinessUnit   = "DevEx"
-    CostCenter     = "TS720 - DEV EX"
-    CreatedBy      = "Terraform"
-    Environment    = "Uat"
-    Source         = "https://github.com/pagopa/dx/infra/modules/azure_role_assignments/tests"
+    BusinessUnit = "DevEx"
+    CostCenter   = "TS720 - DEV EX"
+    CreatedBy    = "Terraform"
+    Environment  = "Uat"
+    Source       = "https://github.com/pagopa/dx/infra/modules/azure_role_assignments/tests"
   }
 
   test_kind = "integration"
