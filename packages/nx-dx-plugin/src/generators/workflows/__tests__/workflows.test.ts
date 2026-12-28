@@ -42,6 +42,8 @@ describe("workflowGenerator", () => {
 
     expect(tree.exists(".github/workflows/_deploy.yaml")).toBe(true);
     expect(tree.exists(".github/workflows/deploy.yaml")).toBe(false);
+    expect(tree.exists(".github/workflows/_release.yaml")).toBe(true);
+    expect(tree.exists(".github/workflows/release.yaml")).toBe(false);
   });
 
   it("generates the workflow without a prefix when the plugin is not in the project graph", async () => {
