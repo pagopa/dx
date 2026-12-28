@@ -174,6 +174,24 @@ in `.yarnrc.yml` itself.
 
 :::
 
+### Runtime hardening
+
+The release job starts CargoWall outbound blocking before the release steps.
+Blocked connections appear in the job summary.
+
+The initial allowlist includes domains for GitHub, npm and GitHub Packages,
+mise and Node.js, Sigstore provenance services, GHCR, Docker Hub, ECR Public,
+and Alpine packages. It is not a guarantee that every build or publisher will
+work: custom Nx targets, private registries, Docker builds and registry
+redirects can require other domains. CargoWall allowlist entries also match
+their subdomains; review the allowlist when using sensitive credentials.
+
+For additional domains, pass `additional-allowed-domains` as a newline-separated
+list in the caller's `with` block.
+
+Sudo remains enabled for Docker, so privileged code can bypass egress
+filtering.
+
 ### Optional: enable the pull request warning
 
 If you also want a warning comment on pull requests, add a validation workflow
@@ -210,9 +228,10 @@ missing or incomplete.
 
 ## Inputs
 
-| Input         | Description                                              | Required | Default       |
-| ------------- | -------------------------------------------------------- | -------- | ------------- |
-| `environment` | Repository Environment to associate with the release job | Yes      | `app-prod-cd` |
+| Input                        | Description                                                            | Required | Default       |
+| ---------------------------- | ---------------------------------------------------------------------- | -------- | ------------- |
+| `environment`                | Repository Environment to associate with the release job               | Yes      | `app-prod-cd` |
+| `additional-allowed-domains` | Additional newline-separated domains for release builds and publishers | No       | Empty         |
 
 ## Secrets
 
@@ -226,6 +245,7 @@ missing or incomplete.
 permissions:
   contents: write # To push version bumps, tags, and commits
   id-token: write # For npm provenance (trusted publishing)
+  packages: write # To install and publish GitHub Packages
   pull-requests: write # To create/update the Version Packages PR
 ```
 
