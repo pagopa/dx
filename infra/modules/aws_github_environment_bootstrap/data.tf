@@ -45,10 +45,11 @@ data "github_repository" "this" {
 
 data "aws_iam_policy_document" "github_environment_assume_role_policy" {
   for_each = {
-    infra_ci = { scope = "infra", phase = "ci" }
-    infra_cd = { scope = "infra", phase = "cd" }
-    app_ci   = { scope = "app", phase = "ci" }
-    app_cd   = { scope = "app", phase = "cd" }
+    # Bootstrapper environments plan and apply with the infra roles, ci for ci and cd for cd.
+    infra_ci = { scopes = ["infra", "bootstrapper"], phase = "ci" }
+    infra_cd = { scopes = ["infra", "bootstrapper"], phase = "cd" }
+    app_ci   = { scopes = ["app"], phase = "ci" }
+    app_cd   = { scopes = ["app"], phase = "cd" }
   }
 
   statement {
@@ -64,12 +65,14 @@ data "aws_iam_policy_document" "github_environment_assume_role_policy" {
       variable = "token.actions.githubusercontent.com:sub"
       values = flatten([
         for repository_slug in ["${var.repository.owner}/${var.repository.name}", local.immutable_repository_slug] : [
-          for environment_pattern in [
-            "${each.value.scope}-${local.env_name}-${each.value.phase}",
-            "${each.value.scope}-*-${local.env_name}-${each.value.phase}",
-            "${each.value.scope}-${local.env_name}-*-${each.value.phase}",
-            "${each.value.scope}-*-${local.env_name}-*-${each.value.phase}",
-          ] : "repo:${repository_slug}:environment:${environment_pattern}"
+          for environment_pattern in flatten([
+            for scope in each.value.scopes : [
+              "${scope}-${local.env_name}-${each.value.phase}",
+              "${scope}-*-${local.env_name}-${each.value.phase}",
+              "${scope}-${local.env_name}-*-${each.value.phase}",
+              "${scope}-*-${local.env_name}-*-${each.value.phase}",
+            ]
+          ]) : "repo:${repository_slug}:environment:${environment_pattern}"
         ]
       ])
     }

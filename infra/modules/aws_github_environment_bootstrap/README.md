@@ -329,8 +329,8 @@ environment and CI/CD suffix in the configured repository:
 
 | Role | GitHub environment |
 | ---- | ------------------ |
-| Infrastructure CI | `infra-<env>-ci` |
-| Infrastructure CD | `infra-<env>-cd` |
+| Infrastructure CI | `infra-<env>-ci`, `bootstrapper-<env>-ci` |
+| Infrastructure CD | `infra-<env>-cd`, `bootstrapper-<env>-cd` |
 | Application CI | `app-<env>-ci` |
 | Application CD | `app-<env>-cd` |
 
