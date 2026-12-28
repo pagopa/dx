@@ -7,6 +7,8 @@ Guidelines and architectural context for DevEx initiative development.
 - **No Unsolicited PRs**: NEVER commit or open pull requests without explicit user instructions.
 - **Version Plans Mandatory**: Every PR with user-facing changes MUST include a version plan: `pnpm nx release plan`.
 - **Breaking Changes**: Be extremely cautious with breaking changes for reusable Terraform modules, GitHub workflows, and published packages (including registry or cross-registry dependency changes). Always provide clear migration paths in version plans. When renaming resources or changing interfaces, try to keep backward compatibility.
+- **Find Real Consumers First**: Other `pagopa` repositories call these workflows, actions, modules, and packages, often pinned to `@main`, so a merge reaches them at once. Before changing an interface, default, or behavior, list the callers with `gh search code --owner pagopa '<workflow path or package name>'` and name the affected consumers in the PR description.
+- **Every Addition Has a Consumer**: Add an option, config field, or output only for a consumer you can name: code in the same PR or a caller found above. When Nx, a Terraform provider, or GitHub already defines the setting (such as Nx `release.docker.registryUrl`), use that one.
 
 ## Repository Map
 
@@ -37,7 +39,7 @@ To discover projects, targets, or dependencies, do not rely on a static list —
 ## References
 
 - [DX Documentation site](https://dx.pagopa.it/docs/)
-- [Local Instructions](.github/instructions/): TypeScript, TypeScript tests, Nx Plugins, Terraform, GitHub Workflows, and Agent Skills guidelines.
+- [Local Instructions](.github/instructions/): TypeScript, TypeScript tests, Nx Plugins, Terraform, GitHub Workflows, Version Plans, Documentation, and Agent Skills guidelines.
 - [GitHub Conventions skill](plugins/project-management/skills/github-conventions/SKILL.md): Rules for commit messages, PR titles/descriptions, and branch naming — use this skill whenever committing or opening a pull request.
 - **Package contributor notes**: packages with internal procedures keep them in a `CONTRIBUTING.md` next to their code (e.g. [packages/azure-tracing/CONTRIBUTING.md](packages/azure-tracing/CONTRIBUTING.md), [packages/oxlint-config/CONTRIBUTING.md](packages/oxlint-config/CONTRIBUTING.md)). Read it before changing that package; keep it out of the consumer-facing `README.md`.
 
