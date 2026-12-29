@@ -33,6 +33,7 @@
   },
   "dependencies": {
     "@nx/devkit": "23.2.1",
+    "@pagopa/opex-dashboard": "workspace:^",
     "tslib": "catalog:",
     "zod": "catalog:"
   },
@@ -52,6 +53,9 @@
     "targets": {
       "build": {
         "executor": "@nx/js:tsc",
+        "dependsOn": [
+          "^build"
+        ],
         "outputs": [
           "{options.outputPath}"
         ],

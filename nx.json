@@ -34,7 +34,10 @@
     "version": {}
   },
   "sync": {
-    "globalGenerators": ["@pagopa/nx-dx:workflows"]
+    "globalGenerators": [
+      "@pagopa/nx-dx:workflows",
+      "@pagopa/nx-dx:opex-dashboard"
+    ]
   },
   "release": {
     "versionPlans": true,

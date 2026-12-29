@@ -30,14 +30,19 @@ export async function loadConfig(configPath: string): Promise<Config> {
     }
   })();
 
+  return parseConfigContent(content);
+}
+
+/**
+ * Parse and validate YAML configuration content.
+ */
+export function parseConfigContent(content: string): Config {
   try {
     // Parse YAML
     const rawConfig = yaml.load(content) as unknown;
 
     // Validate with Zod schema
-    const config = ConfigSchema.parse(rawConfig);
-
-    return config;
+    return ConfigSchema.parse(rawConfig);
   } catch (error) {
     if (
       error &&

@@ -16,7 +16,7 @@ export function generateBackendTfvars(backend?: BackendConfig): string {
 storage_account_name = ${backend?.storage_account_name ? `"${backend.storage_account_name}"` : ""}
 container_name       = ${backend?.container_name ? `"${backend.container_name}"` : ""}
 key                  = ${backend?.key ? `"${backend.key}"` : ""}
-use_azuread_auth    = "true"
+use_azuread_auth     = "true"
 `;
 }
 
@@ -60,7 +60,7 @@ env_short = ${envConfig?.env_short ? `"${envConfig.env_short}"` : ""}
  */
 export function generateVariablesTf(): string {
   return `variable "prefix" {
-  type    = string
+  type = string
   validation {
     condition = (
       length(var.prefix) <= 6

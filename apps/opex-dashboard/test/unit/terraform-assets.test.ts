@@ -26,7 +26,7 @@ describe("generateBackendTfvars", () => {
     expect(result).toContain('storage_account_name = "teststorage"');
     expect(result).toContain('container_name       = "tfstate"');
     expect(result).toContain('key                  = "test.tfstate"');
-    expect(result).toContain('use_azuread_auth    = "true"');
+    expect(result).toContain('use_azuread_auth     = "true"');
   });
 
   it("should generate backend.tfvars with empty fields when backend is undefined", () => {
@@ -36,7 +36,7 @@ describe("generateBackendTfvars", () => {
     expect(result).toContain("storage_account_name = ");
     expect(result).toContain("container_name       = ");
     expect(result).toContain("key                  = ");
-    expect(result).toContain('use_azuread_auth    = "true"');
+    expect(result).toContain('use_azuread_auth     = "true"');
   });
 });
 
@@ -81,5 +81,6 @@ describe("generateVariablesTf", () => {
     expect(result).toContain('variable "tags"');
     expect(result).toContain("length(var.prefix) <= 6");
     expect(result).toContain("length(var.env_short) <= 1");
+    expect(result).toContain('variable "prefix" {\n  type = string\n');
   });
 });

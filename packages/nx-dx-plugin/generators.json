@@ -4,6 +4,11 @@
       "factory": "./dist/generators/workflows/workflows.js",
       "schema": "./dist/generators/workflows/schema.json",
       "description": "Workflows geenerator"
+    },
+    "opex-dashboard": {
+      "factory": "./dist/generators/opex-dashboard/opex-dashboard.js",
+      "schema": "./dist/generators/opex-dashboard/schema.json",
+      "description": "OpEx dashboard Terraform generator"
     }
   }
 }

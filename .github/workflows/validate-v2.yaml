@@ -134,25 +134,35 @@ jobs:
 
               echo "affected-projects=true" >> "$GITHUB_OUTPUT"
 
-              # GitHub environments named `infra-<env>-ci` or
-              # `bootstrapper-<env>-ci` define which credentials and runner labels
-              # are used for Terraform plans. `<env>` may contain dashes
-              # (e.g. `ced-prod`), so only the fixed prefix and suffix are stripped.
-              candidate_environments="$(
+              repository_environments="$(
                 gh api \
                   --paginate \
                   --slurp \
                   "/repos/$GITHUB_REPOSITORY/environments?per_page=100" |
-                  jq --compact-output '
-                  [
-                    .[].environments[]
-                    | select(.name | test("^(infra|bootstrapper)-.+-ci$"))
-                    | {
-                        "github-environment": .name,
-                        "env-name": (.name | capture("^(infra|bootstrapper)-(?<env>.+)-ci$").env)
-                      }
-                  ]
-                '
+                  jq --compact-output '[.[].environments[].name]'
+              )"
+
+              has_environment() {
+                jq --exit-status --arg environment "$1" \
+                  'index($environment) != null' <<< "$repository_environments" > /dev/null
+              }
+
+              # GitHub environments named `infra-<env>-ci`,
+              # `bootstrapper-<env>-ci` or `opex-<env>-ci` define which
+              # credentials and runner labels are used for Terraform plans.
+              # `<env>` may contain dashes (e.g. `ced-prod`), so only the fixed
+              # prefix and suffix are stripped.
+              candidate_environments="$(
+                jq --compact-output '
+                [
+                  .[]
+                  | select(test("^(infra|bootstrapper|opex)-.+-ci$"))
+                  | {
+                      "github-environment": .,
+                      "env-name": (capture("^(infra|bootstrapper|opex)-(?<env>.+)-ci$").env)
+                    }
+                ]
+              ' <<< "$repository_environments"
               )"
 
               affected_environments=()
@@ -160,14 +170,65 @@ jobs:
                 env_name="$(jq --raw-output '."env-name"' <<< "$environment")"
                 github_environment="$(jq --raw-output '."github-environment"' <<< "$environment")"
 
+                has_opex_ci=false
+                has_opex_cd=false
+                if has_environment "opex-${env_name}-ci"; then
+                  has_opex_ci=true
+                fi
+                if has_environment "opex-${env_name}-cd"; then
+                  has_opex_cd=true
+                fi
+
                 # Bootstrapper environments plan only their bootstrapper project
-                # (plus `repository` in prod); infra environments plan the other
-                # Terraform apps tagged for the environment. The same exclusion is
-                # used here and by the plan job, so no job is started for nothing.
+                # (plus `repository` in prod); OpEx environments plan only the
+                # OpEx projects for the environment; infra environments plan the
+                # other Terraform apps tagged for the environment. The same
+                # exclusion is used here and by the plan job, so no job is
+                # started for nothing.
                 case "$github_environment" in
                   bootstrapper-prod-ci) exclude="*,!bootstrapper-${env_name},!repository" ;;
                   bootstrapper-*) exclude="*,!bootstrapper-${env_name}" ;;
-                  *) exclude="!tag:env:${env_name},bootstrapper-*,repository" ;;
+                  opex-*)
+                    exclude="*,!directory:infra/opex/**/${env_name}"
+                    # Only plan OpEx projects when both `opex-<env>-ci` and
+                    # `opex-<env>-cd` exist so validation matches deployable
+                    # release routing.
+                    if [ "$has_opex_cd" != "true" ]; then
+                      affected_projects="$(
+                        pnpm nx show projects \
+                          --affected \
+                          --type=app \
+                          --projects=tag:terraform \
+                          --exclude="$exclude" \
+                          --json
+                      )"
+                      if jq --exit-status 'length > 0' <<< "$affected_projects" > /dev/null; then
+                        echo "::warning::Skipping OpEx Terraform validation for environment '${env_name}': requires both GitHub environments 'opex-${env_name}-ci' and 'opex-${env_name}-cd'."
+                      fi
+                      continue
+                    fi
+                    ;;
+                  *)
+                    exclude="!tag:env:${env_name},bootstrapper-*,repository"
+                    # Only fall back OpEx paths to infra environments when
+                    # neither paired OpEx environment exists.
+                    if [ "$has_opex_ci" = "true" ] || [ "$has_opex_cd" = "true" ]; then
+                      exclude="$exclude,directory:infra/opex/**"
+                      if [ "$has_opex_ci" != "true" ]; then
+                        affected_opex_projects="$(
+                          pnpm nx show projects \
+                            --affected \
+                            --type=app \
+                            --projects=tag:terraform \
+                            --exclude="*,!directory:infra/opex/**/${env_name}" \
+                            --json
+                        )"
+                        if jq --exit-status 'length > 0' <<< "$affected_opex_projects" > /dev/null; then
+                          echo "::warning::Skipping OpEx Terraform validation for environment '${env_name}': requires both GitHub environments 'opex-${env_name}-ci' and 'opex-${env_name}-cd'."
+                        fi
+                      fi
+                    fi
+                    ;;
                 esac
 
                 affected_projects="$(

@@ -2,6 +2,24 @@
 
 Nx plugin for PagoPA DX workspaces.
 
+## Installation
+
+`@pagopa/nx-dx` and its `@pagopa/opex-dashboard` dependency are published to
+GitHub Packages.
+
+Configure the GitHub Packages scope and token in `.npmrc`:
+
+```ini
+@pagopa:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+```
+
+Then install the plugin:
+
+```bash
+pnpm add -D @pagopa/nx-dx
+```
+
 ## Workflow synchronization
 
 This repository registers `@pagopa/nx-dx:workflows` in
@@ -9,6 +27,31 @@ This repository registers `@pagopa/nx-dx:workflows` in
 deployment workflow, including the deployable application choices.
 The generated workflow is named `_deploy.yaml`. Synchronization overwrites the
 workflow from the template.
+
+## OpEx dashboard synchronization
+
+`@pagopa/nx-dx:opex-dashboard` generates Terraform projects under
+`infra/opex/<dashboard>/<env>/` from every `.opex/**/config.yaml`. Register it
+next to the workflows generator:
+
+```json
+{
+  "sync": {
+    "globalGenerators": [
+      "@pagopa/nx-dx:workflows",
+      "@pagopa/nx-dx:opex-dashboard"
+    ]
+  }
+}
+```
+
+Run `pnpm nx sync` after changing an OpEx dashboard config. The committed
+Terraform output is regenerated, and `pnpm nx sync:check` fails when a config
+change has not been synchronized.
+
+To migrate from the legacy `opex-dashboard-deploy.yaml` workflow or
+`actions/opex-dashboard-generate` action (available until 2027-03-14), follow
+[Deploy OpEx Dashboards](https://dx.pagopa.it/docs/pipelines/opex-dashboard#migrating-from-the-legacy-workflow).
 
 ## Nx Release for `project.json` projects
 

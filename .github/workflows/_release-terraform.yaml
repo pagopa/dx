@@ -7,6 +7,7 @@ on:
       - main
     paths:
       - "infra/resources/**"
+      - "infra/opex/**"
       - ".github/workflows/_release-terraform.yaml"
       - ".github/workflows/release-terraform-v1.yaml"
 

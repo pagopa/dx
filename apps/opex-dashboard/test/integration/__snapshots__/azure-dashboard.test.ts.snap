@@ -8,7 +8,7 @@ locals {
 }
 
 data "azurerm_resource_group" "this" {
-  name     = "dashboards"
+  name = "dashboards"
 }
 
 resource "azurerm_portal_dashboard" "this" {
@@ -853,7 +853,7 @@ resource "azurerm_portal_dashboard" "this" {
 
 
 resource "azurerm_monitor_scheduled_query_rules_alert" "alarm_availability_0" {
-  name                = replace(join("_",split("/", "\${local.name}-availability @ /api/v1/services/{service_id}")), "/\\\\{|\\\\}/", "")
+  name                = replace(join("_", split("/", "\${local.name}-availability @ /api/v1/services/{service_id}")), "/\\\\{|\\\\}/", "")
   resource_group_name = data.azurerm_resource_group.this.name
   location            = data.azurerm_resource_group.this.location
 
@@ -895,7 +895,7 @@ AzureDiagnostics
 }
 
 resource "azurerm_monitor_scheduled_query_rules_alert" "alarm_time_0" {
-  name                = replace(join("_",split("/", "\${local.name}-responsetime @ /api/v1/services/{service_id}")), "/\\\\{|\\\\}/", "")
+  name                = replace(join("_", split("/", "\${local.name}-responsetime @ /api/v1/services/{service_id}")), "/\\\\{|\\\\}/", "")
   resource_group_name = data.azurerm_resource_group.this.name
   location            = data.azurerm_resource_group.this.location
 
@@ -936,7 +936,7 @@ AzureDiagnostics
 }
 
 resource "azurerm_monitor_scheduled_query_rules_alert" "alarm_availability_1" {
-  name                = replace(join("_",split("/", "\${local.name}-availability @ /api/v1/services")), "/\\\\{|\\\\}/", "")
+  name                = replace(join("_", split("/", "\${local.name}-availability @ /api/v1/services")), "/\\\\{|\\\\}/", "")
   resource_group_name = data.azurerm_resource_group.this.name
   location            = data.azurerm_resource_group.this.location
 
@@ -978,7 +978,7 @@ AzureDiagnostics
 }
 
 resource "azurerm_monitor_scheduled_query_rules_alert" "alarm_time_1" {
-  name                = replace(join("_",split("/", "\${local.name}-responsetime @ /api/v1/services")), "/\\\\{|\\\\}/", "")
+  name                = replace(join("_", split("/", "\${local.name}-responsetime @ /api/v1/services")), "/\\\\{|\\\\}/", "")
   resource_group_name = data.azurerm_resource_group.this.name
   location            = data.azurerm_resource_group.this.location
 
@@ -1029,7 +1029,7 @@ locals {
 }
 
 data "azurerm_resource_group" "this" {
-  name     = "dashboards"
+  name = "dashboards"
 }
 
 resource "azurerm_portal_dashboard" "this" {
@@ -1874,7 +1874,7 @@ resource "azurerm_portal_dashboard" "this" {
 
 
 resource "azurerm_monitor_scheduled_query_rules_alert" "alarm_availability_0" {
-  name                = replace(join("_",split("/", "\${local.name}-availability @ /api/v1/services/{service_id}")), "/\\\\{|\\\\}/", "")
+  name                = replace(join("_", split("/", "\${local.name}-availability @ /api/v1/services/{service_id}")), "/\\\\{|\\\\}/", "")
   resource_group_name = data.azurerm_resource_group.this.name
   location            = data.azurerm_resource_group.this.location
 
@@ -1916,7 +1916,7 @@ AzureDiagnostics
 }
 
 resource "azurerm_monitor_scheduled_query_rules_alert" "alarm_time_0" {
-  name                = replace(join("_",split("/", "\${local.name}-responsetime @ /api/v1/services/{service_id}")), "/\\\\{|\\\\}/", "")
+  name                = replace(join("_", split("/", "\${local.name}-responsetime @ /api/v1/services/{service_id}")), "/\\\\{|\\\\}/", "")
   resource_group_name = data.azurerm_resource_group.this.name
   location            = data.azurerm_resource_group.this.location
 
@@ -1957,7 +1957,7 @@ AzureDiagnostics
 }
 
 resource "azurerm_monitor_scheduled_query_rules_alert" "alarm_availability_1" {
-  name                = replace(join("_",split("/", "\${local.name}-availability @ /api/v1/services")), "/\\\\{|\\\\}/", "")
+  name                = replace(join("_", split("/", "\${local.name}-availability @ /api/v1/services")), "/\\\\{|\\\\}/", "")
   resource_group_name = data.azurerm_resource_group.this.name
   location            = data.azurerm_resource_group.this.location
 
@@ -1999,7 +1999,7 @@ AzureDiagnostics
 }
 
 resource "azurerm_monitor_scheduled_query_rules_alert" "alarm_time_1" {
-  name                = replace(join("_",split("/", "\${local.name}-responsetime @ /api/v1/services")), "/\\\\{|\\\\}/", "")
+  name                = replace(join("_", split("/", "\${local.name}-responsetime @ /api/v1/services")), "/\\\\{|\\\\}/", "")
   resource_group_name = data.azurerm_resource_group.this.name
   location            = data.azurerm_resource_group.this.location
 
@@ -2050,7 +2050,7 @@ locals {
 }
 
 data "azurerm_resource_group" "this" {
-  name     = "dashboards"
+  name = "dashboards"
 }
 
 resource "azurerm_portal_dashboard" "this" {
@@ -2895,7 +2895,7 @@ resource "azurerm_portal_dashboard" "this" {
 
 
 resource "azurerm_monitor_scheduled_query_rules_alert" "alarm_availability_0" {
-  name                = replace(join("_",split("/", "\${local.name}-availability @ basepath_override/api/v1/services/{service_id}")), "/\\\\{|\\\\}/", "")
+  name                = replace(join("_", split("/", "\${local.name}-availability @ basepath_override/api/v1/services/{service_id}")), "/\\\\{|\\\\}/", "")
   resource_group_name = data.azurerm_resource_group.this.name
   location            = data.azurerm_resource_group.this.location
 
@@ -2937,7 +2937,7 @@ AzureDiagnostics
 }
 
 resource "azurerm_monitor_scheduled_query_rules_alert" "alarm_time_0" {
-  name                = replace(join("_",split("/", "\${local.name}-responsetime @ basepath_override/api/v1/services/{service_id}")), "/\\\\{|\\\\}/", "")
+  name                = replace(join("_", split("/", "\${local.name}-responsetime @ basepath_override/api/v1/services/{service_id}")), "/\\\\{|\\\\}/", "")
   resource_group_name = data.azurerm_resource_group.this.name
   location            = data.azurerm_resource_group.this.location
 
@@ -2978,7 +2978,7 @@ AzureDiagnostics
 }
 
 resource "azurerm_monitor_scheduled_query_rules_alert" "alarm_availability_1" {
-  name                = replace(join("_",split("/", "\${local.name}-availability @ basepath_override/api/v1/services")), "/\\\\{|\\\\}/", "")
+  name                = replace(join("_", split("/", "\${local.name}-availability @ basepath_override/api/v1/services")), "/\\\\{|\\\\}/", "")
   resource_group_name = data.azurerm_resource_group.this.name
   location            = data.azurerm_resource_group.this.location
 
@@ -3020,7 +3020,7 @@ AzureDiagnostics
 }
 
 resource "azurerm_monitor_scheduled_query_rules_alert" "alarm_time_1" {
-  name                = replace(join("_",split("/", "\${local.name}-responsetime @ basepath_override/api/v1/services")), "/\\\\{|\\\\}/", "")
+  name                = replace(join("_", split("/", "\${local.name}-responsetime @ basepath_override/api/v1/services")), "/\\\\{|\\\\}/", "")
   resource_group_name = data.azurerm_resource_group.this.name
   location            = data.azurerm_resource_group.this.location
 
