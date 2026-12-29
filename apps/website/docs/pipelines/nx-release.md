@@ -6,10 +6,10 @@ sidebar_position: 11
 
 :::info Reusable Workflows
 
-| Workflow                             | Version | Source                                                                                          |
-| ------------------------------------ | ------- | ----------------------------------------------------------------------------------------------- |
-| **Validate** (PR version-plan check) | v2      | [`validate-v2.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/validate-v2.yaml) |
-| **Release** (publish to npm)         | v2      | [`release-v2.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/release-v2.yaml)   |
+| Workflow                                  | Version | Source                                                                                          |
+| ----------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- |
+| **Validate** (PR version-plan check)      | v2      | [`validate-v2.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/validate-v2.yaml) |
+| **Release** (publish packages and images) | v2      | [`release-v2.yaml`](https://github.com/pagopa/dx/blob/main/.github/workflows/release-v2.yaml)   |
 
 :::
 
@@ -216,9 +216,15 @@ missing or incomplete.
 
 ## Secrets
 
-| Secret         | Description                                                              | Required |
-| -------------- | ------------------------------------------------------------------------ | -------- |
-| `github-token` | GitHub token with `contents:write` and `pull-requests:write` permissions | Yes      |
+| Secret                                                  | Description                                                                | Required |
+| ------------------------------------------------------- | -------------------------------------------------------------------------- | -------- |
+| `github-token`                                          | GitHub token with `contents:write` and `pull-requests:write` permissions   | Yes      |
+| `ARM_CLIENT_ID`, `ARM_TENANT_ID`, `ARM_SUBSCRIPTION_ID` | App CD OIDC identity, required only to publish to Azure Container Registry | No       |
+
+When a selected Docker publisher targets Azure Container Registry, the workflow
+signs in to Azure and runs `az acr login` for each registry used, then signs out of Azure CLI before publishing. Docker logs out of
+those registries at the end of the job. See
+[Publish and deploy private images from Azure Container Registry](../containers/nx-docker-release.md#publish-and-deploy-private-images-from-azure-container-registry).
 
 ## Required Permissions
 

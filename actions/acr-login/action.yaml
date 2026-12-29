@@ -1,0 +1,16 @@
+name: "Azure Container Registry Login"
+description: "Logs Docker in to Azure Container Registries with the current Azure CLI identity, without admin users or secrets."
+
+inputs:
+  login-servers:
+    description: "Newline- or space-separated ACR login servers, for example myregistry-abc123.azurecr.io"
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - name: Log in to Azure Container Registries
+      shell: bash
+      env:
+        LOGIN_SERVERS: ${{ inputs.login-servers }}
+      run: bash "$GITHUB_ACTION_PATH/login.sh"
