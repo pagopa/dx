@@ -340,3 +340,4 @@ After installing, register the plugin in your own `nx.json` exactly as shown in
 
 - [Building Docker Images](./docker-image-build.md)
 - [Automate versioning and publishing with Nx](../pipelines/nx-release.md)
+- [Publishing Private Images to Azure Container Registry](../azure/application-deployment/private-acr-images.md)
