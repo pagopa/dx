@@ -121,17 +121,24 @@ describe("opexDashboardGenerator", () => {
 
     const projectJson = tree.read(`${projectRoot}/project.json`, "utf-8");
     assert.ok(projectJson !== null);
-    expect(JSON.parse(projectJson)).toEqual({
-      metadata: { generatedBy: "@pagopa/nx-dx" },
-      name: "opex-my-api-prod",
-      targets: {
-        init: {
-          options: {
-            args: ["-backend-config=backend.tfvars"],
-          },
-        },
-      },
-    });
+    expect(projectJson).toBe(
+      [
+        "{",
+        '  "metadata": {',
+        '    "generatedBy": "@pagopa/nx-dx"',
+        "  },",
+        '  "name": "opex-my-api-prod",',
+        '  "targets": {',
+        '    "init": {',
+        '      "options": {',
+        '        "args": ["-backend-config=backend.tfvars"]',
+        "      }",
+        "    }",
+        "  }",
+        "}",
+        "",
+      ].join("\n"),
+    );
 
     const opexTf = tree.read(`${projectRoot}/opex.tf`, "utf-8");
     assert.ok(opexTf !== null);
@@ -520,7 +527,7 @@ describe("opexDashboardGenerator additional environments", () => {
 });
 
 describe("opexDashboardGenerator Terraform target name prefix", () => {
-  it("prefixes the generated init target when @pagopa/nx-terraform configures targetNamePrefix", async () => {
+  it("rejects a non-empty targetNamePrefix when @pagopa/nx-terraform configures one", async () => {
     const tree = await createWorkspaceTree();
     tree.write(
       "nx.json",
@@ -535,27 +542,14 @@ describe("opexDashboardGenerator Terraform target name prefix", () => {
     );
     tree.write(".opex/my-api/prod/config.yaml", flatConfigContent());
 
-    await opexDashboardGenerator(tree);
-
-    const projectJson = tree.read(
-      "infra/opex/my-api/prod/project.json",
-      "utf-8",
+    await expect(opexDashboardGenerator(tree)).rejects.toThrow(
+      /non-empty targetNamePrefix \("tf"\)/,
     );
-    assert.ok(projectJson !== null);
-    expect(JSON.parse(projectJson)).toEqual({
-      metadata: { generatedBy: "@pagopa/nx-dx" },
-      name: "opex-my-api-prod",
-      targets: {
-        "tf-init": {
-          options: {
-            args: ["-backend-config=backend.tfvars"],
-          },
-        },
-      },
-    });
+    expect(tree.exists("infra/opex/my-api/prod/main.tf")).toBe(false);
+    expect(tree.exists("infra/opex/my-api/prod/project.json")).toBe(false);
   });
 
-  it("rejects conflicting @pagopa/nx-terraform targetNamePrefix values", async () => {
+  it("rejects multiple non-empty @pagopa/nx-terraform targetNamePrefix values", async () => {
     const tree = await createWorkspaceTree();
     tree.write(
       "nx.json",
@@ -575,12 +569,12 @@ describe("opexDashboardGenerator Terraform target name prefix", () => {
     tree.write(".opex/my-api/prod/config.yaml", flatConfigContent());
 
     await expect(opexDashboardGenerator(tree)).rejects.toThrow(
-      /different targetNamePrefix values/,
+      /non-empty targetNamePrefix \("infra", "tf"\)/,
     );
     expect(tree.exists("infra/opex/my-api/prod/main.tf")).toBe(false);
   });
 
-  it("rejects a bare string registration combined with a prefixed object registration", async () => {
+  it("rejects a bare string registration combined with a non-empty prefixed object registration", async () => {
     const tree = await createWorkspaceTree();
     tree.write(
       "nx.json",
@@ -598,8 +592,59 @@ describe("opexDashboardGenerator Terraform target name prefix", () => {
     tree.write(".opex/my-api/prod/config.yaml", flatConfigContent());
 
     await expect(opexDashboardGenerator(tree)).rejects.toThrow(
-      /different targetNamePrefix values/,
+      /non-empty targetNamePrefix \("tf"\)/,
     );
     expect(tree.exists("infra/opex/my-api/prod/main.tf")).toBe(false);
+  });
+
+  it('accepts an explicit empty targetNamePrefix: ""', async () => {
+    const tree = await createWorkspaceTree();
+    tree.write(
+      "nx.json",
+      JSON.stringify({
+        plugins: [
+          {
+            options: { targetNamePrefix: "" },
+            plugin: "@pagopa/nx-terraform",
+          },
+        ],
+      }),
+    );
+    tree.write(".opex/my-api/prod/config.yaml", flatConfigContent());
+
+    await opexDashboardGenerator(tree);
+
+    const projectJson = tree.read(
+      "infra/opex/my-api/prod/project.json",
+      "utf-8",
+    );
+    assert.ok(projectJson !== null);
+    expect(JSON.parse(projectJson)).toMatchObject({
+      name: "opex-my-api-prod",
+      targets: {
+        init: {
+          options: {
+            args: ["-backend-config=backend.tfvars"],
+          },
+        },
+      },
+    });
+  });
+
+  it("ignores a non-empty targetNamePrefix when there are no dashboard configs", async () => {
+    const tree = await createWorkspaceTree();
+    tree.write(
+      "nx.json",
+      JSON.stringify({
+        plugins: [
+          {
+            options: { targetNamePrefix: "tf" },
+            plugin: "@pagopa/nx-terraform",
+          },
+        ],
+      }),
+    );
+
+    await expect(opexDashboardGenerator(tree)).resolves.toBeUndefined();
   });
 });

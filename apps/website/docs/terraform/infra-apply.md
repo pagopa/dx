@@ -184,7 +184,14 @@ App secrets (`GH_APP_*`) needed by the GitHub provider. Their approval rules are
 those of the `bootstrapper-<env>-cd` environment, not `infra-<env>-cd`.
 
 Projects under `infra/opex/` use `opex-<env>-ci` for planning and
-`opex-<env>-cd` for apply. The OpEx dashboard flow is described in
+`opex-<env>-cd` for apply. They fall back to `infra-<env>-ci` and
+`infra-<env>-cd` only when neither `opex-<env>-ci` nor `opex-<env>-cd` exists.
+Both `-ci` and `-cd` environments of the selected family (`infra-*`,
+`bootstrapper-*`, or `opex-*`) must exist: when only one environment of the
+required pair exists (including a partial `opex-<env>-*` pair), affected
+projects are skipped with a workflow warning instead of auto-creating an
+unprotected environment or falling back to `infra-<env>-*`. The OpEx dashboard
+flow is described in
 [Deploy OpEx Dashboards](../pipelines/opex-dashboard.md).
 
 All other projects keep using `infra-<env>-ci` and `infra-<env>-cd`.

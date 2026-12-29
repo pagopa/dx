@@ -16,7 +16,7 @@ OpEx dashboards are generated from OpenAPI specifications and deployed with Terr
 
 ## Prerequisites
 
-- An Nx workspace with Terraform projects managed by `@pagopa/nx-terraform` (see [Nx Terraform Infrastructure Apply](../terraform/infra-apply.md#nx-terraform-infrastructure-apply-with-nx)). The plugin `include` option must cover `infra/opex/**`, for example `["infra/**"]`.
+- An Nx workspace with Terraform projects managed by `@pagopa/nx-terraform` (see [Nx Terraform Infrastructure Apply](../terraform/infra-apply.md#nx-terraform-infrastructure-apply-with-nx)). The plugin `include` option must cover `infra/opex/**`, for example `["infra/**"]`, and it must use the default unprefixed target names (do not set a non-empty `targetNamePrefix`).
 - `@pagopa/nx-dx` installed in the workspace.
 - Dashboard configuration files stored under `.opex/**/config.yaml`.
 - GitHub environments `opex-<env>-ci` and `opex-<env>-cd` for each environment, configured with cloud credentials. The `-cd` environment should require approvals. The `-ci` identity needs write access to the Terraform state storage backend because planning locks state and uploads the plan bundle there: `Storage Blob Data Contributor` on the state scopes for Azure, or `s3:PutObject` on the state bucket for AWS. `azure_github_environment_bootstrap` grants `Storage Blob Data Contributor` to the `opex_ci` identity on the state scope.
@@ -30,14 +30,14 @@ When you run `pnpm nx sync`:
 
 - New or changed configs update the generated files in place.
 - Generated `.tf` and `.tfvars` files carry a header naming the source config path; generated `project.json` files carry a `metadata.generatedBy` marker.
-- Files that were generated from a config that no longer exists are removed, while manually maintained files and Terraform local state are left alone.
+- Files that were generated from a config that no longer exists are removed without destroying deployed Azure resources, while manually maintained files and Terraform local state are left alone. Before deleting a config or environment, follow [Removing a dashboard or environment](#removing-a-dashboard-or-environment).
 - Existing unchanged files are not rewritten.
 
 The generated `project.json` sets the project name and passes `-backend-config=backend.tfvars` to `terraform init`. Tags (`terraform`, `env:<env>`) and the `plan` and `apply` targets come from `@pagopa/nx-terraform`.
 
 `pnpm nx sync:check` fails when a dashboard config changes without regenerating and committing its Terraform output. Generated files are committed to the repository.
 
-`release-terraform-v1.yaml` discovers environments from both `infra-<env>-cd` and `opex-<env>-cd`. Projects under `infra/opex/` run `plan:ci` under `opex-<env>-ci` and `apply:ci` under `opex-<env>-cd`.
+`release-terraform-v1.yaml` discovers environments from both `infra-<env>-cd` and `opex-<env>-cd`. Projects under `infra/opex/` run `plan:ci` under `opex-<env>-ci` and `apply:ci` under `opex-<env>-cd`. If neither `opex-<env>-ci` nor `opex-<env>-cd` exists, both `validate-v2.yaml` and `release-terraform-v1.yaml` fall back to `infra-<env>-ci` and `infra-<env>-cd`. If only one environment of a required `-ci`/`-cd` pair exists (including a partial `opex-<env>-*` pair), the workflows skip those affected projects and log a warning instead of falling back to `infra-<env>-*` or auto-creating the missing environment.
 
 ## Configure a dashboard
 
@@ -168,6 +168,20 @@ To check that a generated project is visible to Nx for an environment:
 ```bash
 pnpm nx show projects --type=app --projects=tag:terraform --exclude="!tag:env:<env>"
 ```
+
+## Removing a dashboard or environment
+
+:::warning
+
+Deleting a dashboard config (or removing an environment entry from `terraform.environments`) and running `pnpm nx sync` deletes the generated Terraform project before `release-terraform-v1.yaml` can plan a destroy. Any dashboard and alerts already deployed to Azure remain active without a managing Terraform project.
+
+:::
+
+Always destroy the deployed resources from the existing project before deleting its config:
+
+1. Initialize the existing project (`pnpm nx run <project>:init`, or run `terraform init -backend-config=backend.tfvars` in `infra/opex/<dashboard>/<env>/`) and run `terraform destroy` with the target environment credentials so the dashboard and alerts are removed from Azure and the state is clean.
+2. Delete `.opex/<dashboard>/<env>/config.yaml`, or remove the environment entry from `terraform.environments` in `.opex/<dashboard>/config.yaml`.
+3. Run `pnpm nx sync` to delete the generated Terraform files under `infra/opex/<dashboard>/<env>/`, remove any remaining lockfiles (`.terraform.lock.hcl`, `tfmodules.lock.json`) and empty directories, and commit the changes.
 
 ## Migrating from the legacy workflow
 

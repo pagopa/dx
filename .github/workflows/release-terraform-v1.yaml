@@ -130,9 +130,11 @@ jobs:
                   project_apply_env="bootstrapper-$env_name-cd"
                   ;;
                 infra/opex/*)
-                  # Keep routing existing OpEx paths to `infra-*` unless their
-                  # paired `opex-*` environments are fully configured.
-                  if has_environment "opex-$env_name-ci" && has_environment "opex-$env_name-cd"; then
+                  # Select `opex-*` whenever either OpEx environment exists so
+                  # partial pairs are skipped by the guard below rather than
+                  # falling back to `infra-*`. Only fall back to `infra-*` when
+                  # both `opex-*` environments are absent.
+                  if has_environment "opex-$env_name-ci" || has_environment "opex-$env_name-cd"; then
                     project_plan_env="opex-$env_name-ci"
                     project_apply_env="opex-$env_name-cd"
                   fi
@@ -146,6 +148,7 @@ jobs:
               # both exist, so a missing environment cannot be auto-created
               # without its protection rules or approval gate.
               if ! has_environment "$project_plan_env" || ! has_environment "$project_apply_env"; then
+                echo "::warning::Skipping project '$project' (root '$root'): requires both GitHub environments '$project_plan_env' and '$project_apply_env'."
                 continue
               fi
               project_targets="$(

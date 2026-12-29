@@ -148,26 +148,23 @@ const readTerraformPluginConfiguration = (
   return { additionalEnvironments, targetNamePrefixes };
 };
 
-const resolveTargetNamePrefix = (prefixes: ReadonlySet<string>): string => {
-  if (prefixes.size <= 1) {
-    return prefixes.values().next().value ?? "";
-  }
-  const values = [...prefixes].sort().map((prefix) => JSON.stringify(prefix));
-  throw new Error(
-    `Cannot generate OpEx dashboard projects when ${NX_TERRAFORM_PLUGIN_NAME} entries in nx.json use different targetNamePrefix values (${values.join(", ")}).`,
-  );
-};
-
-const resolveWorkspaceTargetNamePrefix = (
+const assertSupportedTargetNamePrefix = (
   configuration: TerraformPluginConfiguration,
   hasDashboardConfigs: boolean,
-): string =>
-  hasDashboardConfigs
-    ? resolveTargetNamePrefix(configuration.targetNamePrefixes)
-    : "";
-
-const targetNameFor = (prefix: string, targetName: string): string =>
-  prefix === "" ? targetName : `${prefix}-${targetName}`;
+): void => {
+  if (!hasDashboardConfigs) {
+    return;
+  }
+  const nonEmptyPrefixes = [...configuration.targetNamePrefixes]
+    .filter((prefix) => prefix !== "")
+    .sort();
+  if (nonEmptyPrefixes.length > 0) {
+    const values = nonEmptyPrefixes.map((prefix) => JSON.stringify(prefix));
+    throw new Error(
+      `Cannot generate OpEx dashboard projects when ${NX_TERRAFORM_PLUGIN_NAME} in nx.json configures a non-empty targetNamePrefix (${values.join(", ")}). Remove targetNamePrefix or set it to "" so generated projects match the DX Terraform workflows.`,
+    );
+  }
+};
 
 const assertDashboardPathNotReserved = (
   configPath: string,
@@ -274,38 +271,31 @@ const generatedHeader = (configPath: string): string =>
 const projectNameFor = (dashboardPath: string, environment: string): string =>
   `opex-${dashboardPath.replaceAll("/", "-").replaceAll("_", "-")}-${environment}`;
 
-const projectJsonFor = (
-  projectName: string,
-  targetNamePrefix: string,
-): string =>
-  `${JSON.stringify(
-    {
-      metadata: {
-        generatedBy: GENERATED_BY,
-      },
-      name: projectName,
-      targets: {
-        [targetNameFor(targetNamePrefix, "init")]: {
-          options: {
-            args: ["-backend-config=backend.tfvars"],
-          },
-        },
-      },
-    },
-    null,
-    2,
-  )}\n`;
+const projectJsonFor = (projectName: string): string =>
+  [
+    "{",
+    '  "metadata": {',
+    `    "generatedBy": ${JSON.stringify(GENERATED_BY)}`,
+    "  },",
+    `  "name": ${JSON.stringify(projectName)},`,
+    '  "targets": {',
+    '    "init": {',
+    '      "options": {',
+    '        "args": ["-backend-config=backend.tfvars"]',
+    "      }",
+    "    }",
+    "  }",
+    "}",
+    "",
+  ].join("\n");
 
-const projectsForLayout = (
-  layout: DashboardLayout,
-  targetNamePrefix: string,
-): DashboardProject[] =>
+const projectsForLayout = (layout: DashboardLayout): DashboardProject[] =>
   layout.environments.map((environment) => {
     const name = projectNameFor(layout.dashboardPath, environment);
     return {
       environment,
       name,
-      projectJson: projectJsonFor(name, targetNamePrefix),
+      projectJson: projectJsonFor(name),
       root: path.posix.join(OPEX_ROOT, layout.dashboardPath, environment),
     };
   });
@@ -376,7 +366,7 @@ export async function opexDashboardGenerator(tree: Tree): Promise<void> {
     ...terraformPluginConfiguration.additionalEnvironments,
   ]);
   const configPaths = findConfigPaths(tree);
-  const targetNamePrefix = resolveWorkspaceTargetNamePrefix(
+  assertSupportedTargetNamePrefix(
     terraformPluginConfiguration,
     configPaths.length > 0,
   );
@@ -408,7 +398,7 @@ export async function opexDashboardGenerator(tree: Tree): Promise<void> {
       throw wrapConfigError(configPath, error);
     }
 
-    const projects = projectsForLayout(layout, targetNamePrefix);
+    const projects = projectsForLayout(layout);
     const header = generatedHeader(configPath);
 
     for (const [relativePath, fileContent] of files) {
