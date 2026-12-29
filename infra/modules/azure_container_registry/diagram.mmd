@@ -1,0 +1,29 @@
+flowchart LR
+    subgraph Networking["Network Layer (optional)"]
+        direction TB
+        pep["Private Endpoint"]
+        pep@{ icon: "azure:private-endpoints"}
+
+        dns_zone["Private DNS Zone (data)"]
+        dns_zone@{ icon: "azure:dns-zones"}
+    end
+
+    subgraph Registry["Container Registry"]
+        direction TB
+        acr["Container Registry<br/>(Premium, ABAC repository permissions)"]
+        acr@{ icon: "azure:container-registries"}
+    end
+
+    subgraph Consumers["Consumers (via azure_role_assignments)"]
+        direction TB
+        release["Release identity (App CD)"]
+        release@{ icon: "azure:managed-identities"}
+
+        app["Container App identity (optional)"]
+        app@{ icon: "azure:worker-container-app"}
+    end
+
+    dns_zone -.-> pep
+    pep -.-> acr
+    release -.->|push| acr
+    app -.->|pull| acr
