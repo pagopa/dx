@@ -11,6 +11,7 @@ module "dx_app_cd_resource_group_deploy" {
     "Container Apps Contributor",
     "Storage Blob Data Contributor",
     "PagoPA Static Web Apps List Secrets",
+    "Container Registry Repository Writer",
   ]
 }
 
@@ -24,6 +25,7 @@ module "dx_app_ci_resource_group_reader" {
   source_roles = [
     "PagoPA IaC Reader",
     "PagoPA Static Web Apps List Secrets",
+    "Container Registry Repository Reader",
   ]
 }
 

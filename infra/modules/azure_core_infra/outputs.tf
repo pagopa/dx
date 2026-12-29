@@ -129,6 +129,18 @@ output "common_key_vault" {
   }
 }
 
+# Container Registry
+
+output "container_registry" {
+  description = "Details of the product Premium Container Registry, including its ID, name, resource group name, and the login server returned by Azure."
+  value = {
+    id                  = module.container_registry.id
+    name                = module.container_registry.name
+    resource_group_name = module.container_registry.resource_group_name
+    login_server        = module.container_registry.login_server
+  }
+}
+
 # Log Analytics Workspace
 output "common_log_analytics_workspace" {
   description = "Details of the common Log Analytics Workspace, including its ID, name, and workspace ID."

@@ -35,5 +35,6 @@ locals {
     "apim"                     = "privatelink.azure-api.net"
     "appcs"                    = "privatelink.azconfig.io"
     "redis_managed"            = "privatelink.redis.azure.net"
+    "acr"                      = "privatelink.azurecr.io"
   }
 }
