@@ -308,6 +308,16 @@ run "azure_github_environment_bootstrap_app_identities" {
   }
 
   assert {
+    condition     = azurerm_role_assignment.app_ci_rgs_reader["main"].condition_version == "2.0"
+    error_message = "The App CI resource group assignment must use ABAC condition version 2.0"
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.app_ci_rgs_reader["main"].condition == "((!(ActionMatches{'Microsoft.ContainerRegistry/registries/repositories/content/read'}) AND !(ActionMatches{'Microsoft.ContainerRegistry/registries/repositories/metadata/read'})) OR (@Request[Microsoft.ContainerRegistry/registries/repositories:name] StringStartsWithIgnoreCase 'pagopa/dx-test-monorepo-starter-pack/'))"
+    error_message = "The App CI resource group assignment must restrict Container Registry reads to the repository prefix"
+  }
+
+  assert {
     condition     = azurerm_user_assigned_identity.app_cd.name == "dx-u-itn-test-app-github-cd-id-02"
     error_message = "The App CD user assigned identity has the wrong name"
   }
@@ -325,6 +335,16 @@ run "azure_github_environment_bootstrap_app_identities" {
   assert {
     condition     = length(azurerm_role_assignment.app_cd_rgs_deploy) == 1
     error_message = "The App CD user assigned identity is not assigned the merged App CD resource group role"
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.app_cd_rgs_deploy["main"].condition_version == "2.0"
+    error_message = "The App CD resource group assignment must use ABAC condition version 2.0"
+  }
+
+  assert {
+    condition     = azurerm_role_assignment.app_cd_rgs_deploy["main"].condition == "((!(ActionMatches{'Microsoft.ContainerRegistry/registries/repositories/content/read'}) AND !(ActionMatches{'Microsoft.ContainerRegistry/registries/repositories/metadata/read'}) AND !(ActionMatches{'Microsoft.ContainerRegistry/registries/repositories/content/write'}) AND !(ActionMatches{'Microsoft.ContainerRegistry/registries/repositories/metadata/write'})) OR (@Request[Microsoft.ContainerRegistry/registries/repositories:name] StringStartsWithIgnoreCase 'pagopa/dx-test-monorepo-starter-pack/'))"
+    error_message = "The App CD resource group assignment must restrict Container Registry writes to the repository prefix"
   }
 
   assert {

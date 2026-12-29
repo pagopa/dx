@@ -42,6 +42,37 @@ locals {
     }
   )
 
+  # Container Registry repository data actions granted by the merged App CI/CD
+  # custom roles in azure_core_infra. Every data action of those roles must be
+  # listed here, otherwise the ABAC condition below would allow it on any repository.
+  container_registry_data_actions = {
+    app_ci = [
+      "Microsoft.ContainerRegistry/registries/repositories/content/read",
+      "Microsoft.ContainerRegistry/registries/repositories/metadata/read",
+    ]
+    app_cd = [
+      "Microsoft.ContainerRegistry/registries/repositories/content/read",
+      "Microsoft.ContainerRegistry/registries/repositories/metadata/read",
+      "Microsoft.ContainerRegistry/registries/repositories/content/write",
+      "Microsoft.ContainerRegistry/registries/repositories/metadata/write",
+    ]
+  }
+
+  container_registry_repository_name_attribute = "@Request[Microsoft.ContainerRegistry/registries/repositories:name]"
+  container_registry_repository_prefix         = "${lower(var.repository.owner)}/${lower(var.repository.name)}/"
+
+  # ABAC condition v2 in the shape:
+  #   ((!ActionMatches{role data actions}) OR (<repository> StringStartsWithIgnoreCase '<prefix>'))
+  # Requests for other actions pass unchanged; repository data actions granted
+  # by the merged custom role are limited to the repository's image prefix.
+  container_registry_conditions = {
+    for identity, actions in local.container_registry_data_actions : identity => join("", [
+      "((",
+      join(" AND ", [for action in actions : "!(ActionMatches{'${action}'})"]),
+      ") OR (${local.container_registry_repository_name_attribute} StringStartsWithIgnoreCase '${local.container_registry_repository_prefix}'))",
+    ])
+  }
+
   # %s is replaced by `ci` or `cd`
   ids = {
     #e.g. io-p-itn-ipatente-app-github-cd-id-01
