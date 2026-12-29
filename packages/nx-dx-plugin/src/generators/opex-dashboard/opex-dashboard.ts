@@ -1,3 +1,9 @@
+/**
+ * Nx sync generator that turns `.opex/**\/config.yaml` files into Terraform
+ * projects under `infra/opex/<dashboard>/<env>/` discovered by
+ * `@pagopa/nx-terraform`.
+ */
+
 import { readJson, type Tree } from "@nx/devkit";
 import {
   type Config,
@@ -5,6 +11,7 @@ import {
   renderAzureDashboardPackage,
 } from "@pagopa/opex-dashboard";
 import * as path from "node:path";
+import { z } from "zod/v4";
 
 const CONFIG_FILENAME = "config.yaml";
 const GENERATED_BY = "@pagopa/nx-dx";
@@ -70,8 +77,25 @@ const findConfigPaths = (tree: Tree): string[] =>
     .filter((filePath) => path.posix.basename(filePath) === CONFIG_FILENAME)
     .sort();
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
+const generatedProjectJsonSchema = z.object({
+  metadata: z.object({
+    generatedBy: z.literal(GENERATED_BY),
+  }),
+});
+
+const nxJsonPluginsSchema = z.object({
+  plugins: z.array(z.unknown()),
+});
+
+const terraformPluginEntrySchema = z.object({
+  options: z.unknown().optional(),
+  plugin: z.literal(NX_TERRAFORM_PLUGIN_NAME),
+});
+
+const terraformPluginOptionsSchema = z.object({
+  additionalEnvironments: z.array(z.unknown()).optional(),
+  targetNamePrefix: z.unknown().optional(),
+});
 
 interface TerraformPluginConfiguration {
   readonly additionalEnvironments: Set<string>;
@@ -86,22 +110,24 @@ const readTerraformPluginConfiguration = (
   if (!tree.exists("nx.json")) {
     return { additionalEnvironments, targetNamePrefixes };
   }
-  const nxJson: unknown = readJson(tree, "nx.json");
-  if (!isRecord(nxJson) || !Array.isArray(nxJson.plugins)) {
+  const nxJsonResult = nxJsonPluginsSchema.safeParse(readJson(tree, "nx.json"));
+  if (!nxJsonResult.success) {
     return { additionalEnvironments, targetNamePrefixes };
   }
-  for (const entry of nxJson.plugins) {
+  for (const entry of nxJsonResult.data.plugins) {
     if (entry === NX_TERRAFORM_PLUGIN_NAME) {
       targetNamePrefixes.add("");
       continue;
     }
-    if (!isRecord(entry) || entry.plugin !== NX_TERRAFORM_PLUGIN_NAME) {
+    const entryResult = terraformPluginEntrySchema.safeParse(entry);
+    if (!entryResult.success) {
       continue;
     }
-    const options: Record<string, unknown> = isRecord(entry.options)
-      ? entry.options
-      : {};
-    if (Array.isArray(options.additionalEnvironments)) {
+    const optionsResult = terraformPluginOptionsSchema.safeParse(
+      entryResult.data.options,
+    );
+    const options = optionsResult.success ? optionsResult.data : {};
+    if (options.additionalEnvironments !== undefined) {
       for (const environment of options.additionalEnvironments) {
         if (typeof environment === "string" && environment.length > 0) {
           additionalEnvironments.add(environment);
@@ -312,15 +338,7 @@ const isGeneratedProjectJson = (content: string): boolean => {
   } catch {
     return false;
   }
-  if (typeof parsed !== "object" || parsed === null) {
-    return false;
-  }
-  const metadata = (parsed as { metadata?: unknown }).metadata;
-  return (
-    typeof metadata === "object" &&
-    metadata !== null &&
-    (metadata as { generatedBy?: unknown }).generatedBy === GENERATED_BY
-  );
+  return generatedProjectJsonSchema.safeParse(parsed).success;
 };
 
 const isOwnedGeneratedFile = (filePath: string, content: string): boolean => {

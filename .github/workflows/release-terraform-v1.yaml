@@ -142,9 +142,10 @@ jobs:
                   project_apply_env="bootstrapper-$env_name-cd"
                   ;;
               esac
-              # Only schedule projects whose matching apply environment exists,
-              # so a missing environment cannot be created without its approval gate.
-              if ! has_environment "$project_apply_env"; then
+              # Only schedule projects whose matching plan and apply environments
+              # both exist, so a missing environment cannot be auto-created
+              # without its protection rules or approval gate.
+              if ! has_environment "$project_plan_env" || ! has_environment "$project_apply_env"; then
                 continue
               fi
               project_targets="$(
