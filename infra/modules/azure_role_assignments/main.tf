@@ -70,3 +70,10 @@ module "app_config" {
   subscription_id = var.subscription_id
   app_config      = var.app_config
 }
+
+module "container_registry" {
+  source = "./modules/container_registry"
+
+  principal_id       = var.principal_id
+  container_registry = var.container_registry
+}

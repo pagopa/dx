@@ -1,0 +1,8 @@
+{
+  "name": "azure_container_registry",
+  "metadata": {
+    "description": "Provisions a product-level Premium Azure Container Registry with ABAC repository permissions",
+    "provider": "azurerm",
+    "version": "0.0.0"
+  }
+}
