@@ -509,6 +509,23 @@ This module no longer provides dedicated inputs for assigning roles on centraliz
 
 If your workflows need access to these shared resources, use the exported `identities` output and add explicit `azurerm_role_assignment` resources in your root module.
 
+### Container Registry access
+
+The merged App CD and App CI resource group roles include the data actions of
+**Container Registry Repository Writer** and **Container Registry Repository
+Reader**. Their resource group assignments carry an ABAC condition that limits
+those data actions to repositories starting with `<owner>/<repository>/` in
+lowercase, the default namespace of the Nx container plugin. Other resource
+group actions are not restricted by that condition.
+
+The App CD identity can therefore push, and the App CI identity can pull, images
+from ABAC-enabled registries in the repository's resource group and in every
+group passed through `additional_resource_group_ids`. When using the registry
+created by [`azure_core_infra`](https://registry.terraform.io/modules/pagopa-dx/azure-core-infra/azurerm/latest),
+include its common resource group as shown in the Core Values example above.
+Registries in other resource groups, registries outside ABAC mode, and other
+identities still need explicit [`azure_role_assignments`](https://registry.terraform.io/modules/pagopa-dx/azure-role-assignments/azurerm/latest) entries.
+
 ## Examples
 
 This module includes practical examples to help you get started quickly:
@@ -523,7 +540,7 @@ This module includes practical examples to help you get started quickly:
 | Name | Version |
 | ---- | ------- |
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.16.0 |
-| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | >= 4.0, < 6.0.0 |
+| <a name="requirement_azurerm"></a> [azurerm](#requirement\_azurerm) | ~> 5.0 |
 | <a name="requirement_dx"></a> [dx](#requirement\_dx) | ~> 0.12 |
 | <a name="requirement_github"></a> [github](#requirement\_github) | ~> 6.13 |
 

@@ -13,7 +13,9 @@ resource "azurerm_role_assignment" "app_cd_rgs_deploy" {
   scope              = each.value
   role_definition_id = data.azurerm_role_definition.dx_app_cd_resource_groups.id
   principal_id       = azurerm_user_assigned_identity.app_cd.principal_id
-  description        = "Allow ${var.repository.name} App CD identity to apply the DX deploy role at ${each.value} resource group scope"
+  condition          = local.container_registry_conditions.app_cd
+  condition_version  = "2.0"
+  description        = "Allow ${var.repository.name} App CD identity to apply the DX deploy role at ${each.value} resource group scope, and publish container images only under ${local.container_registry_repository_prefix}"
 }
 
 resource "azurerm_role_assignment" "app_cd_tf_rg_blob_contributor" {

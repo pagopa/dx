@@ -22,5 +22,7 @@ resource "azurerm_role_assignment" "app_ci_rgs_reader" {
   scope              = each.value
   role_definition_id = data.azurerm_role_definition.dx_app_ci_resource_groups.id
   principal_id       = azurerm_user_assigned_identity.app_ci.principal_id
-  description        = "Allow ${var.repository.name} App CI identity to read DX repository resources at ${each.value} resource group scope"
+  condition          = local.container_registry_conditions.app_ci
+  condition_version  = "2.0"
+  description        = "Allow ${var.repository.name} App CI identity to read DX repository resources at ${each.value} resource group scope, and pull container images only under ${local.container_registry_repository_prefix}"
 }
