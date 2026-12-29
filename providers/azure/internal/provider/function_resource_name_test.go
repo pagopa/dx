@@ -406,6 +406,50 @@ func TestResourceNameFunction_NewResourceTypes(t *testing.T) {
 	}
 }
 
+func TestResourceNameFunction_ContainerRegistry(t *testing.T) {
+	t.Parallel()
+
+	resource.UnitTest(t, resource.TestCase{
+		TerraformVersionChecks: []tfversion.TerraformVersionCheck{
+			tfversion.SkipBelow(tfversion.Version1_8_0),
+		},
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: `
+            output "registry" {
+              value = provider::dx::resource_name({
+								prefix = "dx",
+								environment = "u",
+								location = "italynorth",
+								domain = "core",
+								app_name = "shared-images",
+								resource_type = "container_registry",
+								instance_number = "01"
+							})
+            }
+
+            output "private_endpoint" {
+              value = provider::dx::resource_name({
+								prefix = "dx",
+								environment = "u",
+								location = "itn",
+								domain = "core",
+								app_name = "shared-images",
+								resource_type = "container_registry_private_endpoint",
+								instance_number = "01"
+							})
+            }
+            `,
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownOutputValue("registry", knownvalue.StringExact("dxuitncoresharedimagescr01")),
+					statecheck.ExpectKnownOutputValue("private_endpoint", knownvalue.StringExact("dx-u-itn-core-shared-images-cr-pep-01")),
+				},
+			},
+		},
+	})
+}
+
 func TestResourceNameFunction_ManagedRedisUsesDistinctAbbreviation(t *testing.T) {
 	t.Parallel()
 
