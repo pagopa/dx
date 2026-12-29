@@ -1,6 +1,6 @@
 {
   "name": "dns-delegation-check",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "private": true,
   "description": "Compare Azure DNS parent delegations with child zone name servers",
   "license": "UNLICENSED",
